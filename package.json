@@ -10,7 +10,8 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "seed:campers": "node scripts/seed-campers.ts"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
@@ -20,6 +21,7 @@
     "*.{css,json,md,yml,yaml}": "prettier --write --ignore-unknown"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.107.1",
     "lucide-react": "^1.72.0",
     "next": "16.4.3",
@@ -39,6 +41,7 @@
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "supabase": "^3.5.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
