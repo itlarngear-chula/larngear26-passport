@@ -78,7 +78,7 @@ pnpm supabase db reset
 
 ### Importing Campers from CSV
 
-Run `scripts/seed-campers.ts` (requires Node 22+ and `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` or environment variables):
+Run `scripts/seed-campers.ts` (requires Node 23.6+, or Node 22.6+ with `--experimental-strip-types`, and `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` in `.env.local` or environment variables):
 
 ```bash
 # Validate only (no database writes)
@@ -105,7 +105,14 @@ pnpm seed:campers path/to/campers.csv
 
 ---
 
+## Security / RLS
+
+- Row-Level Security (RLS) is **enabled (deny-by-default)** on `public.houses`, `public.campers`, and `public.admins` with no public policies yet, preventing `anon` / `authenticated` Data API access until feature-specific policies are added.
+- `scripts/seed-campers.ts` uses `SUPABASE_SERVICE_ROLE_KEY`, which bypasses RLS as intended for offline admin seeding.
+
+---
+
 ## Out of Scope (Handled in Later Tickets)
 
 - Camper profile fields (`avatar_key`, `onboarding_completed_at`, etc.) and full house metadata → `[02]` (`IT-02-BE-01`)
-- Row-Level Security (RLS) policies → `[01]` (`IT-01-BE-05`)
+- Feature-specific Row-Level Security (RLS) policies for camper and admin access → follow-up RLS tickets
