@@ -55,3 +55,9 @@ CREATE TRIGGER trg_admins_updated_at
     FOR EACH ROW
     EXECUTE FUNCTION public.set_updated_at();
 
+-- Enable RLS (deny-by-default) until feature-specific policies are added
+ALTER TABLE public.houses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.campers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
+
+
