@@ -1,0 +1,61 @@
+import { AuthError, isApiErrorCode } from "./errors";
+import { isMockAuth, mockAuthApi } from "./mock";
+import type { AuthUser, LoginRequest, SessionResponse } from "./types";
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
+  } catch {
+    throw new AuthError("NETWORK_ERROR", null);
+  }
+
+  if (res.ok) {
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
+  }
+
+  const body: unknown = await res.json().catch(() => null);
+  const err = (body as { error?: { code?: unknown; message?: string } })?.error;
+  throw new AuthError(
+    isApiErrorCode(err?.code) ? err.code : "UNKNOWN_ERROR",
+    res.status,
+    err?.message,
+  );
+}
+
+const realAuthApi = {
+  /** Current session, or null when signed out (401 UNAUTHENTICATED). */
+  async me(): Promise<AuthUser | null> {
+    try {
+      const { user } = await request<SessionResponse>("/api/auth/me");
+      return user;
+    } catch (e) {
+      if (e instanceof AuthError && e.code === "UNAUTHENTICATED") return null;
+      throw e;
+    }
+  },
+
+  async login(body: LoginRequest): Promise<AuthUser> {
+    const { user } = await request<SessionResponse>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return user;
+  },
+
+  async logout(): Promise<void> {
+    await request<void>("/api/auth/logout", { method: "POST" });
+  },
+};
+
+/** Typed client for /api/auth/*. Switches to the mock when the flag is set. */
+export const authApi: typeof realAuthApi = isMockAuth
+  ? mockAuthApi
+  : realAuthApi;
