@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Toaster, toast } from "sonner";
+import { AuthProvider } from "./AuthProvider";
 
 /**
  * Queries/mutations opt into an error toast with
@@ -47,7 +48,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <AuthProvider>{children}</AuthProvider>
       {/* No toast design in Figma yet; styled from the design tokens. */}
       <Toaster
         position="top-center"
