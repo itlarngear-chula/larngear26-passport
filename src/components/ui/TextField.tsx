@@ -1,7 +1,7 @@
 "use client";
 
 import { Eye, EyeClosed, X } from "lucide-react";
-import { useId, useState, type InputHTMLAttributes } from "react";
+import { useId, useState, type InputHTMLAttributes, type Ref } from "react";
 import { cn } from "@/lib/cn";
 
 // Figma "Frame 7" + "Text Field" (UI page, 210:335 / 204:1447):
@@ -12,6 +12,8 @@ export type TextFieldProps = {
   error?: string;
   /** Shows the clear (x) button while the field has a value. */
   onClear?: () => void;
+  /** Forwarded to the <input> (React 19 ref-as-prop). */
+  ref?: Ref<HTMLInputElement>;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "className">;
 
 export function TextField({
