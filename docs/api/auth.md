@@ -11,6 +11,8 @@
 
 The field names match the provisional Frontend request type. The Camper client should use the endpoint above.
 
+The JSON body is limited to 1,024 bytes. LG IDs are case-sensitive for both lookup and rate limiting.
+
 On success, return `200 OK`, set the session cookie, and return a JSON body with `user`.
 
 ```json
@@ -38,6 +40,7 @@ Errors use `{ "error": { "code": "INVALID_CREDENTIALS" } }`. Clients should bran
 | 401    | `INVALID_CREDENTIALS` | Camper login input is invalid or does not match. Unknown LG IDs, missing dates of birth and mismatched dates use the same response. |
 | 404    | `ACCOUNT_NOT_FOUND`   | Reserved for contexts where the caller may know whether the account exists. Never returned by Camper login.                         |
 | 429    | `RATE_LIMITED`        | The login attempt limit for the IP or LG ID has been reached. Apply limits to both known and unknown LG IDs.                        |
+| 413    | `PAYLOAD_TOO_LARGE`   | The JSON body exceeds 1,024 bytes.                                                                                                  |
 | 401    | `UNAUTHORIZED`        | No valid session is available for a protected operation.                                                                            |
 | 403    | `FORBIDDEN`           | The current user lacks the required role.                                                                                           |
 | 401    | `SESSION_EXPIRED`     | The session has expired.                                                                                                            |
