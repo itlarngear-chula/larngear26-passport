@@ -12,6 +12,35 @@ export const runtime = "nodejs";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const SESSION_COOKIE = "lg_passport_session";
+const MAX_LOGIN_BODY_BYTES = 1024;
+
+async function readLoginBody(request: Request) {
+  const reader = request.body?.getReader();
+  if (!reader) return { oversized: false, body: null } as const;
+
+  const bytes = new Uint8Array(MAX_LOGIN_BODY_BYTES);
+  let length = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.byteLength > bytes.length - length) {
+        void reader.cancel().catch(() => {});
+        return { oversized: true } as const;
+      }
+      bytes.set(value, length);
+      length += value.byteLength;
+    }
+    const json = new TextDecoder("utf-8", { fatal: true }).decode(
+      bytes.subarray(0, length),
+    );
+    return { oversized: false, body: JSON.parse(json) as unknown } as const;
+  } catch {
+    return { oversized: false, body: null } as const;
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 function fail(code: AuthErrorCode, status: number, retryAfter?: number) {
   const headers = new Headers(NO_STORE);
@@ -76,11 +105,13 @@ export async function POST(request: Request) {
       .toLowerCase();
     if (mediaType !== "application/json")
       return fail("INVALID_CREDENTIALS", 401);
-    const body: unknown = await request.json().catch(() => null);
+    const parsed = await readLoginBody(request);
+    if (parsed.oversized) return fail("PAYLOAD_TOO_LARGE", 413);
+    const { body } = parsed;
     const identifier = (body as { identifier?: unknown } | null)?.identifier;
     const lgId = typeof identifier === "string" ? identifier.trim() : "";
     if (/^[a-zA-Z0-9_-]{2,32}$/.test(lgId)) {
-      const lgRetry = await consume(`lg:${lgId.toLowerCase()}`, 5);
+      const lgRetry = await consume(`lg:${lgId}`, 5);
       if (lgRetry) return fail("RATE_LIMITED", 429, lgRetry);
     }
 
