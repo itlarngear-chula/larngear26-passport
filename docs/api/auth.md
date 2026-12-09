@@ -29,7 +29,23 @@ On success, return `200 OK`, set the session cookie, and return a JSON body with
 }
 ```
 
-The four display and house fields are nullable. The response body does not include the date of birth or session credentials. The server issues an opaque `lg_passport_session` HTTP-only cookie, Secure in production, with SameSite=Lax and Path=/. The database stores only the SHA-256 token hash, the Camper ID and the absolute expiry. IT-114 can use the hash to look up or revoke the session.
+The four display and house fields are nullable. The response body does not include the date of birth or session credentials. The server issues an opaque `lg_passport_session` HTTP-only cookie, Secure in production, with SameSite=Lax and Path=/. The database stores only the SHA-256 token hash, the linked Camper or Admin ID and the absolute expiry.
+
+## Current session and logout
+
+A Camper session expires 7 days after login. An Admin session expires 24 hours after login. Activity does not extend either expiry. Existing Camper sessions keep their original stored expiry.
+
+- `GET /api/auth/me` returns `200` with `{ user }` for an active session. Camper users have the same shape as the login response above. An Admin user has `{ role: "admin", id, adminRole }`, where `adminRole` is `staff` or `super_admin`.
+- `POST /api/auth/logout` deletes the server-side session, clears the cookie and returns `204`. Repeated logout requests also return `204`. A database failure returns `500` and still clears the browser cookie; the server-side row may remain valid until expiry, so a previously stolen token is not revoked in this failure case.
+- A missing, invalid or revoked token returns `401 UNAUTHORIZED` on protected routes. A session with a stored expiry in the past returns `401 SESSION_EXPIRED` and clears the cookie. The cookie outlives the server session by seven days solely to deliver that signal; database expiry remains authoritative. After that grace period (or with older cookies), the browser sends no token and gets `UNAUTHORIZED`. Auth responses use `Cache-Control: no-store`.
+
+Protected route handlers can use `requireAuth(request)`, `requireCamper(request)`, or `requireAdmin(request)`. Role-specific helpers return `403 FORBIDDEN` for a live session of the other role.
+
+```ts
+const auth = await requireAdmin(request);
+if (!auth.ok) return auth.response;
+const adminId = auth.user.id;
+```
 
 ## Shared errors
 
@@ -48,8 +64,8 @@ Errors use `{ "error": { "code": "INVALID_CREDENTIALS" } }`. Clients should bran
 
 ## Server setup
 
-- Apply the Camper login migration in the target environment. Import confirmed registration birthdays into `camper_login_credentials`, keyed by the Camper UUID and stored as Gregorian `YYYY-MM-DD` dates. A Camper without a credential row cannot sign in.
-- Configure the server-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` variables. Set `CAMPER_SESSION_TTL_SECONDS` to the approved absolute session lifetime in seconds (maximum 30 days).
+- Apply the Camper login and auth session migrations in the target environment. Import confirmed registration birthdays into `camper_login_credentials`, keyed by the Camper UUID and stored as Gregorian `YYYY-MM-DD` dates. A Camper without a credential row cannot sign in.
+- Configure the server-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` variables.
 - In production, set `AUTH_TRUSTED_IP_HEADER` to a header that trusted ingress overwrites with exactly one client IP on every request. Prevent direct access that bypasses ingress. Local development without this setting shares a loopback bucket.
 - The database enforces 300 attempts per IP (IPv6 /64) per 15 minutes, 5 per (LG ID + IP prefix) per 15 minutes, and 20 per LG ID per 24 hours. Each eligible request consumes a slot, including successes. The daily cap limits distributed guessing but can still cause targeted lockout; it is not a substitute for a strong password. A daily rejection emits a warning without personal data; operators should monitor that event. A 429 response includes `Retry-After` in seconds.
 - Each rate-limit RPC deletes up to 100 expired buckets and 100 sessions expired for more than 7 days, using `SKIP LOCKED`. This bounds cleanup work and needs no external scheduler. On an idle deployment, expired rows remain until the next login attempt.
@@ -87,3 +103,8 @@ node --env-file=.env.local scripts/unlock-camper.ts LG-001
 ```
 
 This is idempotent and case-sensitive. It does not reset other accounts, IP buckets, or the 5-per-ID/IP short-window limit; wait up to 15 minutes for that bucket or have the camper retry from a different trusted network. The script must not be exposed as a public endpoint. Investigate repeated lockouts; a continuing attacker can exhaust the daily quota again.
+## Origin and session storage
+
+This API supports same-origin browser requests only. Keep `NEXT_PUBLIC_API_URL` empty; the reverse proxy must serve the app and `/api/auth` on the same origin. Cross-origin CORS and cross-site cookies are not supported.
+
+The table retains its existing name `camper_login_sessions` even though it now stores both roles. This deliberately preserves compatibility with the original migration, cleanup RPC and existing installations; `auth_session_one_identity` enforces exactly one identity. A future rename would need to update the cleanup function as well.
