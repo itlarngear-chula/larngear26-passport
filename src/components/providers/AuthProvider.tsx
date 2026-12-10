@@ -6,13 +6,21 @@ import { authApi } from "@/lib/auth/client";
 import { AuthError } from "@/lib/auth/errors";
 import type { AuthUser, LoginRequest, Role } from "@/lib/auth/types";
 
+/**
+ * `unauthenticated` means "no usable session right now". It covers:
+ * - no session (`error` is null)
+ * - an expired session (`error.code === "SESSION_EXPIRED"`)
+ * - a failed /me, e.g. network or 5xx (`error` holds that code)
+ * Callers that redirect to /login should check `error` first, so a
+ * signed-in user on a bad connection isn't sent away.
+ */
 export type AuthStatus = "loading" | "authenticated" | "unauthenticated";
 
 export type AuthContextValue = {
   user: AuthUser | null;
   role: Role | null;
   status: AuthStatus;
-  /** Last /me failure other than "signed out" (e.g. network); else null. */
+  /** Why /me gave no user, when it wasn't plain "no session"; else null. */
   error: AuthError | null;
   /** Resolves with the user; rejects with AuthError (see getErrorMessage). */
   login: (credentials: LoginRequest) => Promise<AuthUser>;

@@ -1,9 +1,7 @@
 /**
- * Wire types for /api/auth/*.
- *
- * Must match docs/api/auth.md (BE-02). That doc does not exist yet, so these
- * are provisional and based on the identity schema (docs/db/identity.md).
- * When BE-02 lands, update this file only; everything else derives from it.
+ * Wire types for /api/auth/*. Mirrors docs/api/auth.md (BE-02).
+ * If the contract changes, update this file; the rest of the client derives
+ * from it.
  */
 
 export type Role = "camper" | "admin";
@@ -25,29 +23,33 @@ export type AdminUser = {
   /** admins.id */
   id: string;
   adminRole: AdminRole;
-  email: string | null;
 };
 
 export type AuthUser = CamperUser | AdminUser;
 
-/** POST /api/auth/login */
+/**
+ * POST /api/auth/camper/login. Camper only; admin login is a separate
+ * endpoint (BE-03 / FE-03).
+ */
 export type LoginRequest = {
-  /** LG ID for campers, email for admins. */
+  /** LG ID, case-sensitive. */
   identifier: string;
+  /** Date of birth, DDMMYYYY with a Buddhist Era year, e.g. 01022550. */
   password: string;
 };
 
-/** 200 from POST /api/auth/login and GET /api/auth/me */
+/** 200 from POST /api/auth/camper/login and GET /api/auth/me */
 export type SessionResponse = { user: AuthUser };
 
-/** Shared error codes (BE-02). Every non-2xx body is an `ApiErrorBody`. */
+/** "Shared errors" in docs/api/auth.md. Every non-2xx body is `ApiErrorBody`. */
 export const API_ERROR_CODES = [
-  "UNAUTHENTICATED",
   "INVALID_CREDENTIALS",
-  "ACCOUNT_NOT_LINKED",
-  "FORBIDDEN",
-  "VALIDATION_ERROR",
+  "ACCOUNT_NOT_FOUND",
   "RATE_LIMITED",
+  "PAYLOAD_TOO_LARGE",
+  "UNAUTHORIZED",
+  "FORBIDDEN",
+  "SESSION_EXPIRED",
   "INTERNAL_ERROR",
 ] as const;
 

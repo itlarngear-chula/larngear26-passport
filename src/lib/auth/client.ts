@@ -10,7 +10,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     res = await fetch(`${BASE_URL}${path}`, {
       ...init,
       credentials: "include",
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      // Only with a body: on a cross-origin API it would force a preflight.
+      headers: {
+        ...(init?.body !== undefined && {
+          "Content-Type": "application/json",
+        }),
+        ...init?.headers,
+      },
     });
   } catch {
     throw new AuthError("NETWORK_ERROR", null);
@@ -31,19 +37,24 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const realAuthApi = {
-  /** Current session, or null when signed out (401 UNAUTHENTICATED). */
+  /**
+   * Current session, or null when there is none (401 UNAUTHORIZED).
+   * 401 SESSION_EXPIRED is thrown, not swallowed, so callers can tell an
+   * expired session apart (it surfaces as `useAuth().error`).
+   */
   async me(): Promise<AuthUser | null> {
     try {
       const { user } = await request<SessionResponse>("/api/auth/me");
       return user;
     } catch (e) {
-      if (e instanceof AuthError && e.code === "UNAUTHENTICATED") return null;
+      if (e instanceof AuthError && e.code === "UNAUTHORIZED") return null;
       throw e;
     }
   },
 
+  /** Camper login. Admin login is a separate endpoint (FE-03). */
   async login(body: LoginRequest): Promise<AuthUser> {
-    const { user } = await request<SessionResponse>("/api/auth/login", {
+    const { user } = await request<SessionResponse>("/api/auth/camper/login", {
       method: "POST",
       body: JSON.stringify(body),
     });
