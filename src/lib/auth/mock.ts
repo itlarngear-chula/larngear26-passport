@@ -6,11 +6,12 @@ import type { AdminUser, AuthUser, CamperUser, LoginRequest } from "./types";
  *   "true"   - mock on, starts signed out
  *   "camper" - mock on, starts signed in as the mock camper
  *   "admin"  - mock on, starts signed in as the mock admin
- * Anything else (or unset) uses the real API.
+ * Anything else (or unset) uses the real API. Never on in production builds.
  *
  * The session lives in localStorage so it survives a page refresh.
- * Login rules: identifier "admin" (or containing "@") signs in as admin,
- * any other identifier as camper; password "wrong" gives INVALID_CREDENTIALS.
+ * Login is camper-only, like the real endpoint: any identifier signs in as
+ * the mock camper; an empty field or password "wrong" gives
+ * INVALID_CREDENTIALS. The mock admin is reachable only via the flag.
  */
 
 const MOCK_FLAG = process.env.NEXT_PUBLIC_AUTH_MOCK;
@@ -18,7 +19,8 @@ const STORAGE_KEY = "lg26:mock-session";
 const LATENCY_MS = 300;
 
 export const isMockAuth =
-  MOCK_FLAG === "true" || MOCK_FLAG === "camper" || MOCK_FLAG === "admin";
+  process.env.NODE_ENV !== "production" &&
+  (MOCK_FLAG === "true" || MOCK_FLAG === "camper" || MOCK_FLAG === "admin");
 
 export const MOCK_CAMPER: CamperUser = {
   role: "camper",
@@ -34,7 +36,6 @@ export const MOCK_ADMIN: AdminUser = {
   role: "admin",
   id: "00000000-0000-4000-8000-000000000002",
   adminRole: "super_admin",
-  email: "admin@example.com",
 };
 
 const delay = () => new Promise((r) => setTimeout(r, LATENCY_MS));
@@ -68,13 +69,12 @@ export const mockAuthApi = {
   async login({ identifier, password }: LoginRequest): Promise<AuthUser> {
     await delay();
     const id = identifier.trim();
-    if (!id || !password) throw new AuthError("VALIDATION_ERROR", 400);
-    if (password === "wrong") throw new AuthError("INVALID_CREDENTIALS", 401);
+    // The real endpoint answers bad input and a mismatch the same way.
+    if (!id || !password || password === "wrong") {
+      throw new AuthError("INVALID_CREDENTIALS", 401);
+    }
 
-    const isAdmin = id.toLowerCase() === "admin" || id.includes("@");
-    const user: AuthUser = isAdmin
-      ? { ...MOCK_ADMIN, email: id.includes("@") ? id : MOCK_ADMIN.email }
-      : { ...MOCK_CAMPER, lgId: id };
+    const user: AuthUser = { ...MOCK_CAMPER, lgId: id };
     writeSession(user);
     return user;
   },

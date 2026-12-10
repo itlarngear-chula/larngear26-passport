@@ -26,13 +26,13 @@ export function isApiErrorCode(value: unknown): value is ApiErrorCode {
 
 /** The one place error codes become UI text. */
 const MESSAGES: Record<AuthErrorCode, string> = {
-  UNAUTHENTICATED: "Please sign in to continue.",
   INVALID_CREDENTIALS: "Incorrect ID or password.",
-  ACCOUNT_NOT_LINKED:
-    "This account isn't linked to a camper or admin yet. Please contact staff.",
-  FORBIDDEN: "You don't have access to this page.",
-  VALIDATION_ERROR: "Please check the information you entered.",
+  ACCOUNT_NOT_FOUND: "We couldn't find this account.",
   RATE_LIMITED: "Too many attempts. Please wait a moment and try again.",
+  PAYLOAD_TOO_LARGE: "Please check the information you entered.",
+  UNAUTHORIZED: "Please sign in to continue.",
+  FORBIDDEN: "You don't have access to this page.",
+  SESSION_EXPIRED: "Your session has expired. Please sign in again.",
   INTERNAL_ERROR: "Something went wrong on our side. Please try again.",
   NETWORK_ERROR: "Can't reach the server. Check your connection.",
   UNKNOWN_ERROR: "Something went wrong. Please try again.",
