@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui/Button";
@@ -8,57 +9,65 @@ import { IconButton } from "../ui/IconButton";
 import { TextField } from "../ui/TextField";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthError, getErrorMessage } from "@/lib/auth/errors";
-import type { AuthUser } from "@/lib/auth/types";
 
+// Everyone lands on home. The first-time redirect to /setup is IT-129's
+// OnboardingGate, not this page.
 const HOME_PATH = "/";
-const SETUP_PATH = "/setup";
 
-// TODO: use user.onboardingCompleted once BE-02 returns it.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- used once BE-02 adds onboardingCompleted
-function getPostLoginPath(user: AuthUser) {
-  const isFirstTime = false;
-  return isFirstTime ? SETUP_PATH : HOME_PATH;
-}
 const LG_ID_PATTERN = /^[A-Za-z0-9_-]{2,32}$/;
+// BE-02 verify-camper: the password is exactly eight digits (DDMMYYYY).
+const PASSWORD_PATTERN = /^[0-9]{8}$/;
 
 type FieldErrors = { id?: string; password?: string };
 
-function validate(userid: string, password: string) {
-  const errors: FieldErrors = {};
-  const id = userid.trim();
-  if (!id) errors.id = "กรุณากรอกชื่อผู้ใช้";
-  else if (!LG_ID_PATTERN.test(id))
-    errors.id = "รูปแบบชื่อผู้ใช้ไม่ถูกต้อง เช่น LG-Z0000";
-  if (!password) errors.password = "กรุณากรอกรหัสผ่าน";
-  return errors;
+function validateId(value: string) {
+  const id = value.trim();
+  if (!id) return "กรุณากรอกชื่อผู้ใช้";
+  if (!LG_ID_PATTERN.test(id))
+    return "รูปแบบชื่อผู้ใช้ไม่ถูกต้อง เช่น LG-Z0000";
+  return undefined;
 }
+
+function validatePassword(value: string) {
+  if (!value) return "กรุณากรอกรหัสผ่าน";
+  if (!PASSWORD_PATTERN.test(value)) return "รหัสผ่านต้องเป็นตัวเลข 8 หลัก";
+  return undefined;
+}
+
 export function CamperLoginForm() {
   const router = useRouter();
-  const { user, status, login, isLoggingIn } = useAuth();
+  const { status, login, isLoggingIn } = useAuth();
 
-  const [id, setid] = useState("");
+  const [id, setId] = useState("");
   const [password, setPassword] = useState("");
-  const [FieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [formError, setFormErrors] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const idRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
+  // Signed in already, or just signed in: leave /login.
   useEffect(() => {
-    if (status == "authenticated" && user) {
-      router.replace(getPostLoginPath(user));
-    }
-  }, [status, user, router]);
+    if (status === "authenticated") router.replace(HOME_PATH);
+  }, [status, router]);
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setFormErrors(null);
-    const errors = validate(id, password);
+    setFormError(null);
+
+    const errors: FieldErrors = {
+      id: validateId(id),
+      password: validatePassword(password),
+    };
     setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    // Move focus so keyboard and screen-reader users hear what's wrong.
+    if (errors.id) return idRef.current?.focus();
+    if (errors.password) return passwordRef.current?.focus();
 
     try {
       await login({ identifier: id.trim(), password });
-      // redirect เกิดใน useEffect ด้านบน
+      // The redirect happens in the effect above.
     } catch (err) {
-      setFormErrors(getErrorMessage(err));
+      setFormError(getErrorMessage(err));
       if (err instanceof AuthError && err.code === "INVALID_CREDENTIALS") {
         setPassword("");
         // Wait until the input is no longer disabled.
@@ -66,55 +75,66 @@ export function CamperLoginForm() {
       }
     }
   }
+
   if (status !== "unauthenticated") {
+    // TODO: skeleton from the design.
     return (
-      <div className="text-body text-background-900 relative flex flex-1 items-center justify-center">
+      <div
+        role="status"
+        className="text-body text-background-900 relative flex flex-1 items-center justify-center"
+      >
         กำลังโหลด…
       </div>
-    ); // TODO: skeleton ตามดีไซน์
+    );
   }
+
   return (
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-4 pb-10 md:flex-none md:py-16"
+      className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-6 pb-16 md:flex-none md:py-16"
     >
       <IconButton
         label="ย้อนกลับ"
         icon={<ChevronLeft />}
         onClick={() => router.push(HOME_PATH)}
-        className="-ml-3"
       />
 
-      {/* Header: IT logo + welcome. Logo is a placeholder until we have the asset. */}
-      <div className="mt-24 flex items-center gap-3 md:mt-10">
-        <div
-          aria-hidden
-          className="bg-base-black text-plain-cream ring-base-white flex size-16 shrink-0 items-center justify-center rounded-full font-bold shadow-lg ring-4"
-        >
-          IT
-        </div>
-        <h1 className="text-th-accent text-neon-magenta">ยินดีต้อนรับ</h1>
+      {/* Figma 189:558: 160×98 mascot (ig_post-8), then the centered heading. */}
+      <div className="mt-6 flex flex-col items-center gap-4">
+        <Image
+          src="/images/login-mascot.png"
+          alt=""
+          width={160}
+          height={98}
+          priority
+        />
+        {/* Figma "Welcome Text": Noto Sans Thai 700, 32/48, no token yet. */}
+        <h1 className="text-plain-lavender text-center font-sans text-[2rem] leading-12 font-bold">
+          ยินดีต้อนรับ
+        </h1>
       </div>
 
       <div className="mt-6 flex flex-col gap-4">
         <TextField
+          ref={idRef}
           label="ชื่อผู้ใช้"
           placeholder="LG-Z0000"
           hint="ชื่อผู้ใช้อยู่ในอีเมล เช่น LG-Z0000"
           name="identifier"
           autoComplete="username"
-          autoCapitalize="characters"
+          // LG IDs are case-sensitive (docs/api/auth.md): don't let the
+          // keyboard change what the camper types.
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           value={id}
-          onChange={(e) => setid(e.target.value)}
+          onChange={(e) => setId(e.target.value)}
           onBlur={() =>
-            setFieldErrors((prev) => ({
-              ...prev,
-              id: validate(id, password).id,
-            }))
+            setFieldErrors((prev) => ({ ...prev, id: validateId(id) }))
           }
-          onClear={() => setid("")}
-          error={FieldErrors.id}
+          onClear={() => setId("")}
+          error={fieldErrors.id}
           disabled={isLoggingIn}
         />
 
@@ -122,14 +142,16 @@ export function CamperLoginForm() {
           ref={passwordRef}
           label="รหัสผ่าน"
           type="password"
+          // TODO: ค.ศ. vs พ.ศ. is undecided (BE-02 expects พ.ศ.); see PR #6.
           placeholder="01012001"
           hint="วันเกิด (วัน/เดือน/ค.ศ.) เช่น 01012001"
           name="password"
           inputMode="numeric"
+          maxLength={8}
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          error={FieldErrors.password}
+          error={fieldErrors.password}
           disabled={isLoggingIn}
         />
 
@@ -140,7 +162,7 @@ export function CamperLoginForm() {
         )}
       </div>
 
-      {/* Mobile: button sits near the bottom like the Figma frame. */}
+      {/* Figma "Login Actions": button pinned near the bottom (64px gap). */}
       <Button
         type="submit"
         disabled={isLoggingIn}
