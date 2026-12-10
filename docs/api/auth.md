@@ -31,6 +31,32 @@ On success, return `200 OK`, set the session cookie, and return a JSON body with
 
 The four display and house fields are nullable. The response body does not include the date of birth or session credentials. The server issues an opaque `lg_passport_session` HTTP-only cookie, Secure in production, with SameSite=Lax and Path=/. The database stores only the SHA-256 token hash, the linked Camper or Admin ID and the absolute expiry.
 
+## Admin login
+
+`POST /api/auth/admin/login` accepts JSON with `identifier` (student ID as a string of digits, preserving leading zeros) and `password` (the Admin account password). The body limit is 1,024 bytes.
+
+Successful requests return `200` with `{ "user": { "role": "admin", "id": "<admin UUID>", "adminRole": "staff" } }` and the same HTTP-only session cookie as Camper login. The session expires 24 hours after login. An unknown student ID, a non-Admin account and a wrong password return the same `401 INVALID_CREDENTIALS`. The endpoint applies separate Admin attempt limits of 30 per IP and 5 per student ID per 15 minutes.
+
+The backend resolves the student ID through `admins.student_id` and verifies the password through Supabase Auth. Unknown IDs use a dedicated non-Admin Auth account for the password check and can never create an app session. Email is only used internally.
+
+Set `SUPABASE_AUTH_SECRET_KEY` to a server-only `sb_secret_` key. In the hosted project, enable **Authentication → Rate Limits → Enable IP address forwarding** so Auth uses the trusted end-user IP sent in `Sb-Forwarded-For`. Supabase Local can use the `SECRET_KEY` reported by its CLI. Sending the header alone does not enable forwarding in the Auth service.
+
+### Provision Admin accounts
+
+Apply the Admin student ID migration and disable public sign-up in the target Supabase project's Auth settings. Supabase Local sets `auth.enable_signup` to false. An operator with the server credentials provisions accounts using Node 24:
+
+```sh
+node --env-file=.env.local scripts/create-admin.ts --create-login-fallback <dedicated-email>
+```
+
+Run this once per environment using a dedicated address controlled by the team. The script generates a random password and does not print it. Set the returned `ADMIN_LOGIN_FALLBACK_USER_ID` in the server environment and keep this Auth user out of `admins`.
+
+```sh
+node --env-file=.env.local scripts/create-admin.ts <student-id> <email> [staff|super_admin]
+```
+
+Supply `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `LG_ADMIN_PASSWORD` through the operator's environment or a private local env file. Remove the initial password from the environment or file after provisioning. The password must have at least 12 characters and fit in 72 UTF-8 bytes. Use a verified email belonging to the intended Admin. The default role is `staff`. The script creates new accounts only. Existing Admin rows retain their current linkage and need an operator to set `student_id` before they can use this endpoint.
+
 ## Current session and logout
 
 A Camper session expires 7 days after login. An Admin session expires 24 hours after login. Activity does not extend either expiry. Existing Camper sessions keep their original stored expiry.
@@ -64,7 +90,7 @@ Errors use `{ "error": { "code": "INVALID_CREDENTIALS" } }`. Clients should bran
 
 ## Server setup
 
-- Apply the Camper login and auth session migrations in the target environment. Import confirmed registration birthdays into `camper_login_credentials`, keyed by the Camper UUID and stored as Gregorian `YYYY-MM-DD` dates. A Camper without a credential row cannot sign in.
+- Apply the Camper login, auth session and Admin student ID migrations in the target environment. Import confirmed registration birthdays into `camper_login_credentials`, keyed by the Camper UUID and stored as Gregorian `YYYY-MM-DD` dates. A Camper without a credential row cannot sign in.
 - Configure the server-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` variables.
 - In production, set `AUTH_TRUSTED_IP_HEADER` to a header that trusted ingress overwrites with exactly one client IP on every request. Prevent direct access that bypasses ingress. Local development without this setting shares a loopback bucket.
 - The database enforces 300 attempts per IP (IPv6 /64) per 15 minutes, 5 per (LG ID + IP prefix) per 15 minutes, and 20 per LG ID per 24 hours. Each eligible request consumes a slot, including successes. The daily cap limits distributed guessing but can still cause targeted lockout; it is not a substitute for a strong password. A daily rejection emits a warning without personal data; operators should monitor that event. A 429 response includes `Retry-After` in seconds.
