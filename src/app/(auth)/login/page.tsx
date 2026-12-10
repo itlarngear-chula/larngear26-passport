@@ -1,24 +1,30 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { CamperLoginForm } from "@/components/auth/CamperLoginForm";
 
 export const metadata: Metadata = { title: "เข้าสู่ระบบ | LG26 Passport" };
 
 /**
- * Stand-in for the Figma brush-stroke artwork (top and bottom of the
- * "Login" frame). Replace with the exported image once we have the asset.
+ * Figma "Login" frame background (402×874 brush strokes on #FEFFED).
+ * Mobile: fills the screen. Desktop (no Figma frame yet): a full-height
+ * column in the middle whose left/right edges fade into the page cream
+ * (the image's own background is the same #FEFFED), so the strokes don't
+ * end in a hard vertical line.
  */
 function BrushBackground() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      {/* top strokes */}
-      <div className="bg-plain-lavender absolute -top-16 -left-20 h-56 w-80 -rotate-12 rounded-[50%] opacity-80 blur-2xl" />
-      <div className="bg-plain-pink absolute -top-10 left-24 h-40 w-72 rotate-6 rounded-[50%] opacity-70 blur-2xl" />
-      <div className="bg-neon-yellow absolute -top-20 -right-16 h-56 w-56 rotate-12 rounded-[50%] opacity-50 blur-2xl" />
-      <div className="bg-plain-mint absolute top-24 -right-24 h-40 w-64 -rotate-12 rounded-[50%] opacity-80 blur-2xl" />
-      {/* bottom strokes */}
-      <div className="bg-plain-peach absolute -bottom-16 -left-16 h-56 w-80 rotate-12 rounded-[50%] opacity-80 blur-2xl" />
-      <div className="bg-plain-lavender absolute -right-20 -bottom-20 h-64 w-80 -rotate-6 rounded-[50%] opacity-80 blur-2xl" />
-      <div className="bg-neon-yellow absolute bottom-24 left-1/3 h-24 w-56 rotate-6 rounded-[50%] opacity-40 blur-2xl" />
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 md:inset-auto md:top-0 md:left-1/2 md:aspect-[402/874] md:h-full md:-translate-x-1/2 md:mask-x-from-85%"
+    >
+      <Image
+        src="/images/login-bg.png"
+        alt=""
+        fill
+        priority
+        sizes="(min-width: 768px) 50vh, 100vw"
+        className="object-cover"
+      />
     </div>
   );
 }
