@@ -48,13 +48,14 @@ Core camper identity records imported before camp and linked to `auth.users` upo
 
 Admin and staff accounts linked to Supabase Auth.
 
-| Column         | Type          | Nullable | Default             | Constraints / Notes                                 |
-| -------------- | ------------- | -------- | ------------------- | --------------------------------------------------- |
-| `id`           | `uuid`        | No       | `gen_random_uuid()` | Primary key                                         |
-| `auth_user_id` | `uuid`        | No       | —                   | `UNIQUE`, FK → `auth.users(id)` `ON DELETE CASCADE` |
-| `role`         | `text`        | No       | `'staff'`           | `CHECK (role IN ('staff', 'super_admin'))`          |
-| `created_at`   | `timestamptz` | No       | `now()`             | Auto-set on insert                                  |
-| `updated_at`   | `timestamptz` | No       | `now()`             | Auto-updated via trigger                            |
+| Column         | Type          | Nullable | Default             | Constraints / Notes                                                                                                                                                                    |
+| -------------- | ------------- | -------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`           | `uuid`        | No       | `gen_random_uuid()` | Primary key                                                                                                                                                                            |
+| `auth_user_id` | `uuid`        | No       | —                   | `UNIQUE`, FK → `auth.users(id)` `ON DELETE CASCADE`                                                                                                                                    |
+| `student_id`   | `text`        | Yes      | `NULL`              | Unique; 1–32 digits when set (`admins_student_id_format`), preserving leading zeros. Added by `20261209090200_admin_student_id.sql`. Existing accounts need provisioning before login. |
+| `role`         | `text`        | No       | `'staff'`           | `CHECK (role IN ('staff', 'super_admin'))`                                                                                                                                             |
+| `created_at`   | `timestamptz` | No       | `now()`             | Auto-set on insert                                                                                                                                                                     |
+| `updated_at`   | `timestamptz` | No       | `now()`             | Auto-updated via trigger                                                                                                                                                               |
 
 ---
 
