@@ -35,11 +35,11 @@ The four display and house fields are nullable. The response body does not inclu
 
 `POST /api/auth/admin/login` accepts JSON with `identifier` (student ID as a string of digits, preserving leading zeros) and `password` (the Admin account password). The body limit is 1,024 bytes.
 
-Successful requests return `200` with `{ "user": { "role": "admin", "id": "<admin UUID>", "adminRole": "staff" } }` and the same HTTP-only session cookie as Camper login. The session expires 24 hours after login. An unknown student ID, a non-Admin account and a wrong password return the same `401 INVALID_CREDENTIALS`. The endpoint applies separate Admin attempt limits of 30 per IP and 5 per student ID per 15 minutes.
+Successful requests return `200` with `{ "user": { "role": "admin", "id": "<admin UUID>", "adminRole": "staff" } }` and the same HTTP-only session cookie as Camper login. The session expires 24 hours after login. An unknown student ID, a non-Admin account and a wrong password return the same `401 INVALID_CREDENTIALS`. The endpoint applies separate Admin attempt limits of 30 per IP (IPv6 /64) and 5 per student ID per 15 minutes. These count all eligible attempts; targeted student-ID lockout remains a known launch tradeoff, as noted in the review. `AdminLoginRequest` defines the student-ID/password wire contract separately from Camper `LoginRequest`.
 
-The backend resolves the student ID through `admins.student_id` and verifies the password through Supabase Auth. Unknown IDs use a dedicated non-Admin Auth account for the password check and can never create an app session. Email is only used internally.
+The backend resolves the student ID through `admins.student_id` and verifies the password through Supabase Auth. Unknown IDs use a dedicated non-Admin Auth account for the password check and can never create an app session. Email is only used internally. Every valid login request verifies that the fallback exists, has an email and is absent from `admins` before looking up the supplied student ID. Invalid fallback configuration fails uniformly with `500`, rather than revealing account existence.
 
-Set `SUPABASE_AUTH_SECRET_KEY` to a server-only `sb_secret_` key. In the hosted project, enable **Authentication → Rate Limits → Enable IP address forwarding** so Auth uses the trusted end-user IP sent in `Sb-Forwarded-For`. Supabase Local can use the `SECRET_KEY` reported by its CLI. Sending the header alone does not enable forwarding in the Auth service.
+Set `SUPABASE_AUTH_SECRET_KEY` to a server-only `sb_secret_` key. In the hosted project, enable **Authentication → Rate Limits → Enable IP address forwarding** so Auth uses the trusted end-user IP sent in `Sb-Forwarded-For`. Supabase Local can use the `SECRET_KEY` reported by its CLI. Sending the header alone does not enable forwarding in the Auth service. This setting has not been verified on the hosted project by this code change. If Auth returns 429 after the app limiter allows a request, the route emits a warning without personal data and returns `Retry-After: 60` (a suggested retry delay, not a guarantee that the upstream limit has reset). Monitor this warning and verify forwarding before deployment.
 
 ### Provision Admin accounts
 
@@ -77,16 +77,16 @@ const adminId = auth.user.id;
 
 Errors use `{ "error": { "code": "INVALID_CREDENTIALS" } }`. Clients should branch on `code`.
 
-| Status | Code                  | Meaning                                                                                                                             |
-| ------ | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 401    | `INVALID_CREDENTIALS` | Camper login input is invalid or does not match. Unknown LG IDs, missing dates of birth and mismatched dates use the same response. |
-| 404    | `ACCOUNT_NOT_FOUND`   | Reserved for contexts where the caller may know whether the account exists. Never returned by Camper login.                         |
-| 429    | `RATE_LIMITED`        | The login attempt limit for the IP or LG ID has been reached. Apply limits to both known and unknown LG IDs.                        |
-| 413    | `PAYLOAD_TOO_LARGE`   | The JSON body exceeds 1,024 bytes.                                                                                                  |
-| 401    | `UNAUTHORIZED`        | No valid session is available for a protected operation.                                                                            |
-| 403    | `FORBIDDEN`           | The current user lacks the required role.                                                                                           |
-| 401    | `SESSION_EXPIRED`     | The session has expired.                                                                                                            |
-| 500    | `INTERNAL_ERROR`      | Authentication infrastructure is unavailable or misconfigured.                                                                      |
+| Status | Code                  | Meaning                                                                                                              |
+| ------ | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 401    | `INVALID_CREDENTIALS` | Camper or Admin credentials are invalid. Unknown IDs and incorrect credentials use the same response.                |
+| 404    | `ACCOUNT_NOT_FOUND`   | Reserved for contexts where the caller may know whether the account exists. Never returned by Camper or Admin login. |
+| 429    | `RATE_LIMITED`        | The IP, LG ID or Admin student ID limit has been reached, or Supabase Auth throttled the request.                    |
+| 413    | `PAYLOAD_TOO_LARGE`   | The JSON body exceeds 1,024 bytes.                                                                                   |
+| 401    | `UNAUTHORIZED`        | No valid session is available for a protected operation.                                                             |
+| 403    | `FORBIDDEN`           | The current user lacks the required role.                                                                            |
+| 401    | `SESSION_EXPIRED`     | The session has expired.                                                                                             |
+| 500    | `INTERNAL_ERROR`      | Authentication infrastructure is unavailable or misconfigured.                                                       |
 
 ## Server setup
 

@@ -1,9 +1,15 @@
-import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { AUTH_NO_STORE, authError } from "@/lib/auth/guards";
-import { clientIp, readLoginBody } from "@/lib/auth/login-request";
+import {
+  clientIp,
+  ipRateLimitKey,
+  readLoginBody,
+  consumeLoginAttempt,
+} from "@/lib/auth/login-request";
 import { authDatabase, issueSession } from "@/lib/auth/session";
+
+import type { AdminUser, SessionResponse } from "@/lib/auth/types";
 
 export const runtime = "nodejs";
 
@@ -25,23 +31,12 @@ export async function POST(request: Request) {
     const database = authDatabase();
 
     async function limit(bucket: string, maxAttempts: number) {
-      const { data, error } = await database.rpc(
-        "consume_camper_login_attempt",
-        {
-          bucket_key: createHash("sha256").update(bucket).digest("hex"),
-          max_attempts: maxAttempts,
-        },
-      );
-      if (error || typeof data !== "number")
-        throw new Error("Admin login rate limiter unavailable");
-      if (data === 0) return null;
-      const { response } = authError("RATE_LIMITED", 429);
-      response.headers.set("Retry-After", String(data));
-      return response;
+      const retry = await consumeLoginAttempt(database, bucket, maxAttempts);
+      return retry ? authError("RATE_LIMITED", 429, retry).response : null;
     }
 
     const ip = clientIp(request);
-    const ipLimit = await limit(`admin:ip:${ip}`, 30);
+    const ipLimit = await limit(`admin:ip:${ipRateLimitKey(ip)}`, 30);
     if (ipLimit) return ipLimit;
     if (
       request.headers
@@ -67,6 +62,20 @@ export async function POST(request: Request) {
     )
       return invalid();
 
+    // Validate the same fallback for every valid request before looking up the
+    // supplied student ID. A broken fallback must fail uniformly for all IDs.
+    const { data: fallback, error: fallbackError } =
+      await database.auth.admin.getUserById(fallbackUserId);
+    if (fallbackError || !fallback.user?.email)
+      throw new Error("Invalid Admin fallback account");
+    const { data: fallbackAdmin, error: fallbackAdminError } = await database
+      .from("admins")
+      .select("id")
+      .eq("auth_user_id", fallbackUserId)
+      .maybeSingle();
+    if (fallbackAdminError || fallbackAdmin)
+      throw new Error("Admin fallback must be a non-Admin account");
+
     const { data: admin, error: lookupError } = await database
       .from("admins")
       .select("id,auth_user_id,role")
@@ -75,12 +84,14 @@ export async function POST(request: Request) {
     if (lookupError) throw new Error("Admin identity lookup failed");
     // Use a real, non-privileged Auth account as the fallback so Supabase
     // still performs password verification when the student ID is unknown.
-    const { data: account, error: accountError } =
-      await database.auth.admin.getUserById(
-        admin?.auth_user_id ?? fallbackUserId,
-      );
-    if (accountError) throw new Error("Admin Auth account lookup failed");
-    if (!account.user.email) return invalid();
+    let email = fallback.user.email;
+    if (admin) {
+      const { data: account, error: accountError } =
+        await database.auth.admin.getUserById(admin.auth_user_id);
+      if (accountError || !account.user?.email)
+        throw new Error("Admin Auth account lookup failed");
+      email = account.user.email;
+    }
 
     const passwordAuth = createClient(url, secretKey, {
       global: { headers: { "Sb-Forwarded-For": ip } },
@@ -91,11 +102,17 @@ export async function POST(request: Request) {
       },
     });
     const { data, error } = await passwordAuth.auth.signInWithPassword({
-      email: account.user.email,
+      email,
       password,
     });
     if (error) {
-      if (error.status === 429) return authError("RATE_LIMITED", 429).response;
+      if (error.status === 429) {
+        // No student ID, email, IP, password or token in this diagnostic.
+        console.warn(
+          "Supabase Auth throttled an app-approved login; verify hosted IP address forwarding and upstream rate limits",
+        );
+        return authError("RATE_LIMITED", 429, 60).response;
+      }
       if (error.status === 400 || error.status === 401 || error.status === 403)
         return invalid();
       throw new Error("Admin password verification unavailable");
@@ -113,12 +130,14 @@ export async function POST(request: Request) {
     )
       return invalid();
 
-    const user = {
+    const user: AdminUser = {
       role: "admin",
       id: admin.id,
       adminRole: admin.role,
-    } as const;
-    const response = NextResponse.json({ user }, { headers: AUTH_NO_STORE });
+    };
+    const response = NextResponse.json({ user } satisfies SessionResponse, {
+      headers: AUTH_NO_STORE,
+    });
     await issueSession(response, user, database);
     return response;
   } catch (error) {
