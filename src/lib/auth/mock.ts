@@ -10,8 +10,8 @@ import type { AdminUser, AuthUser, CamperUser, LoginRequest } from "./types";
  *
  * The session lives in localStorage so it survives a page refresh.
  * Login is camper-only, like the real endpoint: any identifier signs in as
- * the mock camper; an empty field or password "wrong" gives
- * INVALID_CREDENTIALS. The mock admin is reachable only via the flag.
+ * the mock camper. Like the real endpoint, anything that isn't eight digits,
+ * and the "wrong" date 00000000, gives INVALID_CREDENTIALS. The mock admin is reachable only via the flag.
  */
 
 const MOCK_FLAG = process.env.NEXT_PUBLIC_AUTH_MOCK;
@@ -70,7 +70,7 @@ export const mockAuthApi = {
     await delay();
     const id = identifier.trim();
     // The real endpoint answers bad input and a mismatch the same way.
-    if (!id || !password || password === "wrong") {
+    if (!id || !/^[0-9]{8}$/.test(password) || password === "00000000") {
       throw new AuthError("INVALID_CREDENTIALS", 401);
     }
 
