@@ -1,12 +1,4 @@
-export type CamperIdentity = {
-  role: "camper";
-  id: string;
-  lgId: string;
-  firstName: string | null;
-  lastName: string | null;
-  nickname: string | null;
-  houseId: string | null;
-};
+import type { CamperUser } from "./types";
 
 type CamperCredentials = {
   lgId: string;
@@ -47,8 +39,8 @@ export async function verifyCamperCredentials(
   credentials: CamperCredentials,
   findCamper: (
     lgId: string,
-  ) => Promise<{ identity: CamperIdentity; birthDate: string | null } | null>,
-): Promise<CamperIdentity | null> {
+  ) => Promise<{ identity: CamperUser; birthDate: string | null } | null>,
+): Promise<CamperUser | null> {
   const camper = await findCamper(credentials.lgId);
   return camper?.birthDate === credentials.birthDate ? camper.identity : null;
 }
