@@ -1,7 +1,8 @@
+import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { randomBytes } from "node:crypto";
 
-async function main() {
+export async function main() {
   const [studentId, email, role = "staff", extra] = process.argv.slice(2);
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -95,9 +96,14 @@ async function main() {
   console.log("Admin account created.");
 }
 
-main().catch((error: unknown) => {
-  console.error(
-    error instanceof Error ? error.message : "Admin creation failed.",
-  );
-  process.exitCode = 1;
-});
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  main().catch((error: unknown) => {
+    console.error(
+      error instanceof Error ? error.message : "Admin creation failed.",
+    );
+    process.exitCode = 1;
+  });
+}
