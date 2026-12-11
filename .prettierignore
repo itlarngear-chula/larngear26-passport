@@ -1,4 +1,6 @@
-.next
+.next*
 out
 build
 pnpm-lock.yaml
+# Local tooling generated outside the application
+.github/modernize/

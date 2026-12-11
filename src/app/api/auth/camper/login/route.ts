@@ -1,8 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
-import { isIP } from "node:net";
+import {
+  clientIp,
+  ipRateLimitKey,
+  readLoginBody,
+  consumeLoginAttempt,
+} from "@/lib/auth/login-request";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import type { AuthErrorCode } from "@/lib/auth/errors";
+import type { ApiErrorCode, SessionResponse } from "@/lib/auth/types";
 import {
   parseCamperCredentials,
   verifyCamperCredentials,
@@ -12,56 +17,10 @@ export const runtime = "nodejs";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const SESSION_COOKIE = "lg_passport_session";
-const MAX_LOGIN_BODY_BYTES = 1024;
-
-async function readLoginBody(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) return { oversized: false, body: null } as const;
-
-  const bytes = new Uint8Array(MAX_LOGIN_BODY_BYTES);
-  let length = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (value.byteLength > bytes.length - length) {
-        void reader.cancel().catch(() => {});
-        return { oversized: true } as const;
-      }
-      bytes.set(value, length);
-      length += value.byteLength;
-    }
-    const json = new TextDecoder("utf-8", { fatal: true }).decode(
-      bytes.subarray(0, length),
-    );
-    return { oversized: false, body: JSON.parse(json) as unknown } as const;
-  } catch {
-    return { oversized: false, body: null } as const;
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-function fail(code: AuthErrorCode, status: number, retryAfter?: number) {
+function fail(code: ApiErrorCode, status: number, retryAfter?: number) {
   const headers = new Headers(NO_STORE);
   if (retryAfter) headers.set("Retry-After", String(retryAfter));
   return NextResponse.json({ error: { code } }, { status, headers });
-}
-
-function clientIp(request: Request) {
-  const trustedHeader = process.env.AUTH_TRUSTED_IP_HEADER;
-  if (!trustedHeader && process.env.NODE_ENV === "development")
-    return "127.0.0.1";
-  const value = trustedHeader && request.headers.get(trustedHeader)?.trim();
-  if (!value || !isIP(value)) throw new Error("Missing trusted client IP");
-  // Canonicalize IPv6, including its IPv4-mapped form, for rate limit keys.
-  if (isIP(value) === 4) return value;
-  const canonical = new URL(`http://[${value}]`).hostname.slice(1, -1);
-  const mapped = /^::ffff:([0-9a-f]+):([0-9a-f]+)$/.exec(canonical);
-  if (!mapped) return canonical;
-  const high = parseInt(mapped[1], 16);
-  const low = parseInt(mapped[2], 16);
-  return [high >> 8, high & 255, low >> 8, low & 255].join(".");
 }
 
 export async function POST(request: Request) {
@@ -82,20 +41,8 @@ export async function POST(request: Request) {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    async function consume(bucket: string, limit: number) {
-      const { data, error } = await supabase.rpc(
-        "consume_camper_login_attempt",
-        {
-          bucket_key: createHash("sha256").update(bucket).digest("hex"),
-          max_attempts: limit,
-        },
-      );
-      if (error || typeof data !== "number")
-        throw new Error("Rate limiter unavailable");
-      return data;
-    }
-
-    const ipRetry = await consume(`ip:${clientIp(request)}`, 30);
+    const ipKey = ipRateLimitKey(clientIp(request));
+    const ipRetry = await consumeLoginAttempt(supabase, `ip:${ipKey}`, 30);
     if (ipRetry) return fail("RATE_LIMITED", 429, ipRetry);
 
     const mediaType = request.headers
@@ -111,8 +58,23 @@ export async function POST(request: Request) {
     const identifier = (body as { identifier?: unknown } | null)?.identifier;
     const lgId = typeof identifier === "string" ? identifier.trim() : "";
     if (/^[a-zA-Z0-9_-]{2,32}$/.test(lgId)) {
-      const lgRetry = await consume(`lg:${lgId}`, 5);
+      const lgRetry = await consumeLoginAttempt(
+        supabase,
+        `lg-ip:${lgId}:${ipKey}`,
+        5,
+      );
       if (lgRetry) return fail("RATE_LIMITED", 429, lgRetry);
+      const dailyRetry = await consumeLoginAttempt(
+        supabase,
+        `lg-day:${lgId}`,
+        20,
+        86400,
+      );
+      if (dailyRetry) {
+        // Do not log the LG ID, birth date, or request body.
+        console.warn("Camper daily login limit reached");
+        return fail("RATE_LIMITED", 429, dailyRetry);
+      }
     }
 
     const credentials = parseCamperCredentials(body);
@@ -156,7 +118,9 @@ export async function POST(request: Request) {
     });
     if (error) throw new Error("Camper session could not be created");
 
-    const response = NextResponse.json({ user }, { headers: NO_STORE });
+    const response = NextResponse.json({ user } satisfies SessionResponse, {
+      headers: NO_STORE,
+    });
     response.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
