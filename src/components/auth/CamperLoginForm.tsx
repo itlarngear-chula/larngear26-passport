@@ -142,9 +142,10 @@ export function CamperLoginForm() {
           ref={passwordRef}
           label="รหัสผ่าน"
           type="password"
-          // TODO: ค.ศ. vs พ.ศ. is undecided (BE-02 expects พ.ศ.); see PR #6.
-          placeholder="01012001"
-          hint="วันเกิด (วัน/เดือน/ค.ศ.) เช่น 01012001"
+          // Buddhist Era year, per docs/api/auth.md and LoginRequest. The
+          // Figma frame still says ค.ศ.; UXUI-01 to update it to match.
+          placeholder="01012544"
+          hint="วันเกิด (วัน/เดือน/พ.ศ.) เช่น 01012544"
           name="password"
           inputMode="numeric"
           maxLength={8}
