@@ -55,7 +55,9 @@ export async function issueSession(
 }
 
 type SessionResult =
-  { status: "missing" | "expired" } | { status: "active"; user: AuthUser };
+  | { status: "missing" }
+  | { status: "expired" }
+  | { status: "active"; user: AuthUser };
 
 export async function readSession(
   request: NextRequest,
