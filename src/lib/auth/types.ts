@@ -38,7 +38,14 @@ export type LoginRequest = {
   password: string;
 };
 
-/** 200 from POST /api/auth/camper/login and GET /api/auth/me */
+/** POST /api/auth/admin/login; account password, not a Buddhist Era date. */
+export type AdminLoginRequest = {
+  /** Student ID, preserving leading zeros. */
+  identifier: string;
+  password: string;
+};
+
+/** 200 from either login endpoint and GET /api/auth/me */
 export type SessionResponse = { user: AuthUser };
 
 /** "Shared errors" in docs/api/auth.md. Every non-2xx body is `ApiErrorBody`. */
