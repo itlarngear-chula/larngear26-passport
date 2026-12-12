@@ -62,8 +62,18 @@ pnpm seed:houses
 
 ---
 
+## Column Exposure & RLS (`IT-02-BE-04`)
+
+- **Migration:** `supabase/migrations/20261212174600_rls_profile_house.sql`
+- **Tests:** `supabase/tests/rls_profile_house.test.sql` (10 pgTAP assertions)
+- Both `public.campers` and `public.houses` keep RLS enabled and have `anon` / `authenticated` Data API grants revoked (service-role only, matching the `lg_passport_session` cookie auth model).
+- **`public.house_members_public`** (`WITH (security_invoker = true)`, `SELECT` granted to `service_role` only) exposes strictly the approved D5 housemate columns: `id`, `house_id`, `display_name` (`COALESCE(display_name, nickname)`), and `avatar_key`, excluding unassigned campers (`house_id IS NULL`), `lg_id`, legal names, `department`, and `auth_user_id`.
+
+---
+
 ## Testing & Out of Scope
 
 - **DB constraints:** `supabase/tests/profile_house.test.sql` (11 pgTAP assertions, run via `pnpm supabase test db`).
+- **RLS & exposure:** `supabase/tests/rls_profile_house.test.sql` (10 pgTAP assertions).
 - **Seed validation:** `tests/houses-seed.test.ts` (run via `pnpm test`).
-- **Out of scope:** Camper/house API routes (`IT-02-BE-02`, `IT-02-BE-03`), RLS policies and `house_members_public` view (`IT-02-BE-04`).
+- **Out of scope:** Camper/house API routes (`IT-02-BE-02`, `IT-02-BE-03`).
