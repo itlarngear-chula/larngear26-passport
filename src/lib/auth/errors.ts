@@ -33,6 +33,7 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   UNAUTHORIZED: "Please sign in to continue.",
   FORBIDDEN: "You don't have access to this page.",
   SESSION_EXPIRED: "Your session has expired. Please sign in again.",
+  VALIDATION_ERROR: "Please check the information you entered.",
   INTERNAL_ERROR: "Something went wrong on our side. Please try again.",
   NETWORK_ERROR: "Can't reach the server. Check your connection.",
   UNKNOWN_ERROR: "Something went wrong. Please try again.",
