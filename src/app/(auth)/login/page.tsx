@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Suspense } from "react";
 import { CamperLoginForm } from "@/components/auth/CamperLoginForm";
 
 export const metadata: Metadata = { title: "เข้าสู่ระบบ | LG26 Passport" };
@@ -33,7 +34,9 @@ export default function LoginPage() {
   return (
     <main className="bg-plain-cream relative flex min-h-dvh flex-1 flex-col overflow-hidden">
       <BrushBackground />
-      <CamperLoginForm />
+      <Suspense fallback={null}>
+        <CamperLoginForm />
+      </Suspense>
     </main>
   );
 }
