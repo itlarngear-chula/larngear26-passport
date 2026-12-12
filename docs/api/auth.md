@@ -51,7 +51,7 @@ Errors use `{ "error": { "code": "INVALID_CREDENTIALS" } }`. Clients should bran
 - Apply the Camper login migration in the target environment. Import confirmed registration birthdays into `camper_login_credentials`, keyed by the Camper UUID and stored as Gregorian `YYYY-MM-DD` dates. A Camper without a credential row cannot sign in.
 - Configure the server-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` variables. Set `CAMPER_SESSION_TTL_SECONDS` to the approved absolute session lifetime in seconds (maximum 30 days).
 - In production, set `AUTH_TRUSTED_IP_HEADER` to a header that trusted ingress overwrites with exactly one client IP on every request. Prevent direct access that bypasses ingress. Local development without this setting shares a loopback bucket.
-- The database enforces 30 attempts per IP (IPv6 /64) per 15 minutes, 5 per (LG ID + IP prefix) per 15 minutes, and 20 per LG ID per 24 hours. Each eligible request consumes a slot, including successes. The daily cap limits distributed guessing but can still cause targeted lockout; it is not a substitute for a strong password. A daily rejection emits a warning without personal data; operators should monitor that event. A 429 response includes `Retry-After` in seconds.
+- The database enforces 300 attempts per IP (IPv6 /64) per 15 minutes, 5 per (LG ID + IP prefix) per 15 minutes, and 20 per LG ID per 24 hours. Each eligible request consumes a slot, including successes. The daily cap limits distributed guessing but can still cause targeted lockout; it is not a substitute for a strong password. A daily rejection emits a warning without personal data; operators should monitor that event. A 429 response includes `Retry-After` in seconds.
 - Each rate-limit RPC deletes up to 100 expired buckets and 100 sessions expired for more than 7 days, using `SKIP LOCKED`. This bounds cleanup work and needs no external scheduler. On an idle deployment, expired rows remain until the next login attempt.
 
 ## Credential import and local development
@@ -63,6 +63,27 @@ node --env-file=.env.local scripts/seed-camper-credentials.ts campers-private.cs
 node --env-file=.env.local scripts/seed-camper-credentials.ts campers-private.csv
 ```
 
-`supabase db reset` seeds a synthetic local-only login `LG-LOCAL-001` / `01022550`. Never run `supabase/seed.sql` on production.
+The default seed contains houses only. Synthetic credentials are in `supabase/seeds/local.sql`, excluded from `sql_paths` and guarded by `app.env=local`. A normal reset or `db push --include-seed` does not create a known login. To seed an explicitly selected local database, run the following in a local psql session after migrations and the house seed (never on a linked/hosted database):
+
+```sql
+BEGIN;
+SET LOCAL app.env = 'local';
+\i supabase/seeds/local.sql
+COMMIT;
+```
+
+This creates the synthetic login `LG-LOCAL-001` / `01022550`. The opt-in is an operator guard, not proof of the server's location. SQL regression tests that reference this fixture need the explicit local seed first.
 
 Run `pnpm test` with Node 24 to check credentials, IP normalization, body limits, imports and login responses. SQL regression checks live in `supabase/tests/login_limits.sql`; run them against an isolated local database after migrations. The SQL test rolls back its fixtures.
+
+## Recovering a Camper daily lockout
+
+The daily limit counts all eligible attempts, including successes, and can lock an LG ID for up to **24 hours** from its first attempt. We chose review option 2: an operator recovery path, retaining the online guessing cap. Increasing the shared-IP limit to 300 per 15 minutes supports larger NAT groups but does not eliminate deliberate lockout. More than 300 attempts from one IP prefix still receive 429; review venue capacity before launch.
+
+After independently verifying the camper's identity, a staff operator with server credentials can clear only that account's daily bucket:
+
+```sh
+node --env-file=.env.local scripts/unlock-camper.ts LG-001
+```
+
+This is idempotent and case-sensitive. It does not reset other accounts, IP buckets, or the 5-per-ID/IP short-window limit; wait up to 15 minutes for that bucket or have the camper retry from a different trusted network. The script must not be exposed as a public endpoint. Investigate repeated lockouts; a continuing attacker can exhaust the daily quota again.

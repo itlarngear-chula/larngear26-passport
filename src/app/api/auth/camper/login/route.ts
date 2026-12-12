@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     });
 
     const ipKey = ipRateLimitKey(clientIp(request));
-    const ipRetry = await consumeLoginAttempt(supabase, `ip:${ipKey}`, 30);
+    const ipRetry = await consumeLoginAttempt(supabase, `ip:${ipKey}`, 300);
     if (ipRetry) return fail("RATE_LIMITED", 429, ipRetry);
 
     const mediaType = request.headers

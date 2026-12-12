@@ -1,6 +1,8 @@
-import { test, mock } from "node:test";
+import { test, mock, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+let stateful = false;
+const buckets = new Map<string, number>();
 const calls: Array<Record<string, unknown>> = [];
 let retry = 0;
 let found = true;
@@ -11,6 +13,18 @@ mock.module("@supabase/supabase-js", {
     createClient: () => ({
       rpc: async (_name: string, args: Record<string, unknown>) => {
         calls.push(args);
+        if (stateful) {
+          const key = String(args.bucket_key);
+          const attempts = (buckets.get(key) ?? 0) + 1;
+          buckets.set(key, attempts);
+          return {
+            data:
+              attempts > Number(args.max_attempts)
+                ? Number(args.window_seconds)
+                : 0,
+            error: null,
+          };
+        }
         return { data: calls.length === 3 ? retry : 0, error: null };
       },
       from: () => ({
@@ -53,6 +67,16 @@ const request = (
     headers: { "content-type": "application/json", "x-test-ip": "192.0.2.1" },
     body,
   });
+beforeEach(() => {
+  calls.length = 0;
+  retry = 0;
+  found = true;
+  birthDate = "2007-02-01";
+  inserted = undefined;
+  stateful = false;
+  buckets.clear();
+});
+
 test("login uses short pair bucket and daily account cap; stores only token hash", async () => {
   const response = await POST(request());
   assert.equal(response.status, 200);
@@ -95,5 +119,23 @@ test("oversize and invalid input do not create sessions", async () => {
   inserted = undefined;
   assert.equal((await POST(request("x".repeat(1025)))).status, 413);
   assert.equal((await POST(request("{"))).status, 401);
+  assert.equal(inserted, undefined);
+});
+
+test("100 distinct campers sharing an IP can sign in; the 301st IP attempt is limited", async () => {
+  stateful = true;
+  for (let i = 0; i < 100; i++) {
+    const response = await POST(
+      request(JSON.stringify({ identifier: `LG-${i}`, password: "01022550" })),
+    );
+    assert.equal(response.status, 200);
+  }
+  assert.equal(calls[0].max_attempts, 300);
+  const ipHash = createHash("sha256").update("ip:192.0.2.1").digest("hex");
+  buckets.set(ipHash, 300);
+  inserted = undefined;
+  const response = await POST(request());
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("retry-after"), "900");
   assert.equal(inserted, undefined);
 });
