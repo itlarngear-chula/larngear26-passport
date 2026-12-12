@@ -1,0 +1,69 @@
+# Camper Profile & House Details Schema (`[02]` IT-02-BE-01)
+
+Extends `public.campers` and `public.houses` from `[01]` (`identity`) with profile, onboarding, and house detail columns using new migration files only (never modifying `[01]` migrations).
+
+- **Migrations:**
+  - `supabase/migrations/20261212174100_camper_profile.sql`
+  - `supabase/migrations/20261212174200_house_details.sql`
+- **Seed Data:** `data/houses-seed.json`
+- **Seed Script:** `scripts/seed-houses.ts` (`pnpm seed:houses [--dry-run]`)
+- **Tests:** `supabase/tests/profile_house.test.sql` (pgTAP), `tests/houses-seed.test.ts` (seed validator)
+- **Depends on:** `[01]` (`public.campers`, `public.houses`)
+
+---
+
+## New Columns on `public.campers`
+
+Existing `[01]` columns (`id`, `lg_id`, `first_name`, `last_name`, `nickname`, `house_id`, `auth_user_id`, `created_at`, `updated_at`) are documented in `docs/db/identity.md`.
+
+| Column                    | Type          | Nullable | Default | Constraints                                                                    | Read / Write Rules                                                                                            |
+| ------------------------- | ------------- | -------- | ------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `display_name`            | `text`        | Yes      | `NULL`  | `CHECK (display_name IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 50))` | Read: own profile + approved housemate public view (D5) + admins. Write: camper (own) + admins.               |
+| `avatar_key`              | `text`        | Yes      | `NULL`  | `CHECK (avatar_key IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 128))`  | Read: own profile + approved housemate public view (D5) + admins. Write: camper (own) + admins.               |
+| `department`              | `text`        | Yes      | `NULL`  | `CHECK (department IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 100))`  | Read: own profile + admins. Write: camper (own during onboarding/profile edit) + admins.                      |
+| `onboarding_completed_at` | `timestamptz` | Yes      | `NULL`  | —                                                                              | Read: own profile (`onboardingCompleted` boolean in API) + admins. Write: server sets on onboarding complete. |
+
+**New Index:**
+
+- `idx_campers_unassigned_house` on `public.campers (id) WHERE house_id IS NULL` — supports flagging unassigned campers cleanly.
+
+---
+
+## New Columns on `public.houses`
+
+Existing `[01]` columns (`id`, `name`, `color`, `created_at`, `updated_at`) are documented in `docs/db/identity.md`.
+
+| Column            | Type   | Nullable | Default | Constraints                                                                           | Read / Write Rules                                                  |
+| ----------------- | ------ | -------- | ------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `theme_key`       | `text` | Yes      | `NULL`  | `CHECK (theme_key IS NULL OR theme_key ~ '^[a-z0-9][a-z0-9-]{0,31}$')`, unique active | Read: campers (own house, or all if D6) + admins. Write: seed only. |
+| `description`     | `text` | Yes      | `NULL`  | `CHECK (description IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 500))`        | Read: campers + admins. Write: admins only (`houses.write`).        |
+| `motto`           | `text` | Yes      | `NULL`  | `CHECK (motto IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 160))`              | Read: campers + admins. Write: admins only (`houses.write`).        |
+| `image_reference` | `text` | Yes      | `NULL`  | `CHECK (image_reference IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 256))`    | Read: campers + admins. Write: admins only (`houses.write`).        |
+
+**New Index:**
+
+- `uq_houses_theme_key` (`UNIQUE (theme_key) WHERE theme_key IS NOT NULL`) — guarantees each house maps to a distinct frontend theme token.
+
+---
+
+## Seeding the 8 Houses
+
+`data/houses-seed.json` uses the same deterministic UUIDs as `supabase/seed.sql` (`00000000-0000-4000-8000-000000000001` through `00000000-0000-4000-8000-000000000008`). `scripts/seed-houses.ts` validates all 8 rows before upserting by `id`, then reports any campers whose `house_id` is still `NULL` so unassigned campers are explicitly flagged.
+
+Requires Node `23.6+` (or Node `22.6+` with `--experimental-strip-types`) and `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`:
+
+```bash
+# Validate JSON only (no database writes)
+pnpm seed:houses --dry-run
+
+# Idempotent upsert of all 8 houses + unassigned camper check
+pnpm seed:houses
+```
+
+---
+
+## Testing & Out of Scope
+
+- **DB constraints:** `supabase/tests/profile_house.test.sql` (11 pgTAP assertions, run via `pnpm supabase test db`).
+- **Seed validation:** `tests/houses-seed.test.ts` (run via `pnpm test`).
+- **Out of scope:** Camper/house API routes (`IT-02-BE-02`, `IT-02-BE-03`), RLS policies and `house_members_public` view (`IT-02-BE-04`).

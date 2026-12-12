@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "seed:campers": "node scripts/seed-campers.ts",
+    "seed:houses": "node scripts/seed-houses.ts",
     "test": "node --import ./tests/register.mjs --experimental-test-module-mocks --test tests/*.test.ts",
     "seed:credentials": "node scripts/seed-camper-credentials.ts"
   },
