@@ -86,6 +86,91 @@ Saves initial setup fields and stamps `onboarding_completed_at`. Requires same-o
 
 ---
 
+## House & Members (`IT-02-BE-03`)
+
+Both endpoints scope all queries strictly to the authenticated camper's session `houseId` (`auth.user.houseId`). Query parameters cannot switch houses.
+
+### `GET /api/houses/me`
+
+Returns the authenticated camper's assigned house details.
+
+**Response `200 OK` (assigned house):**
+
+```json
+{
+  "house": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "House 1",
+    "color": "#3F3F95",
+    "themeKey": "house-1",
+    "description": "House description text.",
+    "motto": "House motto text.",
+    "imageReference": "/houses/house-1.png"
+  }
+}
+```
+
+**Response `200 OK` (no house assigned):**
+
+```json
+{
+  "house": null
+}
+```
+
+---
+
+### `GET /api/houses/me/members`
+
+Returns a paginated list of members in the authenticated camper's house, reading from the restricted `public.house_members_public` view. Only approved public fields (`id`, `displayName`, `avatarKey`) are returned; personal fields such as `lgId`, legal names, and `department` are never exposed. Results are ordered deterministically by `display_name ASC NULLS LAST, id ASC`.
+
+**Query parameters:**
+
+- `limit` (optional integer, default `20`, range `1..50`)
+- `offset` (optional integer, default `0`, range `0..10000`)
+
+Invalid values return `400 VALIDATION_ERROR` with field-level `details`.
+
+**Response `200 OK` (assigned house):**
+
+```json
+{
+  "members": [
+    {
+      "id": "3f741db2-1394-4a2b-a3c2-557531f231e8",
+      "displayName": "ลานเกียร์ น่ารัก",
+      "avatarKey": "preset:dog-1"
+    }
+  ],
+  "pagination": {
+    "limit": 20,
+    "offset": 0,
+    "total": 125,
+    "hasMore": true,
+    "nextOffset": 20
+  },
+  "hasHouse": true
+}
+```
+
+**Response `200 OK` (no house assigned):**
+
+```json
+{
+  "members": [],
+  "pagination": {
+    "limit": 20,
+    "offset": 0,
+    "total": 0,
+    "hasMore": false,
+    "nextOffset": null
+  },
+  "hasHouse": false
+}
+```
+
+---
+
 ## Shared Error Codes
 
 | Status | Code                | Meaning                                                                              |
