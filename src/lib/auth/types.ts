@@ -68,7 +68,11 @@ export const API_ERROR_CODES = [
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
 export type ApiErrorBody = {
-  error: { code: ApiErrorCode; message?: string };
+  error: {
+    code: ApiErrorCode;
+    message?: string;
+    details?: Record<string, string>;
+  };
 };
 
 /** Codes the client produces itself when there is no usable server reply. */
