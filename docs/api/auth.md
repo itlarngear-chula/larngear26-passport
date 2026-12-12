@@ -143,3 +143,9 @@ Both login endpoints and logout reject cross-origin requests with 403 FORBIDDEN 
 After successful credential verification, login attempts to revoke the session represented by the incoming browser cookie before issuing a new one. Other-device sessions are unchanged. Revocation failure is logged without tokens or personal data and does not prevent the new login; the previous token can then survive until server expiry. Invalid login attempts do not revoke existing sessions.
 
 Camper server-session lifetime remains **7 days**. On 12 December 2026, the requester confirmed that the PM requested seven days to cover the camp period. Admin lifetime remains 24 hours. Cookie grace does not extend authentication validity.
+
+## Admin account lookup parity
+
+After validating the fallback configuration, both known and unknown student IDs make a second Auth account lookup, followed by password verification. Unknown IDs repeat the fallback lookup. This removes the extra-network-call distinction identified in review; it is not a claim of constant wall-clock time across network services.
+
+If the selected Admin Auth account has no email or its lookup fails, emit a non-personal diagnostic and use the validated fallback email for password verification. That path cannot issue an app session, even if verification succeeds. Invalid credentials return the same 401 body as unknown IDs; common upstream failures retain the existing 429/500 mapping.
