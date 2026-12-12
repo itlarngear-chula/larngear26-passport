@@ -1,11 +1,15 @@
-import { createHash, randomBytes } from "node:crypto";
 import {
   clientIp,
   ipRateLimitKey,
   readLoginBody,
   consumeLoginAttempt,
 } from "@/lib/auth/login-request";
-import { createClient } from "@supabase/supabase-js";
+import {
+  authDatabase,
+  issueSession,
+  revokePreviousSession,
+} from "@/lib/auth/session";
+import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
 import { NextResponse } from "next/server";
 import type { ApiErrorCode, SessionResponse } from "@/lib/auth/types";
 import {
@@ -15,31 +19,15 @@ import {
 
 export const runtime = "nodejs";
 
-const NO_STORE = { "Cache-Control": "no-store" };
-const SESSION_COOKIE = "lg_passport_session";
 function fail(code: ApiErrorCode, status: number, retryAfter?: number) {
-  const headers = new Headers(NO_STORE);
-  if (retryAfter) headers.set("Retry-After", String(retryAfter));
-  return NextResponse.json({ error: { code } }, { status, headers });
+  return authError(code, status, retryAfter).response;
 }
 
 export async function POST(request: Request) {
+  const origin = requireSameOrigin(request);
+  if (!origin.ok) return origin.response;
   try {
-    const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const ttl = Number(process.env.CAMPER_SESSION_TTL_SECONDS);
-    if (
-      !url ||
-      !key ||
-      !Number.isSafeInteger(ttl) ||
-      ttl <= 0 ||
-      ttl > 86400 * 30
-    ) {
-      throw new Error("Invalid Camper login configuration");
-    }
-    const supabase = createClient(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
+    const supabase = authDatabase();
 
     const ipKey = ipRateLimitKey(clientIp(request));
     const ipRetry = await consumeLoginAttempt(supabase, `ip:${ipKey}`, 300);
@@ -109,25 +97,11 @@ export async function POST(request: Request) {
     });
     if (!user) return fail("INVALID_CREDENTIALS", 401);
 
-    const token = randomBytes(32).toString("base64url");
-    const expiresAt = new Date(Date.now() + ttl * 1000);
-    const { error } = await supabase.from("camper_login_sessions").insert({
-      token_hash: createHash("sha256").update(token).digest("hex"),
-      camper_id: user.id,
-      expires_at: expiresAt.toISOString(),
-    });
-    if (error) throw new Error("Camper session could not be created");
-
     const response = NextResponse.json({ user } satisfies SessionResponse, {
-      headers: NO_STORE,
+      headers: AUTH_NO_STORE,
     });
-    response.cookies.set(SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      path: "/",
-      expires: expiresAt,
-    });
+    await revokePreviousSession(request, supabase);
+    await issueSession(response, user, supabase);
     return response;
   } catch (error) {
     console.error("Camper login failed", error);

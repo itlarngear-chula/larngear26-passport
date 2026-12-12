@@ -1,5 +1,11 @@
 import { AuthError } from "./errors";
-import type { AdminUser, AuthUser, CamperUser, LoginRequest } from "./types";
+import type {
+  AdminLoginRequest,
+  AdminUser,
+  AuthUser,
+  CamperUser,
+  LoginRequest,
+} from "./types";
 
 /**
  * Mock auth backend, enabled with NEXT_PUBLIC_AUTH_MOCK:
@@ -77,6 +83,27 @@ export const mockAuthApi = {
     const user: AuthUser = { ...MOCK_CAMPER, lgId: id };
     writeSession(user);
     return user;
+  },
+
+  /**
+   * Admin login: any 1–32 digit student ID signs in as the mock admin.
+   * Like the real endpoint, a non-numeric ID (e.g. a camper's LG ID), an
+   * empty password or the password "wrong" gives INVALID_CREDENTIALS.
+   */
+  async adminLogin({
+    identifier,
+    password,
+  }: AdminLoginRequest): Promise<AuthUser> {
+    await delay();
+    if (
+      !/^[0-9]{1,32}$/.test(identifier.trim()) ||
+      !password ||
+      password === "wrong"
+    ) {
+      throw new AuthError("INVALID_CREDENTIALS", 401);
+    }
+    writeSession(MOCK_ADMIN);
+    return MOCK_ADMIN;
   },
 
   async logout(): Promise<void> {

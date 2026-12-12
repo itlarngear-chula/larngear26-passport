@@ -1,6 +1,11 @@
 import { AuthError, isApiErrorCode } from "./errors";
 import { isMockAuth, mockAuthApi } from "./mock";
-import type { AuthUser, LoginRequest, SessionResponse } from "./types";
+import type {
+  AdminLoginRequest,
+  AuthUser,
+  LoginRequest,
+  SessionResponse,
+} from "./types";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
@@ -55,6 +60,18 @@ const realAuthApi = {
   /** Camper login. Admin login is a separate endpoint (FE-03). */
   async login(body: LoginRequest): Promise<AuthUser> {
     const { user } = await request<SessionResponse>("/api/auth/camper/login", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    return user;
+  },
+
+  /**
+   * Admin login. Unknown IDs, camper or other non-admin accounts and wrong
+   * passwords all come back as 401 INVALID_CREDENTIALS.
+   */
+  async adminLogin(body: AdminLoginRequest): Promise<AuthUser> {
+    const { user } = await request<SessionResponse>("/api/auth/admin/login", {
       method: "POST",
       body: JSON.stringify(body),
     });

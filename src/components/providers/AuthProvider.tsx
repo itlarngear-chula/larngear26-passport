@@ -4,7 +4,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useMemo, type ReactNode } from "react";
 import { authApi } from "@/lib/auth/client";
 import { AuthError } from "@/lib/auth/errors";
-import type { AuthUser, LoginRequest, Role } from "@/lib/auth/types";
+import type {
+  AdminLoginRequest,
+  AuthUser,
+  LoginRequest,
+  Role,
+} from "@/lib/auth/types";
 
 /**
  * `unauthenticated` means "no usable session right now". It covers:
@@ -22,11 +27,14 @@ export type AuthContextValue = {
   status: AuthStatus;
   /** Why /me gave no user, when it wasn't plain "no session"; else null. */
   error: AuthError | null;
-  /** Resolves with the user; rejects with AuthError (see getErrorMessage). */
+  /** Camper login. Resolves with the user; rejects with AuthError. */
   login: (credentials: LoginRequest) => Promise<AuthUser>;
+  /** Admin login (student ID + password). Same contract as `login`. */
+  adminLogin: (credentials: AdminLoginRequest) => Promise<AuthUser>;
   logout: () => Promise<void>;
   /** Re-reads the session from /api/auth/me. */
   refresh: () => Promise<void>;
+  /** True while either login is in flight. */
   isLoggingIn: boolean;
   isLoggingOut: boolean;
 };
@@ -57,6 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onSuccess: (user) => queryClient.setQueryData(authQueryKey, user),
   });
 
+  const adminLoginMutation = useMutation({
+    mutationFn: authApi.adminLogin,
+    onSuccess: (user) => queryClient.setQueryData(authQueryKey, user),
+  });
+
   const logoutMutation = useMutation({
     mutationFn: authApi.logout,
     onSettled: () => {
@@ -69,12 +82,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   const { mutateAsync: loginAsync } = loginMutation;
+  const { mutateAsync: adminLoginAsync } = adminLoginMutation;
   const { mutateAsync: logoutAsync } = logoutMutation;
   const { refetch } = meQuery;
 
   const login = useCallback(
     (credentials: LoginRequest) => loginAsync(credentials),
     [loginAsync],
+  );
+  const adminLogin = useCallback(
+    (credentials: AdminLoginRequest) => adminLoginAsync(credentials),
+    [adminLoginAsync],
   );
   const logout = useCallback(() => logoutAsync(), [logoutAsync]);
   const refresh = useCallback(async () => {
@@ -98,6 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [meError],
   );
 
+  const isLoggingIn = loginMutation.isPending || adminLoginMutation.isPending;
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -105,9 +125,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       error,
       login,
+      adminLogin,
       logout,
       refresh,
-      isLoggingIn: loginMutation.isPending,
+      isLoggingIn,
       isLoggingOut: logoutMutation.isPending,
     }),
     [
@@ -115,9 +136,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       error,
       login,
+      adminLogin,
       logout,
       refresh,
-      loginMutation.isPending,
+      isLoggingIn,
       logoutMutation.isPending,
     ],
   );
