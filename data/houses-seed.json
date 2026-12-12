@@ -1,0 +1,76 @@
+{
+  "houses": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "House 1",
+      "color": "#3F3F95",
+      "theme_key": "house-1",
+      "description": "บ้านหลังที่ 1 แห่งค่ายลานเกียร์ครั้งที่ 26",
+      "motto": "ก้าวไปข้างหน้าพร้อมกัน",
+      "image_reference": "/images/houses/house-1.png"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "House 2",
+      "color": "#F43F5E",
+      "theme_key": "house-2",
+      "description": "บ้านหลังที่ 2 แห่งค่ายลานเกียร์ครั้งที่ 26",
+      "motto": "พลังแห่งความกล้าและมิตรภาพ",
+      "image_reference": "/images/houses/house-2.png"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "House 3",
+      "color": "#FFA54A",
+      "theme_key": "house-3",
+      "description": "บ้านหลังที่ 3 แห่งค่ายลานเกียร์ครั้งที่ 26",
+      "motto": "สว่างไสวและเปี่ยมพลัง",
+      "image_reference": "/images/houses/house-3.png"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "House 4",
+      "color": "#10B981",
+      "theme_key": "house-4",
+      "description": "บ้านหลังที่ 4 แห่งค่ายลานเกียร์ครั้งที่ 26",
+      "motto": "เติบโตและเรียนรู้ไปด้วยกัน",
+      "image_reference": "/images/houses/house-4.png"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "House 5",
+      "color": "#2120D4",
+      "theme_key": "house-5",
+      "description": "บ้านหลังที่ 5 แห่งค่ายลานเกียร์ครั้งที่ 26",
+      "motto": "คิดสร้างสรรค์ ไร้ขีดจำกัด",
+      "image_reference": "/images/houses/house-5.png"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "House 6",
+      "color": "#E27EB4",
+      "theme_key": "house-6",
+      "description": "บ้านหลังที่ 6 แห่งค่ายลานเกียร์ครั้งที่ 26",
+      "motto": "อบอุ่นและเต็มไปด้วยรอยยิ้ม",
+      "image_reference": "/images/houses/house-6.png"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "House 7",
+      "color": "#093165",
+      "theme_key": "house-7",
+      "description": "บ้านหลังที่ 7 แห่งค่ายลานเกียร์ครั้งที่ 26",
+      "motto": "มั่นคง แน่วแน่ และสามัคคี",
+      "image_reference": "/images/houses/house-7.png"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "House 8",
+      "color": "#DBBCF5",
+      "theme_key": "house-8",
+      "description": "บ้านหลังที่ 8 แห่งค่ายลานเกียร์ครั้งที่ 26",
+      "motto": "ฝันให้ไกลและไปให้ถึง",
+      "image_reference": "/images/houses/house-8.png"
+    }
+  ]
+}
