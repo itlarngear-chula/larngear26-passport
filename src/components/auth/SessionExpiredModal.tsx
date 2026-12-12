@@ -1,7 +1,6 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ClockAlert } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authQueryKey } from "@/components/providers/AuthProvider";
@@ -14,14 +13,56 @@ import {
 } from "@/lib/auth/session-expiry";
 import type { Role } from "@/lib/auth/types";
 
+function SessionExpiredIcon() {
+  return (
+    <svg
+      width="58"
+      height="58"
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden
+      className="mb-3"
+    >
+      <circle
+        cx="19"
+        cy="21"
+        r="13.5"
+        fill="#FFD8AF"
+        stroke="#E07B18"
+        strokeWidth="2.5"
+      />
+      <path
+        d="M19 13.5V21L24 23.8"
+        stroke="#081738"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle
+        cx="30"
+        cy="11"
+        r="6"
+        fill="#F43F5E"
+        stroke="#FEFFED"
+        strokeWidth="2"
+      />
+      <path
+        d="M30 8.4V11.3"
+        stroke="#FEFFED"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <circle cx="30" cy="13.8" r="1.1" fill="#FEFFED" />
+    </svg>
+  );
+}
+
 /**
  * Global session-expired modal (IT-01-FE-05).
  *
  * Triggered whenever `/api/auth/me` or any API query/mutation fails with
  * `SESSION_EXPIRED`. Clears cached client data and redirects to the
  * appropriate login screen (`/login` or `/admin/login`) with `returnTo`.
- *
- * Styled from project design tokens until UXUI-03 frames are finalized.
  */
 export function SessionExpiredModal() {
   const router = useRouter();
@@ -76,9 +117,7 @@ export function SessionExpiredModal() {
     >
       <div className="bg-plain-cream text-background-900 border-background-900/10 w-full max-w-sm rounded-2xl border p-6 shadow-xl">
         <div className="flex flex-col items-center text-center">
-          <div className="bg-status-error/10 text-status-error mb-4 flex size-12 items-center justify-center rounded-full">
-            <ClockAlert className="size-6" aria-hidden />
-          </div>
+          <SessionExpiredIcon />
 
           <h2 id="session-expired-title" className="text-th-h2">
             เซสชันหมดอายุแล้ว
@@ -87,7 +126,7 @@ export function SessionExpiredModal() {
             id="session-expired-desc"
             className="text-body text-background-900/75 mt-2"
           >
-            เพื่อความปลอดภัย กรุณาเข้าสู่ระบบใหม่อีกครั้งเพื่อใช้งานต่อ
+            กรุณาเข้าสู่ระบบใหม่อีกครั้ง
           </p>
 
           <Button
