@@ -8,6 +8,11 @@ import {
 } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Toaster, toast } from "sonner";
+import { SessionExpiredModal } from "@/components/auth/SessionExpiredModal";
+import {
+  isSessionExpiredError,
+  notifySessionExpired,
+} from "@/lib/auth/session-expiry";
 import { AuthProvider } from "./AuthProvider";
 
 /**
@@ -24,12 +29,20 @@ declare module "@tanstack/react-query" {
 function makeQueryClient() {
   return new QueryClient({
     queryCache: new QueryCache({
-      onError: (_error, query) => {
+      onError: (error, query) => {
+        if (isSessionExpiredError(error)) {
+          notifySessionExpired();
+          return;
+        }
         if (query.meta?.errorMessage) toast.error(query.meta.errorMessage);
       },
     }),
     mutationCache: new MutationCache({
-      onError: (_error, _variables, _context, mutation) => {
+      onError: (error, _variables, _context, mutation) => {
+        if (isSessionExpiredError(error)) {
+          notifySessionExpired();
+          return;
+        }
         if (mutation.meta?.errorMessage) {
           toast.error(mutation.meta.errorMessage);
         }
@@ -48,7 +61,10 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>{children}</AuthProvider>
+      <AuthProvider>
+        {children}
+        <SessionExpiredModal />
+      </AuthProvider>
       {/* No toast design in Figma yet; styled from the design tokens. */}
       <Toaster
         position="top-center"
