@@ -1,6 +1,5 @@
 "use client";
 
-import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -15,13 +14,47 @@ export type LogoutDialogProps = {
   onLoggedOut?: () => void;
 };
 
+function LogoutIcon() {
+  return (
+    <svg
+      width="58"
+      height="58"
+      viewBox="0 0 40 40"
+      fill="none"
+      aria-hidden
+      className="mb-3"
+    >
+      <path
+        d="M22 12V9.5C22 7.57 20.43 6 18.5 6H10.5C8.57 6 7 7.57 7 9.5V30.5C7 32.43 8.57 34 10.5 34H18.5C20.43 34 22 32.43 22 30.5V28"
+        fill="#DBBCF5"
+        fillOpacity="0.55"
+        stroke="#3F3F95"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M17 20H33"
+        stroke="#07274D"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M27.5 14.5L33 20L27.5 25.5"
+        stroke="#07274D"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /**
  * Reusable logout confirmation dialog (IT-01-FE-05).
  *
  * Calls `useAuth().logout()` (wired to `POST /api/auth/logout`), clears
  * client state, shows feedback, and redirects to `/login` or `/admin/login`.
- *
- * Styled from project design tokens until UXUI-03 frames are finalized.
  */
 export function LogoutDialog({
   open,
@@ -74,9 +107,7 @@ export function LogoutDialog({
     >
       <div className="bg-plain-cream text-background-900 border-background-900/10 w-full max-w-sm rounded-2xl border p-6 shadow-xl">
         <div className="flex flex-col items-center text-center">
-          <div className="bg-background-900/10 text-background-900 mb-4 flex size-12 items-center justify-center rounded-full">
-            <LogOut className="size-6" aria-hidden />
-          </div>
+          <LogoutIcon />
 
           <h2 id="logout-dialog-title" className="text-th-h2">
             ยืนยันการออกจากระบบ
@@ -85,7 +116,7 @@ export function LogoutDialog({
             id="logout-dialog-desc"
             className="text-body text-background-900/75 mt-2"
           >
-            คุณต้องการออกจากระบบใช่หรือไม่?
+            ต้องการออกจากระบบใช่ไหม
           </p>
 
           <div className="mt-6 flex w-full gap-3">
@@ -94,7 +125,7 @@ export function LogoutDialog({
               size="md"
               disabled={isLoggingOut}
               onClick={() => onOpenChange(false)}
-              className="border-background-900/15 flex-1 border"
+              className="border-background-900/20 flex-1 border"
             >
               ยกเลิก
             </Button>
