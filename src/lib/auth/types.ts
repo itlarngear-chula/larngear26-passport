@@ -50,13 +50,18 @@ export const API_ERROR_CODES = [
   "UNAUTHORIZED",
   "FORBIDDEN",
   "SESSION_EXPIRED",
+  "VALIDATION_ERROR",
   "INTERNAL_ERROR",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
 export type ApiErrorBody = {
-  error: { code: ApiErrorCode; message?: string };
+  error: {
+    code: ApiErrorCode;
+    message?: string;
+    details?: Record<string, string>;
+  };
 };
 
 /** Codes the client produces itself when there is no usable server reply. */
