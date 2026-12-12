@@ -1,0 +1,15 @@
+-- Development only. Run after the house seed against a local database.
+INSERT INTO public.wrap_snapshots (house_id, version, slides)
+SELECT id, 1, '[]'::jsonb
+FROM public.houses
+WHERE id IN (
+    '00000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000002',
+    '00000000-0000-4000-8000-000000000003',
+    '00000000-0000-4000-8000-000000000004',
+    '00000000-0000-4000-8000-000000000005',
+    '00000000-0000-4000-8000-000000000006',
+    '00000000-0000-4000-8000-000000000007',
+    '00000000-0000-4000-8000-000000000008'
+)
+ON CONFLICT (house_id, version) DO NOTHING;
