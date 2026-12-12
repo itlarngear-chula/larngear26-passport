@@ -15,3 +15,12 @@ This PR remains based on #5 while its parent is open. After #5 is merged using R
 ## Validation
 
 49 automated Node tests and TypeScript pass. SQL assertions cover Admin student-ID constraints, single-role sessions, role privileges, limiter reset/windows and cleanup in an isolated local PostgreSQL database. API tests mock Supabase; they do not verify the hosted Auth configuration. Clean-cache production build, lint (zero errors; existing local-tool warnings), full formatting and diff checks pass. All migrations also applied from scratch in a second isolated database with a minimal `auth.users` fixture, and the seed ran twice without duplicates. This validates the application SQL against real PostgreSQL, not the full hosted Auth deployment.
+
+## Follow-up review (local changes)
+
+- Selected the smallest proposed timing fix: known and unknown IDs both perform fallback validation, the second account lookup, and password verification. Tests assert the exact lookup sequence and equal call counts, not unreliable elapsed-time thresholds.
+- No-email, failed and thrown account lookups continue with fallback verification and cannot create an app session. Tests verify 401 parity and rejection even if fallback verification succeeds.
+- Applied #5's Origin guard and old-session retirement to Admin login, with tests proving rejected cross-origin and invalid-credential requests have no session side effects.
+- Hosted forwarding remains a deployment verification item; no hosted settings were changed or claimed verified.
+
+Follow-up validation: 75 Node tests, typecheck, clean production build, full format check and diff check pass. ESLint reports zero errors and four existing local-tool warnings. The Admin migration and both session/Admin and limiter SQL regression suites pass in isolated local PostgreSQL database `codex_review3_local_20261212`. API/Auth calls remain mocked in Node tests; hosted Auth and proxy forwarding were not exercised.
