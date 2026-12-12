@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
 import {
   buildLoginRedirectPath,
   matchRouteGroup,
@@ -7,6 +8,7 @@ import {
 } from "@/config/routes";
 import { evaluateRouteAccess } from "@/lib/auth/route-guard";
 import type { AdminUser, CamperUser } from "@/lib/auth/types";
+import { createRouteProxy } from "@/proxy";
 
 const CAMPER: CamperUser = {
   role: "camper",
@@ -189,4 +191,98 @@ test("evaluateRouteAccess protects admin routes and sends campers to /403", () =
     }),
     { type: "allow" },
   );
+});
+
+test("createRouteProxy skips session lookup on public, unmatched, and mock-mode routes", async () => {
+  let reads = 0;
+  const proxy = createRouteProxy({
+    isMockAuth: false,
+    readSession: async () => {
+      reads++;
+      return { status: "missing" };
+    },
+  });
+
+  const publicRes = await proxy(new NextRequest("https://camp.example/login"));
+  assert.equal(publicRes.status, 200);
+  const unknownRes = await proxy(
+    new NextRequest("https://camp.example/does-not-exist"),
+  );
+  assert.equal(unknownRes.status, 200);
+  assert.equal(reads, 0);
+
+  const mockProxy = createRouteProxy({
+    isMockAuth: true,
+    readSession: async () => {
+      reads++;
+      return { status: "missing" };
+    },
+  });
+  const mockRes = await mockProxy(
+    new NextRequest("https://camp.example/board"),
+  );
+  assert.equal(mockRes.status, 200);
+  assert.equal(reads, 0);
+});
+
+test("createRouteProxy redirects unauthenticated, expired, and wrong-role requests with no-store", async () => {
+  const unauthProxy = createRouteProxy({
+    isMockAuth: false,
+    readSession: async () => ({ status: "missing" }),
+  });
+  const unauthRes = await unauthProxy(
+    new NextRequest("https://camp.example/board?tab=all"),
+  );
+  assert.equal(unauthRes.status, 307);
+  assert.equal(unauthRes.headers.get("cache-control"), "no-store");
+  assert.equal(
+    unauthRes.headers.get("location"),
+    "https://camp.example/login?returnTo=%2Fboard%3Ftab%3Dall",
+  );
+
+  const expiredProxy = createRouteProxy({
+    isMockAuth: false,
+    readSession: async () => ({ status: "expired" }),
+  });
+  const expiredRes = await expiredProxy(
+    new NextRequest("https://camp.example/profile"),
+  );
+  assert.equal(expiredRes.status, 307);
+  assert.equal(expiredRes.headers.get("cache-control"), "no-store");
+  assert.equal(
+    expiredRes.headers.get("location"),
+    "https://camp.example/login?returnTo=%2Fprofile&reason=session_expired",
+  );
+  const setCookie = expiredRes.headers.get("set-cookie") ?? "";
+  assert.match(setCookie, /lg_passport_session=;/);
+  assert.match(setCookie, /Max-Age=0/);
+
+  const camperProxy = createRouteProxy({
+    isMockAuth: false,
+    readSession: async () => ({ status: "active", user: CAMPER }),
+  });
+  const forbiddenRes = await camperProxy(
+    new NextRequest("https://camp.example/admin/campers"),
+  );
+  assert.equal(forbiddenRes.status, 307);
+  assert.equal(forbiddenRes.headers.get("cache-control"), "no-store");
+  assert.equal(
+    forbiddenRes.headers.get("location"),
+    "https://camp.example/403",
+  );
+});
+
+test("createRouteProxy fails closed with 503 no-store when session lookup throws", async () => {
+  const failingProxy = createRouteProxy({
+    isMockAuth: false,
+    readSession: async () => {
+      throw new Error("database unavailable");
+    },
+  });
+
+  const res = await failingProxy(
+    new NextRequest("https://camp.example/admin/campers"),
+  );
+  assert.equal(res.status, 503);
+  assert.equal(res.headers.get("cache-control"), "no-store");
 });
