@@ -2,11 +2,12 @@
 
 import { ChevronLeft } from "lucide-react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { TextField } from "../ui/TextField";
+import { sanitizeReturnTo } from "@/config/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthError, getErrorMessage } from "@/lib/auth/errors";
 
@@ -36,7 +37,11 @@ function validatePassword(value: string) {
 
 export function CamperLoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { status, login, isLoggingIn } = useAuth();
+  const returnTo = sanitizeReturnTo(searchParams.get("returnTo"), HOME_PATH, {
+    disallowGroups: ["admin"],
+  });
 
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
@@ -47,8 +52,8 @@ export function CamperLoginForm() {
 
   // Signed in already, or just signed in: leave /login.
   useEffect(() => {
-    if (status === "authenticated") router.replace(HOME_PATH);
-  }, [status, router]);
+    if (status === "authenticated") router.replace(returnTo);
+  }, [status, router, returnTo]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
