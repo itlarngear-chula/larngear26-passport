@@ -1,19 +1,25 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
-import { AUTH_NO_STORE, authError } from "@/lib/auth/guards";
+import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
 import {
   clientIp,
   ipRateLimitKey,
   readLoginBody,
   consumeLoginAttempt,
 } from "@/lib/auth/login-request";
-import { authDatabase, issueSession } from "@/lib/auth/session";
+import {
+  authDatabase,
+  issueSession,
+  revokePreviousSession,
+} from "@/lib/auth/session";
 
 import type { AdminUser, SessionResponse } from "@/lib/auth/types";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  const origin = requireSameOrigin(request);
+  if (!origin.ok) return origin.response;
   const invalid = () => authError("INVALID_CREDENTIALS", 401).response;
 
   try {
@@ -82,16 +88,16 @@ export async function POST(request: Request) {
       .eq("student_id", studentId)
       .maybeSingle();
     if (lookupError) throw new Error("Admin identity lookup failed");
-    // Use a real, non-privileged Auth account as the fallback so Supabase
-    // still performs password verification when the student ID is unknown.
-    let email = fallback.user.email;
-    if (admin) {
-      const { data: account, error: accountError } =
-        await database.auth.admin.getUserById(admin.auth_user_id);
-      if (accountError || !account.user?.email)
-        throw new Error("Admin Auth account lookup failed");
-      email = account.user.email;
-    }
+    // Keep the lookup count identical for known and unknown student IDs.
+    // The initial fallback validation is separate from this per-request lookup.
+    const { data: account, error: accountError } = await database.auth.admin
+      .getUserById(admin?.auth_user_id ?? fallbackUserId)
+      .catch(() => ({ data: { user: null }, error: true }));
+    const usableAccount = !accountError && Boolean(account.user?.email);
+    if (!usableAccount) console.warn("Admin account has no usable email");
+    // Still perform password verification for broken accounts, but never grant
+    // them an app session even if the fallback password somehow succeeds.
+    const email = usableAccount ? account.user!.email! : fallback.user.email;
 
     const passwordAuth = createClient(url, secretKey, {
       global: { headers: { "Sb-Forwarded-For": ip } },
@@ -123,6 +129,7 @@ export async function POST(request: Request) {
     if (signOutError)
       throw new Error("Could not close password verification session");
     if (
+      !usableAccount ||
       !admin ||
       admin.auth_user_id === fallbackUserId ||
       data.user?.id !== admin.auth_user_id ||
@@ -138,6 +145,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ user } satisfies SessionResponse, {
       headers: AUTH_NO_STORE,
     });
+    await revokePreviousSession(request, database);
     await issueSession(response, user, database);
     return response;
   } catch (error) {

@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 const fallbackId = "00000000-0000-4000-8000-000000000001";
 const adminAuthId = "00000000-0000-4000-8000-000000000002";
+let accountMode = "valid";
+let authLookups: Array<string> = [];
+let deleted: string | undefined;
 let fallbackMode = "valid";
 let known = true;
 let role = "staff";
@@ -27,6 +30,12 @@ const database = {
     };
   },
   from: () => ({
+    delete: () => ({
+      eq: async (_key: string, value: string) => {
+        deleted = value;
+        return { error: null };
+      },
+    }),
     select: () => ({
       eq: (key: string) => ({
         maybeSingle: async () => {
@@ -56,6 +65,7 @@ const database = {
   auth: {
     admin: {
       getUserById: async (id: string) => {
+        authLookups.push(id);
         if (id === fallbackId)
           return {
             data: {
@@ -72,9 +82,18 @@ const database = {
             },
             error: fallbackMode === "missing" ? new Error("not found") : null,
           };
+        if (accountMode === "throws")
+          throw new Error("stub account lookup failure");
         return {
-          data: { user: { id, email: "admin@example.test" } },
-          error: null,
+          data: {
+            user: {
+              id,
+              email:
+                accountMode === "no-email" ? undefined : "admin@example.test",
+            },
+          },
+          error:
+            accountMode === "lookup-error" ? new Error("stub failure") : null,
         };
       },
     },
@@ -118,7 +137,11 @@ const request = (
 ) =>
   new Request("http://localhost/api/auth/admin/login", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-test-ip": ip },
+    headers: {
+      origin: "http://localhost",
+      "content-type": "application/json",
+      "x-test-ip": ip,
+    },
     body: JSON.stringify({ identifier, password }),
   });
 beforeEach(() => {
@@ -127,6 +150,9 @@ beforeEach(() => {
   process.env.SUPABASE_AUTH_SECRET_KEY = "sb_secret_test-only";
   process.env.ADMIN_LOGIN_FALLBACK_USER_ID = fallbackId;
   process.env.AUTH_TRUSTED_IP_HEADER = "x-test-ip";
+  accountMode = "valid";
+  authLookups = [];
+  deleted = undefined;
   fallbackMode = "valid";
   known = true;
   role = "staff";
@@ -170,9 +196,12 @@ test("unknown student ID and wrong password are indistinguishable", async () => 
   known = false;
   const unknown = await POST(request("99999"));
   assert.equal(passwordCalls[0].email, "fallback@example.test");
+  assert.deepEqual(authLookups, [fallbackId, fallbackId]);
+  authLookups = [];
   known = true;
   const wrong = await POST(request());
   assert.equal(passwordCalls[1].email, "admin@example.test");
+  assert.deepEqual(authLookups, [fallbackId, adminAuthId]);
   assert.equal(unknown.status, 401);
   assert.equal(wrong.status, 401);
   assert.deepEqual(await unknown.json(), await wrong.json());
@@ -248,6 +277,7 @@ test("invalid configuration and request boundaries", async () => {
         new Request("http://localhost", {
           method: "POST",
           headers: {
+            origin: "http://localhost",
             "content-type": "application/json",
             "x-test-ip": "192.0.2.1",
           },
@@ -258,4 +288,52 @@ test("invalid configuration and request boundaries", async () => {
     413,
   );
   assert.equal(passwordCalls.length, 0);
+});
+
+for (const mode of ["no-email", "lookup-error", "throws"]) {
+  test(`broken Admin account ${mode} still checks fallback password and returns 401`, async () => {
+    accountMode = mode;
+    upstreamStatus = 400;
+    const response = await POST(request());
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), {
+      error: { code: "INVALID_CREDENTIALS" },
+    });
+    assert.equal(passwordCalls[0].email, "fallback@example.test");
+    assert.deepEqual(authLookups, [fallbackId, adminAuthId]);
+    assert.equal(stored, undefined);
+  });
+}
+test("broken Admin cannot receive a session even if fallback verification succeeds", async () => {
+  accountMode = "no-email";
+  returnedId = adminAuthId;
+  const response = await POST(request());
+  assert.equal(response.status, 401);
+  assert.equal(signouts, 1);
+  assert.equal(stored, undefined);
+});
+test("Admin login retires old session only after valid credentials", async () => {
+  const token = "b".repeat(43);
+  const make = () => {
+    const req = request();
+    req.headers.set("cookie", `lg_passport_session=${token}`);
+    return req;
+  };
+  upstreamStatus = 400;
+  assert.equal((await POST(make())).status, 401);
+  assert.equal(deleted, undefined);
+  upstreamStatus = 0;
+  assert.equal((await POST(make())).status, 200);
+  assert.equal(deleted, createHash("sha256").update(token).digest("hex"));
+});
+test("cross-origin Admin login has no Auth or database side effects", async () => {
+  const req = request();
+  req.headers.set("origin", "http://attacker.test");
+  const response = await POST(req);
+  assert.equal(response.status, 403);
+  assert.equal(calls.length, 0);
+  assert.equal(authLookups.length, 0);
+  assert.equal(passwordCalls.length, 0);
+  assert.equal(stored, undefined);
+  assert.equal(deleted, undefined);
 });
