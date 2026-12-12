@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import type { NextRequest, NextResponse } from "next/server";
+import { NextRequest, type NextResponse } from "next/server";
 
 import type { AuthUser } from "./types";
 
@@ -28,8 +28,10 @@ function hash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function requestTokenHash(request: NextRequest) {
-  const token = request.cookies.get(COOKIE)?.value;
+function requestTokenHash(request: Request) {
+  const token = new NextRequest(request.url, {
+    headers: request.headers,
+  }).cookies.get(COOKIE)?.value;
   return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? hash(token) : null;
 }
 
@@ -138,4 +140,22 @@ export async function revokeSession(
 
 export function clearSessionCookie(response: NextResponse) {
   response.cookies.set(COOKIE, "", { ...cookieOptions, maxAge: 0 });
+}
+
+// Only call after new credentials have been verified. Failure does not block login.
+export async function revokePreviousSession(
+  request: Request,
+  database = authDatabase(),
+) {
+  const tokenHash = requestTokenHash(request);
+  if (!tokenHash) return;
+  try {
+    const { error } = await database
+      .from(TABLE)
+      .delete()
+      .eq("token_hash", tokenHash);
+    if (error) throw new Error("Could not revoke previous session");
+  } catch {
+    console.warn("Previous session revocation failed during login");
+  }
 }

@@ -4,8 +4,12 @@ import {
   readLoginBody,
   consumeLoginAttempt,
 } from "@/lib/auth/login-request";
-import { authDatabase, issueSession } from "@/lib/auth/session";
-import { AUTH_NO_STORE, authError } from "@/lib/auth/guards";
+import {
+  authDatabase,
+  issueSession,
+  revokePreviousSession,
+} from "@/lib/auth/session";
+import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
 import { NextResponse } from "next/server";
 import type { ApiErrorCode, SessionResponse } from "@/lib/auth/types";
 import {
@@ -20,6 +24,8 @@ function fail(code: ApiErrorCode, status: number, retryAfter?: number) {
 }
 
 export async function POST(request: Request) {
+  const origin = requireSameOrigin(request);
+  if (!origin.ok) return origin.response;
   try {
     const supabase = authDatabase();
 
@@ -94,6 +100,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ user } satisfies SessionResponse, {
       headers: AUTH_NO_STORE,
     });
+    await revokePreviousSession(request, supabase);
     await issueSession(response, user, supabase);
     return response;
   } catch (error) {
