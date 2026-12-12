@@ -1,6 +1,7 @@
 import { test, mock, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+let deleted: string | undefined;
 let stateful = false;
 const buckets = new Map<string, number>();
 const calls: Array<Record<string, unknown>> = [];
@@ -28,6 +29,12 @@ mock.module("@supabase/supabase-js", {
         return { data: calls.length === 3 ? retry : 0, error: null };
       },
       from: () => ({
+        delete: () => ({
+          eq: async (_key: string, value: string) => {
+            deleted = value;
+            return { error: null };
+          },
+        }),
         select: () => ({
           eq: () => ({
             maybeSingle: async () => ({
@@ -57,14 +64,17 @@ mock.module("@supabase/supabase-js", {
 const { POST } = await import("../src/app/api/auth/camper/login/route.ts");
 process.env.SUPABASE_URL = "http://localhost:54321";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-only";
-process.env.CAMPER_SESSION_TTL_SECONDS = "604800";
 process.env.AUTH_TRUSTED_IP_HEADER = "x-test-ip";
 const request = (
   body = JSON.stringify({ identifier: "LG-001", password: "01022550" }),
 ) =>
   new Request("http://localhost/api/auth/camper/login", {
     method: "POST",
-    headers: { "content-type": "application/json", "x-test-ip": "192.0.2.1" },
+    headers: {
+      origin: "http://localhost",
+      "content-type": "application/json",
+      "x-test-ip": "192.0.2.1",
+    },
     body,
   });
 beforeEach(() => {
@@ -73,6 +83,7 @@ beforeEach(() => {
   found = true;
   birthDate = "2007-02-01";
   inserted = undefined;
+  deleted = undefined;
   stateful = false;
   buckets.clear();
 });
@@ -138,4 +149,30 @@ test("100 distinct campers sharing an IP can sign in; the 301st IP attempt is li
   assert.equal(response.status, 429);
   assert.equal(response.headers.get("retry-after"), "900");
   assert.equal(inserted, undefined);
+});
+
+test("Camper login revokes old token only after credentials succeed", async () => {
+  const token = "a".repeat(43);
+  const make = () => {
+    const req = request();
+    req.headers.set("cookie", `lg_passport_session=${token}`);
+    return req;
+  };
+  found = false;
+  assert.equal((await POST(make())).status, 401);
+  assert.equal(deleted, undefined);
+  found = true;
+  calls.length = 0;
+  assert.equal((await POST(make())).status, 200);
+  assert.equal(deleted, createHash("sha256").update(token).digest("hex"));
+});
+test("cross-origin Camper login is rejected before database or cookie writes", async () => {
+  const req = request();
+  req.headers.set("origin", "http://attacker.test");
+  const response = await POST(req);
+  assert.equal(response.status, 403);
+  assert.equal(calls.length, 0);
+  assert.equal(inserted, undefined);
+  assert.equal(deleted, undefined);
+  assert.equal(response.headers.get("set-cookie"), null);
 });

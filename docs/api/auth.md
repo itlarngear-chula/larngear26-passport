@@ -103,8 +103,17 @@ node --env-file=.env.local scripts/unlock-camper.ts LG-001
 ```
 
 This is idempotent and case-sensitive. It does not reset other accounts, IP buckets, or the 5-per-ID/IP short-window limit; wait up to 15 minutes for that bucket or have the camper retry from a different trusted network. The script must not be exposed as a public endpoint. Investigate repeated lockouts; a continuing attacker can exhaust the daily quota again.
+
 ## Origin and session storage
 
 This API supports same-origin browser requests only. Keep `NEXT_PUBLIC_API_URL` empty; the reverse proxy must serve the app and `/api/auth` on the same origin. Cross-origin CORS and cross-site cookies are not supported.
 
 The table retains its existing name `camper_login_sessions` even though it now stores both roles. This deliberately preserves compatibility with the original migration, cleanup RPC and existing installations; `auth_session_one_identity` enforces exactly one identity. A future rename would need to update the cleanup function as well.
+
+## Auth POST origin checks and replacement sessions
+
+Both login endpoints and logout reject cross-origin requests with 403 FORBIDDEN before changing cookies, sessions or limiter state. Requests need a matching Origin or Sec-Fetch-Site: same-origin; conflicting headers and missing evidence are rejected. Non-browser integration clients must set the exact application Origin. Deploy the app so the request URL represents the public origin; trusted ingress must sanitize forwarded host/protocol headers.
+
+After successful credential verification, login attempts to revoke the session represented by the incoming browser cookie before issuing a new one. Other-device sessions are unchanged. Revocation failure is logged without tokens or personal data and does not prevent the new login; the previous token can then survive until server expiry. Invalid login attempts do not revoke existing sessions.
+
+Camper server-session lifetime remains **7 days**. On 12 December 2026, the requester confirmed that the PM requested seven days to cover the camp period. Admin lifetime remains 24 hours. Cookie grace does not extend authentication validity.

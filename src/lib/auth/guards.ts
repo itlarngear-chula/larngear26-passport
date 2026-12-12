@@ -49,3 +49,18 @@ export async function requireAdmin(request: NextRequest) {
   if (auth.user.role !== "admin") return authError("FORBIDDEN", 403);
   return { ok: true, user: auth.user } as const;
 }
+
+/** Auth mutations require a same-origin browser signal; reject conflicting headers. */
+export function requireSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  const site = request.headers.get("sec-fetch-site");
+  const expected = new URL(request.url).origin;
+  if (
+    (site && site !== "same-origin" && site !== "none") ||
+    (origin !== null && origin !== expected) ||
+    (origin === null && site !== "same-origin")
+  ) {
+    return authError("FORBIDDEN", 403);
+  }
+  return { ok: true } as const;
+}

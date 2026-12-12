@@ -38,7 +38,7 @@ mock.module("@supabase/supabase-js", {
     }),
   },
 });
-const { readSession, issueSession } =
+const { readSession, issueSession, revokePreviousSession } =
   await import("../src/lib/auth/session.ts");
 const { requireAuth, requireCamper, requireAdmin } =
   await import("../src/lib/auth/guards.ts");
@@ -49,7 +49,13 @@ process.env.SUPABASE_SERVICE_ROLE_KEY = "test-only";
 const token = "a".repeat(43);
 const request = (value: string | null = token) =>
   new NextRequest("http://localhost/api/auth/me", {
-    headers: value === null ? {} : { cookie: `lg_passport_session=${value}` },
+    headers:
+      value === null
+        ? { origin: "http://localhost" }
+        : {
+            origin: "http://localhost",
+            cookie: `lg_passport_session=${value}`,
+          },
   });
 const camper = {
   id: "camper-1",
@@ -182,4 +188,34 @@ test("failed logout still clears cookie on its 500 response", async () => {
   assert.equal(response.status, 500);
   assert.match(response.headers.get("set-cookie")!, /Max-Age=0/i);
   assert.equal(response.headers.get("cache-control"), "no-store");
+});
+
+test("successful re-login retires only the cookie's old token; absent and malformed cookies do nothing", async () => {
+  for (const value of [null, "bad-token"])
+    await revokePreviousSession(request(value));
+  assert.equal(deleted, undefined);
+  await revokePreviousSession(request());
+  assert.equal(deleted, createHash("sha256").update(token).digest("hex"));
+});
+test("previous-session revocation failure is best effort and does not prevent new issuance", async () => {
+  failure = true;
+  await assert.doesNotReject(revokePreviousSession(request()));
+  failure = false;
+  const response = NextResponse.json({});
+  await issueSession(response, { role: "camper", id: "new-user" });
+  assert.equal(inserted?.camper_id, "new-user");
+});
+test("cross-origin logout cannot revoke a session or clear its cookie", async () => {
+  const response = await logout(
+    new NextRequest("http://localhost/api/auth/logout", {
+      method: "POST",
+      headers: {
+        origin: "http://attacker.test",
+        cookie: `lg_passport_session=${token}`,
+      },
+    }),
+  );
+  assert.equal(response.status, 403);
+  assert.equal(deleted, undefined);
+  assert.equal(response.headers.get("set-cookie"), null);
 });
