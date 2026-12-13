@@ -190,3 +190,17 @@ The additional `idx_messages_house_id` indexes all non-null house references, in
 An independent code review found that the original soft-delete assertions counted the entire table. They now select only their own fixture IDs. The upgrade runner retains an existing broadcast throughout the tests and verifies that only test rows roll back; it also checks the actual passing assertion count against the TAP plan. No schema blocker was identified in that review.
 
 Follow-up review confirmed that the isolation finding is resolved with no remaining blocker identified. Validation after the fix: fresh and upgrade pgTAP suites each passed 33 assertions, including pre-existing data preservation and both feed-index plans. The branch's 22 Node regression tests, production build, typecheck, full format check and diff check passed; lint had zero errors and four existing local-tool warnings. This BE-01 branch is based on PR #3/main and does not include the still-separate #5/#7 session/Admin stack.
+
+## Shared Christmas Tree entries
+
+Migration `20261213090100_messages_christmas_tree.sql` extends the existing table for the camp-wide tree defined in PR #23. Existing house messages and Admin announcements retain their original fields and behavior. Future tree queries should select only rows with a decoration, then filter by the current Thai date and `deleted_at IS NULL`.
+
+| Column         | Type | Nullable | Purpose                                                                                                            |
+| -------------- | ---- | -------- | ------------------------------------------------------------------------------------------------------------------ |
+| `decoration`   | text | Yes      | One of sock, candy, letter, bell, snowman or cookie for tree entries. Null on existing messages and announcements. |
+| `display_name` | text | Yes      | Required display label for tree entries. The API exposes it as name. It does not determine ownership.              |
+| `tree_day`     | date | Yes      | Generated from created_at in Asia/Bangkok for tree entries. Null on other rows.                                    |
+
+Tree entries have a Camper author and a null house ID. The database rejects padded or empty labels and bodies and uses the same UTF-16 length units as JavaScript, with limits of 10 and 120 after trimming. A partial unique index enforces one tree entry per Camper and Thai calendar day, including hidden entries, so concurrent inserts cannot both succeed. The active tree-date index supports the future feed. The API will set the author and posting timestamp using trusted server context and map a duplicate daily post to 429.
+
+The local database runner retains the 33 schema checks and existing feed benchmark, adds 17 tree assertions per scenario, and checks that two concurrent service-role submissions for the same Camper and Thai day persist exactly one row. Sampling up to 12 items, setting isOwn and applying the HTTP error contract belong to IT-137.

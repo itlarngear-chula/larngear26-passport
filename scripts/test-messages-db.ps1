@@ -35,6 +35,12 @@ try {
         }
         Write-Output "$scenario : 33/33 pgTAP checks passed without seed.sql"
         if ($scenario -eq "upgrade") { Write-Output "Existing broadcast preserved across upgrade" }
+        $treeTap = Invoke-TestSql $database (Get-Content (Join-Path $repoRoot "supabase/tests/messages-tree.test.sql") -Raw -Encoding utf8)
+        if (($treeTap -match "^not ok").Count -gt 0 -or ($treeTap -match "^1\.\.17$").Count -ne 1 -or ($treeTap -match "^ok [0-9]+(?: |$)").Count -ne 17) {
+            $treeTap | Write-Output
+            throw "Tree pgTAP assertions failed or incomplete"
+        }
+        Write-Output "$scenario : 17/17 Christmas tree pgTAP checks passed"
         $plan = Invoke-TestSql $database (Get-Content (Join-Path $repoRoot "supabase/benchmarks/messages-explain.sql") -Raw -Encoding utf8)
         if (-not ($plan -match "Index Scan using idx_messages_house_created_at") -or
             -not ($plan -match "Index Scan using idx_messages_broadcast_created_at") -or
@@ -51,6 +57,25 @@ try {
             if (($preservedAfterTests -join "").Trim() -ne "1") { throw "Tests changed the existing broadcast" }
         }
         Write-Output "$scenario : benchmark indexes verified; fixtures rolled back"
+        Invoke-TestSql $database "INSERT INTO public.campers(id, lg_id) VALUES ('fa000000-0000-4000-8000-000000000001', 'TREE-RACE');" | Out-Null
+        $jobs = @()
+        try {
+            foreach ($decoration in @("bell", "cookie")) {
+                $jobs += Start-Job -ArgumentList $Container,$database,$decoration -ScriptBlock {
+                    param($container, $database, $decoration)
+                    $sql = "BEGIN; SET LOCAL ROLE service_role; INSERT INTO public.messages (kind, author_camper_id, created_at, decoration, display_name, content) VALUES ('message','fa000000-0000-4000-8000-000000000001','2026-12-13 17:01:00+00','$decoration','Race','Concurrent post') ON CONFLICT (author_camper_id, tree_day) WHERE decoration IS NOT NULL DO NOTHING RETURNING 'inserted'; SELECT pg_sleep(2); COMMIT;"
+                    $sql | docker exec -i $container psql -X -q -A -t -U postgres -d $database -v ON_ERROR_STOP=1
+                    if ($LASTEXITCODE -ne 0) { throw "Concurrent insert failed" }
+                }
+            }
+            $result = $jobs | Receive-Job -Wait
+            if (($result -match '^inserted$').Count -ne 1) { throw "Expected exactly one successful concurrent post" }
+            $raceCount = Invoke-TestSql $database "SELECT count(*) FROM public.messages WHERE author_camper_id = 'fa000000-0000-4000-8000-000000000001';"
+            if (($raceCount -join "").Trim() -ne "1") { throw "Wrong persisted post count after concurrent submissions" }
+            Write-Output "$scenario : concurrent submissions stored exactly one row"
+        } finally {
+            $jobs | Remove-Job -Force
+        }
     }
 } finally {
     foreach ($database in $createdDatabases) {
