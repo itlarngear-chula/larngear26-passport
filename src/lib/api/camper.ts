@@ -1,0 +1,70 @@
+import { camperMock } from "@/mocks/camper/mock-api";
+import {
+  EDITABLE_PROFILE_FIELDS,
+  type CamperProfileResponse,
+  type EditableProfileField,
+  type OnboardingInput,
+  type ProfileUpdate,
+} from "@/types/camper";
+import { ApiError, apiRequest, getApiErrorMessage } from "./request";
+
+const realCamperApi = {
+  /** GET /api/camper/profile */
+  getProfile(): Promise<CamperProfileResponse> {
+    return apiRequest<CamperProfileResponse>("/api/camper/profile");
+  },
+
+  /** PATCH /api/camper/profile. Throws VALIDATION_ERROR with `details`. */
+  updateProfile(body: ProfileUpdate): Promise<CamperProfileResponse> {
+    return apiRequest<CamperProfileResponse>("/api/camper/profile", {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  },
+
+  /** POST /api/camper/onboarding/complete. Throws VALIDATION_ERROR with `details`. */
+  completeOnboarding(body: OnboardingInput): Promise<CamperProfileResponse> {
+    return apiRequest<CamperProfileResponse>(
+      "/api/camper/onboarding/complete",
+      { method: "POST", body: JSON.stringify(body) },
+    );
+  },
+};
+
+/** Typed client for /api/camper/*. Switches to the mock when the flag is set. */
+export const camperApi: typeof realCamperApi =
+  camperMock?.camperApi ?? realCamperApi;
+
+/**
+ * A failed profile/onboarding save, split for a form:
+ * `fieldErrors` go next to their input; `formError` goes above or below the
+ * form (unknown or read-only fields, a bad body, or a non-validation error).
+ */
+export type ProfileFormErrors = {
+  fieldErrors: Partial<Record<EditableProfileField, string>>;
+  formError: string | null;
+};
+
+const EDITABLE = new Set<string>(EDITABLE_PROFILE_FIELDS);
+
+export function toProfileFormErrors(error: unknown): ProfileFormErrors {
+  if (error === null || error === undefined)
+    return { fieldErrors: {}, formError: null };
+
+  if (!(error instanceof ApiError) || error.code !== "VALIDATION_ERROR")
+    return { fieldErrors: {}, formError: getApiErrorMessage(error) };
+
+  const fieldErrors: ProfileFormErrors["fieldErrors"] = {};
+  const other: Array<string> = [];
+  for (const [field, message] of Object.entries(error.details ?? {})) {
+    if (EDITABLE.has(field))
+      fieldErrors[field as EditableProfileField] = message;
+    else other.push(message);
+  }
+
+  const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+  return {
+    fieldErrors,
+    formError: other[0] ?? (hasFieldErrors ? null : getApiErrorMessage(error)),
+  };
+}
