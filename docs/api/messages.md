@@ -1,59 +1,48 @@
-# Camper Message Board API
+# Camper Christmas Tree API
 
-Draft contract for [IT-137](https://linear.app/it-lg26/issue/IT-137). The routes and shared error codes below are planned for the API implementation.
+Camper API contract for [IT-137](https://linear.app/it-lg26/issue/IT-137), aligned with the provisional FE contract in [PR #23](https://github.com/itlarngear-chula/larngear26-passport/pull/23). The board uses one shared tree for the entire camp, following the Figma design. The current Linear description still specifies separate house boards. Admin moderation belongs to IT-138.
 
-## Requests and responses
+Both endpoints require a Camper session. The server derives ownership and the daily posting allowance from the authenticated Camper. The submitted name is a display label for that message.
 
-All endpoints require a Camper session. Writes accept same-origin requests. House and author IDs come from the authenticated session. Write bodies accept only `content`.
+## GET /api/messages
 
-| Method and route               | Input                                                          | Success                          |
-| ------------------------------ | -------------------------------------------------------------- | -------------------------------- |
-| GET `/api/houses/me/messages`  | Optional `before` cursor and `limit` (default 20, range 1–100) | 200 with `{ items, nextCursor }` |
-| POST `/api/houses/me/messages` | JSON `{ content: string }`                                     | 201 with `{ item }`              |
-| PATCH `/api/messages/:id`      | Message UUID and JSON `{ content: string }`                    | 200 with `{ item }`              |
-| DELETE `/api/messages/:id`     | Message UUID                                                   | 204 with no body                 |
-
-The feed contains active messages from the Camper's house and camp-wide broadcasts. A Camper without a house gets `{ "items": [], "nextCursor": null }`; posting requires a house. The feed sorts by `createdAt DESC, id DESC`. Pass the opaque `nextCursor` back as `before` for the next page. The cursor represents both sort keys so messages with identical timestamps paginate without duplicates. A null cursor means there are no more items.
-
-An item has this shape:
+Returns HTTP 200 with `{ messages: TreeMessage[] }`.
 
 ```ts
-type MessageItem = {
+type Decoration = "sock" | "candy" | "letter" | "bell" | "snowman" | "cookie";
+
+type TreeMessage = {
   id: string;
-  kind: "message" | "announcement";
+  decoration: Decoration;
+  name: string;
   content: string;
-  createdAt: string;
-  editedAt: string | null;
   isOwn: boolean;
-  isBroadcast: boolean;
-  author: { displayName: string; avatarKey: string | null };
 };
 ```
 
-Timestamps use ISO 8601. Camper authors expose only approved public profile fields. Admin announcements use the fixed staff label and a null avatar. The server sets `editedAt` on edit. Delete sets the soft-delete fields and removes the item from Camper feeds.
+Return at most 12 messages posted on the current calendar day in `Asia/Bangkok`. Always include the caller's own message if present, leaving up to 11 slots for other Campers. Otherwise, fill up to 12 slots with other Campers' messages. Sample other messages without duplicates on each request. An empty tree returns `{ "messages": [] }`. Set `isOwn` on the server for each item. The FE uses it to determine whether the Camper already posted today and puts that item first for display.
+
+This endpoint takes no pagination or house filters. The FE uses manual refresh. Each new request uses the current Thai calendar day, including the first refresh after midnight.
+
+## POST /api/messages
+
+Send JSON `{ decoration, name, content }`. On success, return HTTP 201 with `{ message: TreeMessage }` and `isOwn: true`.
+
+- `decoration` must be one of the six values above.
+- `name` and `content` are required strings. Trim both with JavaScript `trim()` before validation and storage. Reject empty results.
+- Count lengths using JavaScript `string.length` after trimming. Limits are 10 for `name` and 120 for `content`.
+- Allow one successful post per Camper per calendar day in `Asia/Bangkok`. The allowance resets at midnight in that timezone. Concurrent submissions for the same Camper and day can produce only one successful post.
+
+If the authenticated Camper has already posted today, return 429 before checking individual fields, matching the FE mock. The Camper contract covers reading and creating decorations.
 
 ## Errors
 
-Use the shared response shape `{ error: { code, message? } }`.
+Return `{ error: { code, details? } }`. For validation, `details` maps invalid fields to strings for display by the form.
 
-| Status | Code                               | When                                                                                                                 |
-| ------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 400    | `VALIDATION_ERROR`                 | Invalid body, cursor, limit or content                                                                               |
-| 401    | `UNAUTHORIZED` / `SESSION_EXPIRED` | Missing, revoked or expired session                                                                                  |
-| 403    | `FORBIDDEN`                        | Wrong role, cross-origin write, posting without a house, or editing/deleting one's own message after the edit window |
-| 404    | `NOT_FOUND`                        | Missing or deleted message, another house's message or another author's message                                      |
-| 429    | `RATE_LIMITED`                     | The Camper has reached the posting limit. Includes `Retry-After` in seconds                                          |
-| 500    | `INTERNAL_ERROR`                   | Unexpected server failure                                                                                            |
-
-The API implementation must use the shared `NOT_FOUND` and `VALIDATION_ERROR` codes. It should check message ownership before returning the edit-window error.
-
-## Proposed shared rules
-
-[IT-133](https://linear.app/it-lg26/issue/IT-133) and [IT-134](https://linear.app/it-lg26/issue/IT-134) propose the following. Treat these values as provisional until D1, D3 and D4 are confirmed.
-
-- Content is plain text, trimmed, 1–500 Unicode code points. Emoji and internal line breaks are allowed. Render markup and links as literal text. The database storage ceiling is separate.
-- Campers can edit or soft-delete their own messages for 15 minutes from creation. Editing does not restart the window.
-- Posting is limited to five per Camper per 60 seconds.
-- Admin announcements display “Larngear Staff”.
-
-The shared draft constants and content validator live in `src/config/message-rules.ts`. Confirm the contract before frontend integration. The API follow-up will verify house and author isolation, rate limits, the edit deadline, soft deletion and pagination over at least 1,000 rows.
+| HTTP | Code                               | When                                                                                                          |
+| ---- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 400  | `VALIDATION_ERROR`                 | Invalid payload or field values. Field errors use the keys `decoration`, `name`, and `content` as applicable. |
+| 401  | `UNAUTHORIZED` / `SESSION_EXPIRED` | Missing, revoked, or expired session, following the shared auth contract.                                     |
+| 403  | `FORBIDDEN`                        | The session does not belong to a Camper.                                                                      |
+| 429  | `RATE_LIMITED`                     | This Camper has already posted for the current Thai calendar day.                                             |
+| 500  | `INTERNAL_ERROR`                   | Unexpected server failure.                                                                                    |
