@@ -7,6 +7,7 @@ import {
   Noto_Sans_Thai,
 } from "next/font/google";
 import { Providers } from "@/components/providers/Providers";
+import { FALLBACK_HOUSE_THEME, houseThemeStyle } from "@/config/house-themes";
 import "./globals.css";
 
 // Families from the Figma typography variables; see globals.css for styles.
@@ -49,7 +50,13 @@ type RootLayoutProps = Readonly<{
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en" className="h-full antialiased">
+    // Fallback house tokens on first paint; HouseThemeProvider swaps them.
+    <html
+      lang="en"
+      className="h-full antialiased"
+      data-house={FALLBACK_HOUSE_THEME.key}
+      style={houseThemeStyle(null)}
+    >
       <body
         className={`${notoSansThai.variable} ${charmonman.variable} ${bodoniModa.variable} ${alexBrush.variable} flex min-h-full flex-col font-sans`}
       >
