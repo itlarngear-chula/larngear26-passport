@@ -1,38 +1,71 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  proposedMessageRules,
-  validateMessageContent,
-} from "../src/config/message-rules.ts";
+import { DECORATIONS, parsePostMessage } from "../src/config/message-rules.ts";
 
-const max = proposedMessageRules.maxContentCharacters;
-
-test("trims outer whitespace while preserving line breaks, emoji and literal markup", () => {
-  assert.deepEqual(validateMessageContent("  สวัสดี 😀\n<b>hello</b>  ", max), {
-    ok: true,
-    content: "สวัสดี 😀\n<b>hello</b>",
-  });
+test("accepts every supported decoration and normalizes only the text fields", () => {
+  for (const decoration of DECORATIONS) {
+    assert.deepEqual(
+      parsePostMessage({
+        decoration,
+        name: "  Camper ",
+        content: " hi\n😀 ",
+        authorId: "ignored",
+      }),
+      { ok: true, value: { decoration, name: "Camper", content: "hi\n😀" } },
+    );
+  }
 });
 
-test("rejects missing, non-string, blank and NUL-containing content", () => {
-  assert.deepEqual(validateMessageContent(null, max), {
+test("returns per-field errors for an invalid decoration, blank name and missing content", () => {
+  assert.deepEqual(parsePostMessage({ decoration: "star", name: " \u00a0 " }), {
     ok: false,
-    reason: "invalid_type",
+    details: {
+      decoration: "Please choose a decoration.",
+      name: "Name is required.",
+      content: "Message is required.",
+    },
   });
-  assert.deepEqual(validateMessageContent(" \u00a0\u200b\u3000 ", max), {
-    ok: false,
-    reason: "empty",
-  });
-  assert.deepEqual(validateMessageContent("hello\u0000", max), {
-    ok: false,
-    reason: "invalid_character",
-  });
+  assert.equal(parsePostMessage(null).ok, false);
 });
 
-test("counts Unicode code points at the proposed character boundary", () => {
-  assert.equal(validateMessageContent("😀".repeat(max), max).ok, true);
-  assert.deepEqual(validateMessageContent("ก".repeat(max + 1), max), {
-    ok: false,
-    reason: "too_long",
-  });
+test("uses UTF-16 length limits after trimming", () => {
+  assert.equal(
+    parsePostMessage({
+      decoration: "bell",
+      name: " " + "😀".repeat(5),
+      content: "😀".repeat(60) + " ",
+    }).ok,
+    true,
+  );
+  assert.deepEqual(
+    parsePostMessage({
+      decoration: "bell",
+      name: "😀".repeat(6),
+      content: "😀".repeat(61),
+    }),
+    {
+      ok: false,
+      details: {
+        name: "Name must be at most 10 characters.",
+        content: "Message must be at most 120 characters.",
+      },
+    },
+  );
+});
+
+test("rejects strings PostgreSQL cannot store", () => {
+  assert.deepEqual(
+    parsePostMessage({
+      decoration: "bell",
+      name: "x\u0000",
+      content: "\uD800",
+    }),
+    {
+      ok: false,
+      details: {
+        name: "Name contains an unsupported character.",
+        content: "Message contains an unsupported character.",
+      },
+    },
+  );
 });
