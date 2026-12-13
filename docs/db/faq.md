@@ -75,14 +75,15 @@ pnpm seed:faq
 
 ---
 
-## Security & Access Model
+## Security & Access Model (`IT-06-BE-04`)
 
-- Row-Level Security (RLS) is enabled with no policies, and `REVOKE ALL` removes `anon` and `authenticated` table grants on both `public.faq_categories` and `public.faqs`.
-- Both tables are service-role only by default; route handlers (`requireAuth` / `requireAdmin`) enforce access, with any follow-up DB policies tracked in `IT-06-BE-04` (`IT-174`).
+- Row-Level Security (RLS) is enabled with no client policies, and `REVOKE ALL` removes `PUBLIC`, `anon`, and `authenticated` privileges on `public.faq_categories`, `public.faqs`, and `public.faqs_public`.
+- Because campers authenticate via the opaque `lg_passport_session` cookie (not a Supabase Auth JWT), all reads and writes go through Next.js API routes using `service_role` (`requireAuth` / `requireAdmin`).
+- `public.faqs_public` (`supabase/migrations/20261213085600_rls_faq.sql`, `security_invoker = true`) exposes only published, non-deleted FAQs belonging to active categories (`id`, `category_id`, `category_name`, `category_sort_order`, `question`, `answer`, `sort_order`, `updated_at`) and strips admin audit fields (`updated_by`, `deleted_by`, `deleted_at`).
 
 ---
 
 ## Testing
 
-- **DB constraints & grants:** `supabase/tests/faq.test.sql` (14 pgTAP assertions, run via `pnpm supabase test db`).
+- **DB constraints & grants:** `supabase/tests/faq.test.sql` (14 pgTAP assertions) and `supabase/tests/rls_faq.test.sql` (10 pgTAP assertions), run via `pnpm supabase test db`.
 - **Seed validation:** `tests/faq-seed.test.ts` (run via `pnpm test`).
