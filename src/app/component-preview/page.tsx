@@ -7,11 +7,14 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { TextField } from "@/components/ui/TextField";
+import { HOUSE_THEME_KEYS } from "@/config/house-themes";
+import { useHouseTheme } from "@/hooks/useHouseTheme";
 
 // Dev page to check UI components against Figma; not linked from the app.
 export default function ComponentPreview() {
   const [username, setUsername] = useState("LG-Z0000");
   const [password, setPassword] = useState("");
+  const { theme, houseThemeKey, previewHouse, previewKey } = useHouseTheme();
   const failing = useMutation({
     mutationFn: () => Promise.reject(new Error("demo")),
     meta: { errorMessage: "เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง" },
@@ -74,6 +77,40 @@ export default function ComponentPreview() {
           defaultValue="LG-9999"
           error="ไม่พบชื่อผู้ใช้"
         />
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-th-h2 text-background-900">House theme</h2>
+        <p className="text-body text-base-muted">
+          Active: {theme.key} (camper&apos;s house: {houseThemeKey ?? "none"})
+        </p>
+        <div className="bg-house-primary text-house-on-primary text-button rounded-lg px-4 py-3">
+          house-primary / house-on-primary
+        </div>
+        <div className="bg-house-soft text-house-on-soft text-button rounded-lg px-4 py-3">
+          house-soft / house-on-soft
+        </div>
+        {previewHouse ? (
+          <div className="flex flex-wrap gap-2">
+            {HOUSE_THEME_KEYS.map((key) => (
+              <Button
+                key={key}
+                size="sm"
+                variant={previewKey === key ? "lavender" : "navy"}
+                onClick={() => previewHouse(key)}
+              >
+                {key}
+              </Button>
+            ))}
+            <Button size="sm" onClick={() => previewHouse(null)}>
+              reset
+            </Button>
+          </div>
+        ) : (
+          <p className="text-body-sm text-base-muted">
+            Switching needs mock mode (NEXT_PUBLIC_AUTH_MOCK).
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col gap-4">

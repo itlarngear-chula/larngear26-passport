@@ -48,6 +48,20 @@
 }
 
 /*
+ * House theme — semantic colors whose values come from the camper's house.
+ * Values live in src/config/house-themes.ts and are set as --house-* on
+ * <html> by HouseThemeProvider. inline: utilities read the live variable,
+ * so bg-house-primary (and /60 alpha) follows a house switch.
+ * See docs/frontend/house-theme.md.
+ */
+@theme inline {
+  --color-house-primary: var(--house-primary);
+  --color-house-on-primary: var(--house-on-primary);
+  --color-house-soft: var(--house-soft);
+  --color-house-on-soft: var(--house-on-soft);
+}
+
+/*
  * Fonts — map the next/font CSS variables set on <body> in layout.tsx.
  * inline: utilities resolve the var at use site.
  * Noto Sans Thai is the default body font (thai/main).

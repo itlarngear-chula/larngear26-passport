@@ -14,6 +14,7 @@ import {
   notifySessionExpired,
 } from "@/lib/auth/session-expiry";
 import { AuthProvider } from "./AuthProvider";
+import { HouseThemeProvider } from "./HouseThemeProvider";
 
 /**
  * Queries/mutations opt into an error toast with
@@ -62,7 +63,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {children}
+        <HouseThemeProvider>{children}</HouseThemeProvider>
         <SessionExpiredModal />
       </AuthProvider>
       {/* No toast design in Figma yet; styled from the design tokens. */}
