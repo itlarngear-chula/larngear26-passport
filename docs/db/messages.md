@@ -3,6 +3,7 @@
 Stores house messages, house-targeted announcements, and camp-wide broadcasts for the **House Message Board** feature. Built as a new migration on top of `[01]` (`identity`) without modifying prior migrations.
 
 - **Migration:** `supabase/migrations/20261212085300_messages.sql`
+- **Follow-up migration:** `supabase/migrations/20261213090000_messages_storage_permissions.sql` (explicit application grants, soft-delete-only app access, house FK index)
 - **Tests:** `supabase/tests/messages.test.sql` (pgTAP, run via `pnpm supabase test db`)
 - **Depends on:** `[01]` (`public.houses`, `public.campers`, `public.admins`)
 
@@ -10,7 +11,7 @@ Stores house messages, house-targeted announcements, and camp-wide broadcasts fo
 
 ## Table: `public.messages`
 
-Broadcasts are stored as **one row** with `house_id = NULL` (rather than 8 copies), so editing or soft-deleting a broadcast updates every house atomically. Rows are soft-deleted via `deleted_at` and never physically removed.
+Broadcasts are stored as **one row** with `house_id = NULL` (rather than 8 copies), so editing or soft-deleting a broadcast updates every house atomically. Application deletes set `deleted_at`; the application service role has no DELETE or TRUNCATE privilege. A database owner can still perform deliberate maintenance. These grants do not prevent a privileged migration or future grant from changing access.
 
 | Column                 | Type          | Nullable | Default             | Constraints / FK                                                            | Read / Write Rules                                                                                                                 |
 | ---------------------- | ------------- | -------- | ------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,7 +27,7 @@ Broadcasts are stored as **one row** with `house_id = NULL` (rather than 8 copie
 | `deleted_by_camper_id` | `uuid`        | Yes      | `NULL`              | FK → `public.campers(id)` `ON DELETE RESTRICT`                              | Read: admins only (audit/moderation). Write: server sets to `session.camperId` when a camper soft-deletes their own message.       |
 | `deleted_by_admin_id`  | `uuid`        | Yes      | `NULL`              | FK → `public.admins(id)` `ON DELETE RESTRICT`                               | Read: admins only (audit/moderation). Write: server sets to `session.adminId` when an admin soft-deletes a message.                |
 
-> **Admin offboarding note:** Because `admins.auth_user_id` uses `ON DELETE CASCADE` while `messages.author_admin_id` and `messages.deleted_by_admin_id` use `ON DELETE RESTRICT`, deleting a Supabase Auth user for an admin who has posted or moderated messages will fail with an FK violation. To offboard an admin, ban the account in Supabase Auth rather than deleting the Auth user unless their announcements and moderation references are reassigned first.
+> **Admin offboarding note:** Because `admins.auth_user_id` uses `ON DELETE CASCADE` while `messages.author_admin_id` and `messages.deleted_by_admin_id` use `ON DELETE RESTRICT`, deleting a Supabase Auth user for an admin who has posted or moderated messages will fail with an FK violation. To offboard an admin, ban the account in Supabase Auth rather than deleting the Auth user unless their announcements and moderation references are reassigned first. Also revoke the Admin's application sessions; banning Auth alone does not invalidate the separate opaque-cookie sessions.
 
 ---
 
@@ -45,7 +46,7 @@ Broadcasts are stored as **one row** with `house_id = NULL` (rather than 8 copie
 4. **`chk_messages_deleted_by_requires_deleted_at`**: `(deleted_by_camper_id IS NULL AND deleted_by_admin_id IS NULL) OR deleted_at IS NOT NULL`
    - Prevents setting a soft-delete actor on an active (non-deleted) message.
 5. **Inline `content` check**: `btrim(content, E' \t\n\r') <> '' AND char_length(content) <= 2000`
-   - Rejects empty/ASCII-whitespace-only bodies and caps message size at 2,000 characters at the DB layer. Route-level validation in `IT-03-BE-02` should also reject Unicode-only blank strings (e.g. NBSP `U+00A0`, zero-width space `U+200B`, ideographic space `U+3000`).
+   - Rejects empty/ASCII-whitespace-only bodies and caps storage size at 2,000 PostgreSQL characters at the DB layer. This is a defensive storage ceiling, not an approved UI/API limit. IT-134 currently recommends 500 characters and has no recorded confirmation; BE-02 must confirm D4 and enforce its product limit in shared rules. Keeping a higher storage ceiling allows the API to impose a stricter limit. Route-level validation in `IT-03-BE-02` should also reject Unicode-only blank strings (e.g. NBSP `U+00A0`, zero-width space `U+200B`, ideographic space `U+3000`).
 
 ---
 
@@ -144,16 +145,37 @@ Execution Time: 0.034 ms
 
 ---
 
+## Reproducible local verification
+
+With Docker Desktop and the local Supabase database running, execute from the repository root:
+
+```powershell
+./scripts/test-messages-db.ps1
+```
+
+The runner creates two uniquely named temporary databases in the local container, applies the actual migration files, and drops only those databases in its finally block. It does not reset or migrate the app's main database.
+
+- **Fresh:** apply every migration without seed.sql, then run the pgTAP suite.
+- **Upgrade:** apply the PR #3 schema, insert an existing broadcast, apply the follow-up migration, and assert that the broadcast survives unchanged.
+- Both paths run `supabase/benchmarks/messages-explain.sql`, which creates 10,000 house messages and 100 broadcasts, uses normal planner settings, prints both EXPLAIN plans, and rolls back its fixtures.
+- Tests use real PostgreSQL and actual database roles. The isolated databases provide a minimal `auth.users(id, email)` FK fixture rather than bootstrapping the entire Supabase Auth service. This verifies schema/migration behavior, not Auth or HTTP integration.
+- The pgTAP suite asserts soft-delete persistence, content boundaries (including Thai text), RLS enabled, all client table privileges denied, actual role access failures, service-role inserts/soft-deletes, and DELETE/TRUNCATE rejection.
+
+Observed on 13 December 2026: **33/33 assertions passed in each database**, the existing broadcast survived the upgrade, and test messages rolled back. The UNION ALL plan used Merge Append with both feed indexes. The OR plan chose BitmapOr using the house FK index and broadcast index; planner choice can differ with data and statistics. The earlier plans above are retained as the PR #3 baseline, not represented as results of the new run.
+
+The additional `idx_messages_house_id` indexes all non-null house references, including soft-deleted rows, so house FK checks are not limited to active-feed rows.
+
 ## Security & Access Model
 
 - Row-Level Security (RLS) is enabled with no policies, and `REVOKE ALL ON public.messages FROM anon, authenticated` removes direct client Data API grants.
+- Explicit grants allow `service_role` SELECT, INSERT and UPDATE; DELETE and TRUNCATE are revoked. Ownership and edit-window restrictions are not enforced by these grants.
 - Because camper auth (`IT-01-BE-02`) uses an opaque `lg_passport_session` cookie with service-role DB access rather than a Supabase JWT, `public.messages` is service-role only by default. Server route handlers (`requireCamper` / `requireAdmin`) enforce per-house and role authorization; whether any additional DB-level policies are needed remains tracked in `IT-03-BE-04` (`IT-139`).
 
 ---
 
 ## Testing
 
-`supabase/tests/messages.test.sql` contains 16 pgTAP assertions covering valid inserts/soft-deletes, all invalid author/kind/broadcast/content/soft-delete combinations, and revoked `anon`/`authenticated` privileges. Run with `pnpm supabase test db`.
+`supabase/tests/messages.test.sql` contains 33 pgTAP assertions and creates its own house, Camper and Admin fixtures inside a rolled-back transaction. Run it with `pnpm supabase test db supabase/tests/messages.test.sql` on a migrated local stack, or use the isolated runner above without modifying the app database. The INSERT/UPDATE shape tests execute as database owner unless a SET ROLE block says otherwise; they do not establish per-Camper authorization.
 
 ---
 

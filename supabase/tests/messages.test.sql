@@ -1,6 +1,10 @@
 BEGIN;
 
-SELECT plan(16);
+SELECT no_plan();
+
+-- Each fixture is owned by this transaction; no seed.sql dependency.
+INSERT INTO public.houses (id, name)
+VALUES ('11111111-1111-4111-8111-111111111111', 'Messages test house');
 
 -- Seed isolated fixtures for this test transaction
 INSERT INTO auth.users (id, email)
@@ -11,7 +15,7 @@ VALUES (
     '33333333-3333-4333-8333-333333333333',
     'LG-PGTAP-1',
     'Tester',
-    '00000000-0000-4000-8000-000000000001'
+    '11111111-1111-4111-8111-111111111111'
 );
 
 INSERT INTO public.admins (id, auth_user_id, role)
@@ -27,7 +31,7 @@ SELECT lives_ok(
     INSERT INTO public.messages (id, house_id, kind, author_camper_id, content)
     VALUES (
         '55555555-5555-4555-8555-555555555501',
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         '33333333-3333-4333-8333-333333333333',
         'Hello house 1'
@@ -41,7 +45,7 @@ SELECT lives_ok(
     INSERT INTO public.messages (id, house_id, kind, author_admin_id, content)
     VALUES (
         '55555555-5555-4555-8555-555555555502',
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'announcement',
         '44444444-4444-4444-8444-444444444444',
         'House 1 announcement'
@@ -87,7 +91,7 @@ SELECT throws_ok(
     $$
     INSERT INTO public.messages (house_id, kind, author_camper_id, author_admin_id, content)
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         '33333333-3333-4333-8333-333333333333',
         '44444444-4444-4444-8444-444444444444',
@@ -103,7 +107,7 @@ SELECT throws_ok(
     $$
     INSERT INTO public.messages (house_id, kind, content)
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         'No author'
     )
@@ -117,7 +121,7 @@ SELECT throws_ok(
     $$
     INSERT INTO public.messages (house_id, kind, author_camper_id, content)
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'announcement',
         '33333333-3333-4333-8333-333333333333',
         'Camper announcement'
@@ -147,7 +151,7 @@ SELECT throws_ok(
     $$
     INSERT INTO public.messages (house_id, kind, author_admin_id, content)
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         '44444444-4444-4444-8444-444444444444',
         'Admin regular message'
@@ -163,7 +167,7 @@ SELECT throws_ok(
     $$
     INSERT INTO public.messages (house_id, kind, author_camper_id, content)
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         '33333333-3333-4333-8333-333333333333',
         E'\n\n\t  '
@@ -178,7 +182,7 @@ SELECT throws_ok(
     $$
     INSERT INTO public.messages (house_id, kind, author_camper_id, content)
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         '33333333-3333-4333-8333-333333333333',
         repeat('a', 2001)
@@ -197,7 +201,7 @@ SELECT throws_ok(
         deleted_at, deleted_by_camper_id, deleted_by_admin_id
     )
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         '33333333-3333-4333-8333-333333333333',
         'Both deleters',
@@ -215,7 +219,7 @@ SELECT throws_ok(
     $$
     INSERT INTO public.messages (house_id, kind, author_camper_id, content, deleted_by_camper_id)
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         '33333333-3333-4333-8333-333333333333',
         'Deleted by camper without deleted_at',
@@ -231,7 +235,7 @@ SELECT throws_ok(
     $$
     INSERT INTO public.messages (house_id, kind, author_camper_id, content, deleted_by_admin_id)
     VALUES (
-        '00000000-0000-4000-8000-000000000001',
+        '11111111-1111-4111-8111-111111111111',
         'message',
         '33333333-3333-4333-8333-333333333333',
         'Deleted by admin without deleted_at',
@@ -249,6 +253,64 @@ SELECT ok(
     AND NOT has_table_privilege('authenticated', 'public.messages', 'SELECT'),
     'anon and authenticated have no SELECT privilege on public.messages'
 );
+
+
+-- Boundary and persistence checks, beyond merely accepting UPDATE.
+SELECT is((SELECT count(*) FROM public.messages WHERE deleted_at IS NOT NULL),
+          2::bigint, 'soft delete retains both original rows');
+SELECT is((SELECT count(*) FROM public.messages WHERE deleted_at IS NULL),
+          1::bigint, 'active feed excludes soft-deleted rows');
+SELECT lives_ok($$
+  INSERT INTO public.messages (house_id, kind, author_camper_id, content)
+  VALUES ('11111111-1111-4111-8111-111111111111', 'message',
+          '33333333-3333-4333-8333-333333333333', repeat('ก', 2000))
+$$, 'DB storage ceiling accepts 2000 Thai characters');
+SELECT throws_ok($$
+  INSERT INTO public.messages (house_id, kind, author_camper_id, content)
+  VALUES ('11111111-1111-4111-8111-111111111111', 'message',
+          '33333333-3333-4333-8333-333333333333', repeat('ก', 2001))
+$$, '23514', NULL, 'DB storage ceiling rejects 2001 Thai characters');
+
+SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.messages'::regclass),
+          'messages has RLS enabled');
+SELECT ok(NOT EXISTS (
+  SELECT 1 FROM (VALUES ('anon'), ('authenticated')) AS roles(name)
+  CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) AS privileges(name)
+  WHERE has_table_privilege(roles.name, 'public.messages', privileges.name)
+), 'client roles have no table privileges');
+SELECT ok(has_table_privilege('service_role', 'public.messages', 'SELECT')
+      AND has_table_privilege('service_role', 'public.messages', 'INSERT')
+      AND has_table_privilege('service_role', 'public.messages', 'UPDATE'),
+      'service role can read, create and soft-delete messages');
+SELECT ok(NOT has_table_privilege('service_role', 'public.messages', 'DELETE')
+      AND NOT has_table_privilege('service_role', 'public.messages', 'TRUNCATE'),
+      'application service role cannot physically delete messages');
+
+SET LOCAL ROLE anon;
+SELECT throws_ok('SELECT * FROM public.messages', '42501', NULL, 'anon SELECT is denied');
+SELECT throws_ok('DELETE FROM public.messages', '42501', NULL, 'anon DELETE is denied');
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT throws_ok('SELECT * FROM public.messages', '42501', NULL, 'authenticated SELECT is denied');
+SELECT throws_ok('UPDATE public.messages SET content = content', '42501', NULL, 'authenticated UPDATE is denied');
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT lives_ok($$
+  INSERT INTO public.messages (id, kind, author_admin_id, content)
+  VALUES ('55555555-5555-4555-8555-555555555504', 'announcement',
+          '44444444-4444-4444-8444-444444444444', 'Service-role broadcast')
+$$, 'service role can create a broadcast');
+SELECT lives_ok($$
+  UPDATE public.messages SET deleted_at = now(),
+    deleted_by_admin_id = '44444444-4444-4444-8444-444444444444'
+  WHERE id = '55555555-5555-4555-8555-555555555504'
+$$, 'service role can soft-delete its broadcast');
+SELECT is((SELECT count(*) FROM public.messages
+           WHERE id = '55555555-5555-4555-8555-555555555504' AND deleted_at IS NOT NULL),
+          1::bigint, 'service-role soft-delete preserves the row');
+SELECT throws_ok('DELETE FROM public.messages', '42501', NULL, 'service role hard DELETE is denied');
+SELECT throws_ok('TRUNCATE public.messages', '42501', NULL, 'service role TRUNCATE is denied');
+RESET ROLE;
 
 SELECT * FROM finish();
 
