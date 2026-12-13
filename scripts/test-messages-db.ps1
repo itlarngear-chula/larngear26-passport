@@ -27,11 +27,9 @@ try {
         if ($scenario -eq "upgrade") {
             $preserved = Invoke-TestSql $database "SELECT count(*) FROM public.messages WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' AND content = 'Existing broadcast' AND deleted_at IS NULL;"
             if (($preserved -join "").Trim() -ne "1") { throw "Upgrade changed the existing broadcast" }
-            # Remove the sentinel as database owner, not the restricted application role.
-            Invoke-TestSql $database "DELETE FROM public.messages WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';" | Out-Null
         }
         $tap = Invoke-TestSql $database (Get-Content (Join-Path $repoRoot "supabase/tests/messages.test.sql") -Raw -Encoding utf8)
-        if (($tap -match "^not ok").Count -gt 0 -or ($tap -match "^1\.\.33$").Count -ne 1) {
+        if (($tap -match "^not ok").Count -gt 0 -or ($tap -match "^1\.\.33$").Count -ne 1 -or ($tap -match "^ok [0-9]+(?: |$)").Count -ne 33) {
             $tap | Write-Output
             throw "pgTAP assertions failed or incomplete"
         }
@@ -46,7 +44,12 @@ try {
         }
         $plan | Write-Output
         $remaining = Invoke-TestSql $database "SELECT count(*) FROM public.messages;"
-        if (($remaining -join "").Trim() -ne "0") { throw "Test fixtures did not roll back" }
+        $expectedRemaining = if ($scenario -eq "upgrade") { "1" } else { "0" }
+        if (($remaining -join "").Trim() -ne $expectedRemaining) { throw "Test fixtures did not roll back" }
+        if ($scenario -eq "upgrade") {
+            $preservedAfterTests = Invoke-TestSql $database "SELECT count(*) FROM public.messages WHERE id = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd' AND content = 'Existing broadcast' AND deleted_at IS NULL;"
+            if (($preservedAfterTests -join "").Trim() -ne "1") { throw "Tests changed the existing broadcast" }
+        }
         Write-Output "$scenario : benchmark indexes verified; fixtures rolled back"
     }
 } finally {

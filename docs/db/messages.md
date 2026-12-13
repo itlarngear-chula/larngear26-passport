@@ -156,7 +156,7 @@ With Docker Desktop and the local Supabase database running, execute from the re
 The runner creates two uniquely named temporary databases in the local container, applies the actual migration files, and drops only those databases in its finally block. It does not reset or migrate the app's main database.
 
 - **Fresh:** apply every migration without seed.sql, then run the pgTAP suite.
-- **Upgrade:** apply the PR #3 schema, insert an existing broadcast, apply the follow-up migration, and assert that the broadcast survives unchanged.
+- **Upgrade:** apply the PR #3 schema, insert an existing broadcast, apply the follow-up migration, and assert that the broadcast survives unchanged. Keep that unrelated row present during the pgTAP suite and benchmark, then verify it is still unchanged afterwards.
 - Both paths run `supabase/benchmarks/messages-explain.sql`, which creates 10,000 house messages and 100 broadcasts, uses normal planner settings, prints both EXPLAIN plans, and rolls back its fixtures.
 - Tests use real PostgreSQL and actual database roles. The isolated databases provide a minimal `auth.users(id, email)` FK fixture rather than bootstrapping the entire Supabase Auth service. This verifies schema/migration behavior, not Auth or HTTP integration.
 - The pgTAP suite asserts soft-delete persistence, content boundaries (including Thai text), RLS enabled, all client table privileges denied, actual role access failures, service-role inserts/soft-deletes, and DELETE/TRUNCATE rejection.
@@ -184,3 +184,9 @@ The additional `idx_messages_house_id` indexes all non-null house references, in
 - Access-control verification / RLS follow-up → `IT-03-BE-04` (`IT-139`)
 - Camper and Admin message API routes → `IT-03-BE-02` (`IT-137`), `IT-03-BE-03` (`IT-138`)
 - Camper profile or house detail columns → `[02]` (`IT-02-BE-01`)
+
+## BE-01 review verification (13 December 2026)
+
+An independent code review found that the original soft-delete assertions counted the entire table. They now select only their own fixture IDs. The upgrade runner retains an existing broadcast throughout the tests and verifies that only test rows roll back; it also checks the actual passing assertion count against the TAP plan. No schema blocker was identified in that review.
+
+Follow-up review confirmed that the isolation finding is resolved with no remaining blocker identified. Validation after the fix: fresh and upgrade pgTAP suites each passed 33 assertions, including pre-existing data preservation and both feed-index plans. The branch's 22 Node regression tests, production build, typecheck, full format check and diff check passed; lint had zero errors and four existing local-tool warnings. This BE-01 branch is based on PR #3/main and does not include the still-separate #5/#7 session/Admin stack.

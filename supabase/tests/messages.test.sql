@@ -256,9 +256,11 @@ SELECT ok(
 
 
 -- Boundary and persistence checks, beyond merely accepting UPDATE.
-SELECT is((SELECT count(*) FROM public.messages WHERE deleted_at IS NOT NULL),
+SELECT is((SELECT count(*) FROM public.messages WHERE deleted_at IS NOT NULL
+           AND id IN ('55555555-5555-4555-8555-555555555501', '55555555-5555-4555-8555-555555555502', '55555555-5555-4555-8555-555555555503')),
           2::bigint, 'soft delete retains both original rows');
-SELECT is((SELECT count(*) FROM public.messages WHERE deleted_at IS NULL),
+SELECT is((SELECT count(*) FROM public.messages WHERE deleted_at IS NULL
+           AND id IN ('55555555-5555-4555-8555-555555555501', '55555555-5555-4555-8555-555555555502', '55555555-5555-4555-8555-555555555503')),
           1::bigint, 'active feed excludes soft-deleted rows');
 SELECT lives_ok($$
   INSERT INTO public.messages (house_id, kind, author_camper_id, content)
