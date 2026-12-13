@@ -46,3 +46,9 @@ Return `{ error: { code, details? } }`. For validation, `details` maps invalid f
 | 403  | `FORBIDDEN`                        | The session does not belong to a Camper.                                                                      |
 | 429  | `RATE_LIMITED`                     | This Camper has already posted for the current Thai calendar day.                                             |
 | 500  | `INTERNAL_ERROR`                   | Unexpected server failure.                                                                                    |
+
+## Local verification
+
+Run `./scripts/test-christmas-tree-local.ps1` from PowerShell with the local Supabase Docker stack already running. The runner creates a temporary PostgreSQL database and a loopback PostgREST service, then exercises the Next.js route over HTTP with real stored app-session tokens. It removes the temporary database and services afterwards. It does not test hosted Supabase or the GoTrue login flow.
+
+The service-role feed functions take the Camper ID from the authenticated server route. The insert uses the database's creation timestamp and unique daily index. Direct client grants stay revoked. The route bounds JSON request bodies to 1 KiB and returns `VALIDATION_ERROR` for oversized bodies.
