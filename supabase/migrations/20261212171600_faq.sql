@@ -10,7 +10,7 @@ CREATE TABLE public.faq_categories (
 
 -- Category names must be unique among active (non-deleted) rows
 CREATE UNIQUE INDEX uq_faq_categories_active_name
-    ON public.faq_categories (lower(btrim(name)))
+    ON public.faq_categories (lower(btrim(name, E' \t\n\r')))
     WHERE deleted_at IS NULL;
 
 -- Read path for active categories ordered by sort_order
@@ -62,6 +62,33 @@ CREATE TRIGGER trg_faqs_updated_at
     BEFORE UPDATE ON public.faqs
     FOR EACH ROW
     EXECUTE FUNCTION public.set_updated_at();
+
+-- Block soft-deleting a category while any non-deleted FAQ still references it
+CREATE OR REPLACE FUNCTION public.prevent_soft_delete_nonempty_faq_category()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+        IF EXISTS (
+            SELECT 1
+            FROM public.faqs
+            WHERE category_id = OLD.id
+              AND deleted_at IS NULL
+        ) THEN
+            RAISE EXCEPTION 'Cannot soft-delete FAQ category % while active FAQs exist', OLD.id
+                USING ERRCODE = '23503';
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_faq_categories_block_nonempty_soft_delete
+    BEFORE UPDATE OF deleted_at ON public.faq_categories
+    FOR EACH ROW
+    EXECUTE FUNCTION public.prevent_soft_delete_nonempty_faq_category();
 
 -- Service-role only by default; revoke client Data API grants and keep RLS enabled
 ALTER TABLE public.faq_categories ENABLE ROW LEVEL SECURITY;

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { validateFaqSeedData } from "../scripts/seed-faq.ts";
+import { parseSeedCliArgs, validateFaqSeedData } from "../scripts/seed-faq.ts";
 
 test("data/faq-seed.json passes validation cleanly", () => {
   const raw: unknown = JSON.parse(
@@ -56,4 +56,22 @@ test("validateFaqSeedData rejects duplicate categories, unknown category_id, and
     result.errors.some((e) => e.includes("answer exceeds 5000")),
     `expected answer length error, got: ${result.errors.join("; ")}`,
   );
+});
+
+test("parseSeedCliArgs accepts --dry-run and rejects unknown flags like --dryrun", () => {
+  const dry = parseSeedCliArgs(["--dry-run"]);
+  assert.equal(dry.ok, true);
+  if (dry.ok) {
+    assert.equal(dry.value.dryRun, true);
+    assert.equal(dry.value.help, false);
+  }
+
+  const mistyped = parseSeedCliArgs(["--dryrun"]);
+  assert.equal(mistyped.ok, false);
+  if (!mistyped.ok) {
+    assert.match(mistyped.error, /Unknown flag/);
+  }
+
+  const extraArg = parseSeedCliArgs(["a.json", "b.json"]);
+  assert.equal(extraArg.ok, false);
 });
