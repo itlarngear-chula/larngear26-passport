@@ -49,7 +49,8 @@ Individual FAQ entries linked to a category. Defaults to unpublished (`is_publis
 
 ## Check Constraints & Indexes
 
-- **`uq_faq_categories_active_name`**: `UNIQUE (lower(btrim(name))) WHERE deleted_at IS NULL` — rejects duplicate active category names (case/whitespace insensitive) while allowing a soft-deleted name to be reused.
+- **`uq_faq_categories_active_name`**: `UNIQUE (lower(btrim(name, E' \t\n\r'))) WHERE deleted_at IS NULL` — rejects duplicate active category names (case and ASCII whitespace insensitive) while allowing a soft-deleted name to be reused.
+- **`trg_faq_categories_block_nonempty_soft_delete`**: `BEFORE UPDATE OF deleted_at ON public.faq_categories` — raises `23503` if a soft-delete is attempted while non-deleted FAQs still reference that category.
 - **`idx_faq_categories_active_sort`**: `(sort_order, id) WHERE deleted_at IS NULL` — ordered active category listing.
 - **`idx_faqs_category_sort`**: `(category_id, sort_order, id)` — ordered FAQs per category.
 - **`idx_faqs_published_active`**: `(is_published, deleted_at)` — camper published-only filtering.
@@ -61,7 +62,7 @@ Individual FAQ entries linked to a category. Defaults to unpublished (`is_publis
 
 ## Seeding
 
-`data/faq-seed.json` stores versioned initial categories and FAQs with deterministic UUIDs. `scripts/seed-faq.ts` validates the entire file before upserting by `id`, so re-running it never creates duplicates.
+`data/faq-seed.json` stores versioned initial categories and FAQs with deterministic UUIDs. `scripts/seed-faq.ts` validates the entire file before inserting with `onConflict: "id"` and `ignoreDuplicates: true` (bootstrap-only), so re-running never creates duplicates and never overwrites admin edits. Unknown CLI flags (for example a mistyped `--dryrun`) are rejected before any database call.
 
 Requires Node `23.6+` (or Node `22.6+` with `--experimental-strip-types`) and `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`:
 
@@ -84,5 +85,5 @@ pnpm seed:faq
 
 ## Testing
 
-- **DB constraints & grants:** `supabase/tests/faq.test.sql` (14 pgTAP assertions, run via `pnpm supabase test db`).
+- **DB constraints & grants:** `supabase/tests/faq.test.sql` (17 pgTAP assertions, run via `pnpm supabase test db`).
 - **Seed validation:** `tests/faq-seed.test.ts` (run via `pnpm test`).

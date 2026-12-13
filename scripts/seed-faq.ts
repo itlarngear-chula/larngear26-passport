@@ -225,19 +225,63 @@ function printUsage(): void {
   );
 }
 
+export interface ParsedSeedCliArgs {
+  help: boolean;
+  dryRun: boolean;
+  fileArg: string;
+}
+
+export function parseSeedCliArgs(
+  args: ReadonlyArray<string>,
+): { ok: true; value: ParsedSeedCliArgs } | { ok: false; error: string } {
+  let help = false;
+  let dryRun = false;
+  let fileArg: string | null = null;
+
+  for (const arg of args) {
+    if (arg === "--help" || arg === "-h") {
+      help = true;
+    } else if (arg === "--dry-run") {
+      dryRun = true;
+    } else if (arg.startsWith("-")) {
+      return { ok: false, error: `Unknown flag "${arg}".` };
+    } else if (fileArg !== null) {
+      return {
+        ok: false,
+        error: `Unexpected extra argument "${arg}".`,
+      };
+    } else {
+      fileArg = arg;
+    }
+  }
+
+  return {
+    ok: true,
+    value: {
+      help,
+      dryRun,
+      fileArg: fileArg ?? DEFAULT_SEED_PATH,
+    },
+  };
+}
+
 async function main(): Promise<void> {
   loadEnvFile(resolve(process.cwd(), ".env.local"));
   loadEnvFile(resolve(process.cwd(), ".env"));
 
-  const args = process.argv.slice(2);
-  if (args.includes("--help") || args.includes("-h")) {
+  const parsedArgs = parseSeedCliArgs(process.argv.slice(2));
+  if (!parsedArgs.ok) {
+    console.error(`Error: ${parsedArgs.error}`);
+    printUsage();
+    process.exit(1);
+  }
+
+  if (parsedArgs.value.help) {
     printUsage();
     process.exit(0);
   }
 
-  const dryRun = args.includes("--dry-run");
-  const fileArg =
-    args.find((arg) => !arg.startsWith("--")) ?? DEFAULT_SEED_PATH;
+  const { dryRun, fileArg } = parsedArgs.value;
   const seedPath = resolve(process.cwd(), fileArg);
 
   if (!existsSync(seedPath)) {
@@ -290,7 +334,7 @@ async function main(): Promise<void> {
   if (categories.length > 0) {
     const { error: catErr } = await supabase
       .from("faq_categories")
-      .upsert(categories, { onConflict: "id" });
+      .upsert(categories, { onConflict: "id", ignoreDuplicates: true });
     if (catErr) {
       console.error(`Error upserting faq_categories: ${catErr.message}`);
       process.exit(1);
@@ -300,7 +344,7 @@ async function main(): Promise<void> {
   if (faqs.length > 0) {
     const { error: faqErr } = await supabase
       .from("faqs")
-      .upsert(faqs, { onConflict: "id" });
+      .upsert(faqs, { onConflict: "id", ignoreDuplicates: true });
     if (faqErr) {
       console.error(`Error upserting faqs: ${faqErr.message}`);
       process.exit(1);
@@ -308,9 +352,9 @@ async function main(): Promise<void> {
   }
 
   console.log("=== FAQ Seed Summary ===");
-  console.log(`Seed file:           ${seedPath}`);
-  console.log(`Categories upserted: ${categories.length}`);
-  console.log(`FAQs upserted:       ${faqs.length}`);
+  console.log(`Seed file:                    ${seedPath}`);
+  console.log(`Categories processed (skip):  ${categories.length}`);
+  console.log(`FAQs processed (skip):        ${faqs.length}`);
 }
 
 const isEntrypoint =

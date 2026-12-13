@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(14);
+SELECT plan(17);
 
 -- Seed an admin fixture for updated_by / deleted_by checks
 INSERT INTO auth.users (id, email)
@@ -38,7 +38,7 @@ SELECT lives_ok(
     'inserts a valid published FAQ'
 );
 
--- Duplicate active category name rejected (case/whitespace insensitive)
+-- Duplicate active category name rejected (case/whitespace including tab/newline insensitive)
 SELECT throws_ok(
     $$
     INSERT INTO public.faq_categories (name, sort_order)
@@ -47,6 +47,16 @@ SELECT throws_ok(
     '23505',
     NULL,
     'rejects duplicate active category name'
+);
+
+SELECT throws_ok(
+    $$
+    INSERT INTO public.faq_categories (name, sort_order)
+    VALUES (E'ก่อนเข้าค่าย\t', 2)
+    $$,
+    '23505',
+    NULL,
+    'rejects duplicate active category name with trailing tab'
 );
 
 -- Soft-deleted category name can be reused by a new active category
@@ -136,6 +146,18 @@ SELECT throws_ok(
     'rejects deleted_by without deleted_at'
 );
 
+-- Soft-deleting a category with active FAQs is blocked at the DB level
+SELECT throws_ok(
+    $$
+    UPDATE public.faq_categories
+    SET deleted_at = now()
+    WHERE id = '66666666-6666-4666-8666-666666666601'
+    $$,
+    '23503',
+    NULL,
+    'blocks soft-deleting a category that still has active FAQs'
+);
+
 SELECT lives_ok(
     $$
     UPDATE public.faqs
@@ -143,6 +165,15 @@ SELECT lives_ok(
     WHERE id = '77777777-7777-4777-8777-777777777701'
     $$,
     'allows soft-delete with deleted_at and deleted_by'
+);
+
+SELECT lives_ok(
+    $$
+    UPDATE public.faq_categories
+    SET deleted_at = now()
+    WHERE id = '66666666-6666-4666-8666-666666666601'
+    $$,
+    'allows soft-deleting a category once its FAQs are soft-deleted'
 );
 
 -- Security: anon and authenticated have no table grants
