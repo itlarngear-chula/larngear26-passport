@@ -1,8 +1,9 @@
 # LG Wrap schema draft
 
-The migration uses the UUID keys in the identity migration. Confirm that IT-123
-preserves the existing house IDs and that its migration sorts before this one
-before merging. The actor columns reference `public.admins.id`.
+The migration uses the UUID keys in the identity migration. It sorts after
+IT-123’s camper profile and house details migrations. The IT-123 migration in
+PR #13 keeps `public.houses.id` as the house key, and its seed uses the same
+eight IDs as the identity seed. The actor columns reference `public.admins.id`.
 
 | Table | Columns |
 | --- | --- |
