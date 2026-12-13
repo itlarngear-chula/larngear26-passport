@@ -21,6 +21,11 @@ RETURN btrim(value,
     chr(12288) || chr(65279)
 );
 
+REVOKE EXECUTE ON FUNCTION public.tree_text_length(text), public.tree_trim(text)
+    FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.tree_text_length(text), public.tree_trim(text)
+    TO service_role;
+
 ALTER TABLE public.messages
     ADD COLUMN decoration text,
     ADD COLUMN display_name text,
