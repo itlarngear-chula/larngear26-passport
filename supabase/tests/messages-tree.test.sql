@@ -16,7 +16,22 @@ CREATE FUNCTION pg_temp.post_tree(
     VALUES ('message', author, posted_at, ornament, label, body, house);
 $$;
 
+INSERT INTO auth.users (id, email)
+VALUES ('ab000000-0000-4000-8000-000000000004', 'tree-admin@example.test');
+INSERT INTO public.admins (id, auth_user_id, role)
+VALUES ('ab000000-0000-4000-8000-000000000005',
+        'ab000000-0000-4000-8000-000000000004', 'staff');
+
 SET LOCAL ROLE service_role;
+SELECT lives_ok($$
+    INSERT INTO public.messages (kind, author_camper_id, house_id, created_at, content)
+    VALUES ('message', 'ab000000-0000-4000-8000-000000000001',
+            'ab000000-0000-4000-8000-000000000003', '2026-12-13 16:00:00+00', 'Legacy house post')
+$$, 'a legacy house row does not consume the tree allowance');
+SELECT throws_ok($$
+    INSERT INTO public.messages (kind, author_admin_id, decoration, display_name, content)
+    VALUES ('announcement', 'ab000000-0000-4000-8000-000000000005', 'bell', 'Admin', 'Announcement')
+$$, '23514', NULL, 'Admin announcements cannot become tree entries');
 SELECT lives_ok($$SELECT pg_temp.post_tree('ab000000-0000-4000-8000-000000000001',
     '2026-12-13 16:59:59+00', 'sock', repeat(chr(128512), 5), repeat(chr(128512), 60))$$,
     'unassigned Camper can post at both UTF-16 limits');
@@ -61,5 +76,11 @@ SELECT throws_ok($$SELECT pg_temp.post_tree('ab000000-0000-4000-8000-00000000000
     '23514', NULL, 'tree entry cannot target a house');
 SELECT is(public.tree_trim(chr(11) || 'v' || chr(11)), 'v', 'vertical tab trims without stripping the letter v');
 RESET ROLE;
+SELECT ok(NOT EXISTS (
+    SELECT 1 FROM (VALUES ('anon'), ('authenticated')) AS roles(name)
+    CROSS JOIN (VALUES ('public.tree_text_length(text)'), ('public.tree_trim(text)')) AS helpers(signature)
+    WHERE has_function_privilege(roles.name, helpers.signature, 'EXECUTE')
+), 'client roles cannot execute tree helpers');
+
 SELECT * FROM finish();
 ROLLBACK;
