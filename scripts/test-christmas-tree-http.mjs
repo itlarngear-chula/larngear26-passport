@@ -229,9 +229,16 @@ console.log(
   "PASS real feed sampling, 12-item cap, own inclusion, Thai-day and deletion filters",
 );
 
-const nextDayPost = await request(otherCookie, payload);
+const nextDayPost = await request(otherCookie, {
+  decoration: "snowman",
+  name: " " + "😀".repeat(5),
+  content: "😀".repeat(60) + " ",
+});
 assert.equal(nextDayPost.status, 201, await nextDayPost.clone().text());
-assert.equal((await nextDayPost.json()).message.isOwn, true);
+const nextDayMessage = (await nextDayPost.json()).message;
+assert.equal(nextDayMessage.isOwn, true);
+assert.equal(nextDayMessage.name, "😀".repeat(5));
+assert.equal(nextDayMessage.content, "😀".repeat(60));
 console.log(
   "PASS yesterday post does not consume the current Thai-day allowance",
 );

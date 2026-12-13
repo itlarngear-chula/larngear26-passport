@@ -2,7 +2,7 @@
 
 Camper API contract for [IT-137](https://linear.app/it-lg26/issue/IT-137), aligned with the provisional FE contract in [PR #23](https://github.com/itlarngear-chula/larngear26-passport/pull/23). The board uses one shared tree for the entire camp, following the Figma design. The current Linear description still specifies separate house boards. Admin moderation belongs to IT-138.
 
-Both endpoints require a Camper session. The server derives ownership and the daily posting allowance from the authenticated Camper. The submitted name is a display label for that message.
+Both endpoints require a Camper session. POST requires a same-origin browser request and a JSON content type. The server derives ownership and the daily posting allowance from the authenticated Camper. The submitted name is a display label for that message.
 
 ## GET /api/messages
 
@@ -29,7 +29,7 @@ This endpoint takes no pagination or house filters. The FE uses manual refresh. 
 Send JSON `{ decoration, name, content }`. On success, return HTTP 201 with `{ message: TreeMessage }` and `isOwn: true`.
 
 - `decoration` must be one of the six values above.
-- `name` and `content` are required strings. Trim both with JavaScript `trim()` before validation and storage. Reject empty results.
+- `name` and `content` are required strings. Trim both with JavaScript `trim()` before validation and storage. Reject empty results, NUL characters and unpaired UTF-16 surrogates.
 - Count lengths using JavaScript `string.length` after trimming. Limits are 10 for `name` and 120 for `content`.
 - Allow one successful post per Camper per calendar day in `Asia/Bangkok`. The allowance resets at midnight in that timezone. Concurrent submissions for the same Camper and day can produce only one successful post.
 
@@ -43,7 +43,7 @@ Return `{ error: { code, details? } }`. For validation, `details` maps invalid f
 | ---- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | 400  | `VALIDATION_ERROR`                 | Invalid payload or field values. Field errors use the keys `decoration`, `name`, and `content` as applicable. |
 | 401  | `UNAUTHORIZED` / `SESSION_EXPIRED` | Missing, revoked, or expired session, following the shared auth contract.                                     |
-| 403  | `FORBIDDEN`                        | The session does not belong to a Camper.                                                                      |
+| 403  | `FORBIDDEN`                        | The session does not belong to a Camper, or the POST is not same-origin.                                      |
 | 429  | `RATE_LIMITED`                     | This Camper has already posted for the current Thai calendar day.                                             |
 | 500  | `INTERNAL_ERROR`                   | Unexpected server failure.                                                                                    |
 
