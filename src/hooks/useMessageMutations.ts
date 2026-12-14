@@ -29,6 +29,9 @@ export function usePostMessage() {
     { previousTree: TreeResponse | undefined }
   >({
     mutationFn: (body) => messagesApi.postMessage(trimMessage(body)),
+    // Fail at once when offline. The default waits for the network, and the
+    // form would stay on "sending" with no way out.
+    networkMode: "always",
 
     onMutate: async (body) => {
       const previousTree = queryClient.getQueryData<TreeResponse>(queryKey);

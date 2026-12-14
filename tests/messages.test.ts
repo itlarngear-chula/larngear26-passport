@@ -142,14 +142,19 @@ test("toMessageFormErrors splits errors between the fields and the form", () => 
   const unknownField = toMessageFormErrors(
     new ApiError("VALIDATION_ERROR", 400, { details: { _body: "Bad JSON." } }),
   );
-  assert.deepEqual(unknownField.fieldErrors, {});
-  assert.ok(unknownField.formError);
+  assert.deepEqual(unknownField, {
+    fieldErrors: {},
+    formError: "ตกแต่งไม่สำเร็จ กรุณาลองอีกครั้ง",
+  });
 
   assert.match(
     toMessageFormErrors(new ApiError("RATE_LIMITED", 429)).formError ?? "",
-    /already decorated/,
+    /ตกแต่งต้นคริสต์มาสไปแล้ว/,
   );
-  assert.ok(toMessageFormErrors(new Error("boom")).formError);
+  assert.equal(
+    toMessageFormErrors(new ApiError("NETWORK_ERROR", null)).formError,
+    "ตกแต่งไม่สำเร็จ กรุณาลองอีกครั้ง",
+  );
 });
 
 test("mock: a refresh changes other messages but always keeps the own one", async () => {
