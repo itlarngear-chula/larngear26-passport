@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { getMyWrap } from "@/lib/api/wrap";
-import type { MyWrapResponse, WrapApiError } from "@/types/wrap";
+import { WrapApiError, type MyWrapResponse } from "@/types/wrap";
 
 export const wrapQueryKeys = {
   all: ["wrap"] as const,
@@ -11,6 +11,26 @@ export const wrapQueryKeys = {
   adminHouse: (houseId: string) =>
     [...wrapQueryKeys.all, "admin", "house", houseId] as const,
 };
+
+/**
+ * Matches the AuthProvider meQuery retry policy: never retry 4xx client errors;
+ * allow one retry for transient network or 5xx failures.
+ */
+export function shouldRetryWrapQuery(
+  failureCount: number,
+  error: WrapApiError | Error,
+): boolean {
+  if (failureCount >= 1) return false;
+  if (
+    error instanceof WrapApiError &&
+    error.status !== null &&
+    error.status >= 400 &&
+    error.status < 500
+  ) {
+    return false;
+  }
+  return true;
+}
 
 export interface UseMyWrapResult {
   data: MyWrapResponse | undefined;
@@ -29,11 +49,12 @@ export function useMyWrap(options?: { enabled?: boolean }): UseMyWrapResult {
     queryFn: getMyWrap,
     enabled: options?.enabled ?? true,
     staleTime: 5 * 60 * 1000,
+    retry: shouldRetryWrapQuery,
   });
 
   return {
     data: query.data,
-    isLoading: query.isPending,
+    isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
   };
