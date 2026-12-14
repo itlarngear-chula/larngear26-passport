@@ -13,8 +13,7 @@ const ADMIN_HOME_PATH = "/admin";
 // BE-03 admin login: the identifier is a student ID of 1–32 digits.
 const STUDENT_ID_PATTERN = /^[0-9]{1,32}$/;
 
-type FieldName = "identifier" | "password";
-type FieldErrors = Partial<Record<FieldName, string>>;
+type FieldErrors = { identifier?: string; password?: string };
 
 function validateStudentId(value: string) {
   const id = value.trim();
@@ -37,13 +36,8 @@ export function AdminLoginForm() {
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-
-  // Focus by field name; TextField on main doesn't take a ref yet.
-  function focusField(name: FieldName) {
-    const el = formRef.current?.elements.namedItem(name);
-    if (el instanceof HTMLInputElement) el.focus();
-  }
+  const idRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   // Signed-in admins (already, or just now) go straight to /admin.
   const isAdmin = user?.role === "admin";
@@ -60,8 +54,9 @@ export function AdminLoginForm() {
       password: validatePassword(password),
     };
     setFieldErrors(errors);
-    if (errors.identifier) return focusField("identifier");
-    if (errors.password) return focusField("password");
+    // Move focus so keyboard and screen-reader users hear what's wrong.
+    if (errors.identifier) return idRef.current?.focus();
+    if (errors.password) return passwordRef.current?.focus();
 
     try {
       await adminLogin({ identifier: studentId.trim(), password });
@@ -71,7 +66,7 @@ export function AdminLoginForm() {
       if (err instanceof AuthError && err.code === "INVALID_CREDENTIALS") {
         setPassword("");
         // Wait until the input is no longer disabled.
-        setTimeout(() => focusField("password"));
+        setTimeout(() => passwordRef.current?.focus());
       }
     }
   }
@@ -115,7 +110,6 @@ export function AdminLoginForm() {
 
   return (
     <form
-      ref={formRef}
       noValidate
       onSubmit={handleSubmit}
       className="relative mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-6 pt-52 pb-16 md:flex-none md:py-24 md:pt-52"
@@ -134,6 +128,7 @@ export function AdminLoginForm() {
 
       <div className="flex flex-col gap-4">
         <TextField
+          ref={idRef}
           label="รหัสนักศึกษา"
           name="identifier"
           inputMode="numeric"
@@ -155,6 +150,7 @@ export function AdminLoginForm() {
         />
 
         <TextField
+          ref={passwordRef}
           label="รหัสผ่าน"
           type="password"
           name="password"
