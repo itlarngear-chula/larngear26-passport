@@ -515,3 +515,65 @@ await code(await request(ownCookie, payload), 429, "RATE_LIMITED");
 console.log(
   "PASS Admin editing, soft-delete race, audit actor, deleted filter and Camper refresh",
 );
+
+// Announcements are scoped independently of the shared decoration tree.
+await data(db.from("campers").update({ house_id: house }).eq("id", own.id));
+await data(
+  db.from("campers").update({ house_id: otherHouse }).eq("id", other.id),
+);
+const unassignedCookie = await cookie({ camper_id: rest[0].id });
+function announcements(session, query = "") {
+  return fetch(api + "/api/messages/announcements" + query, {
+    headers: session ? { cookie: session } : {},
+  });
+}
+await code(await announcements(), 401, "UNAUTHORIZED");
+await code(await announcements(adminCookie), 403, "FORBIDDEN");
+await code(await announcements(expiredCookie), 401, "SESSION_EXPIRED");
+const ownAnnouncements = (await expectJson(await announcements(ownCookie), 200))
+  .announcements;
+assert.ok(
+  ownAnnouncements.some(
+    (entry) => entry.id === housePost.id && !entry.isBroadcast,
+  ),
+);
+assert.ok(
+  ownAnnouncements.some(
+    (entry) =>
+      entry.id === broadcast.id &&
+      entry.isBroadcast &&
+      entry.content === "Edited broadcast",
+  ),
+);
+for (const session of [otherCookie, unassignedCookie]) {
+  const visible = (
+    await expectJson(await announcements(session, "?house_id=" + house), 200)
+  ).announcements;
+  assert.ok(visible.some((entry) => entry.id === broadcast.id));
+  assert.ok(
+    visible.every(
+      (entry) =>
+        entry.isBroadcast &&
+        entry.id !== housePost.id &&
+        entry.id !== created.id,
+    ),
+  );
+}
+assert.equal(
+  (await adminRequest("/" + broadcast.id, { method: "DELETE" })).status,
+  204,
+);
+assert.equal(
+  (await adminRequest("/" + housePost.id, { method: "DELETE" })).status,
+  204,
+);
+const refreshed = (await expectJson(await announcements(ownCookie), 200))
+  .announcements;
+assert.ok(
+  refreshed.every(
+    (entry) => entry.id !== housePost.id && entry.id !== broadcast.id,
+  ),
+);
+console.log(
+  "PASS Camper house announcements, camp-wide broadcasts, spoofed filters and soft deletion",
+);
