@@ -4,11 +4,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const MAX_LOGIN_BODY_BYTES = 1024;
 
-export async function readLoginBody(request: Request) {
+export async function readLoginBody(
+  request: Request,
+  maxBytes = MAX_LOGIN_BODY_BYTES,
+) {
   const reader = request.body?.getReader();
   if (!reader) return { oversized: false, body: null } as const;
 
-  const bytes = new Uint8Array(MAX_LOGIN_BODY_BYTES);
+  const bytes = new Uint8Array(maxBytes);
   let length = 0;
   try {
     while (true) {

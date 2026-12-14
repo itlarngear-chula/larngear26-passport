@@ -40,6 +40,7 @@ try {
     foreach ($migration in (Get-ChildItem supabase/migrations/*.sql | Sort-Object Name)) {
         Run-Sql (Get-Content $migration.FullName -Raw -Encoding utf8)
     }
+    Run-Sql (Get-Content supabase/seed.sql -Raw -Encoding utf8)
     Run-Sql "INSERT INTO auth.users(id) VALUES ('ab000000-0000-4000-8000-000000000010'); INSERT INTO public.admins(id,auth_user_id) VALUES ('ab000000-0000-4000-8000-000000000011','ab000000-0000-4000-8000-000000000010');"
 
     $env:PGRST_DB_URI = "postgresql://" + $baseDb.UserInfo + "@" + $container + ":5432/" + $db
