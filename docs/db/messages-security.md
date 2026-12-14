@@ -1,0 +1,15 @@
+# Shared tree access checks
+
+[IT-139](https://linear.app/it-lg26/issue/IT-139) adds security coverage for the camp-wide tree and the Admin moderation API. The existing message migrations enable RLS, deny direct client table grants, and limit tree RPC execution to service_role. The trusted server reads app sessions and supplies the Camper or Admin identity before using PostgREST. The service role bypasses RLS, so app authorization and database grants are checked separately.
+
+Linear still describes house isolation. For the agreed shared tree, active Camper decorations are visible across houses. Legacy house messages and Admin announcements do not appear in the decoration feed. Admin list and moderation stay restricted to an Admin session.
+
+| Boundary                   | Verification                                                                                                                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database privileges        | RLS enabled, no effective table or column grants for anon/authenticated, private tree RPCs, service-role hard delete/truncate denied, no messages in the fixture's Realtime publication.                                               |
+| Direct PostgREST           | SELECT, INSERT, UPDATE and DELETE fail with PostgreSQL 42501. The feed, quota and both helper RPCs also fail. Check anon and signed authenticated JWTs mapped to actual Camper and Admin fixtures. Confirm stored data did not change. |
+| Camper app API             | App sessions can read shared decorations across houses. Only the owner sees isOwn for the same item. Legacy house messages are excluded. A Camper cannot edit or delete another Camper decoration or invoke Admin endpoints.           |
+| Admin app API              | An Admin session can list and moderate records. Soft delete records the Admin actor and removes the decoration from the next Camper GET while preserving the daily posting quota.                                                      |
+| Session and request checks | Expired or missing sessions and cross-origin writes are rejected by the existing integration suite.                                                                                                                                    |
+
+Run `./scripts/test-christmas-tree-local.ps1` against the local Supabase Docker stack. The test runner uses an isolated PostgreSQL database, real PostgREST and Next.js HTTP requests. Its short-lived JWT fixtures exercise database roles and do not test hosted Auth or hosted Realtime configuration. Run `./scripts/test-messages-db.ps1` to recheck the existing schema and role regressions on fresh install and upgrade.

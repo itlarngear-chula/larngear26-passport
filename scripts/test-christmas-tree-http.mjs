@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { verifyMessageDataApiBoundary } from "../tests/rls/messages-http.mjs";
 
 const api = "http://localhost:3117";
 const databaseUrl = process.env.SUPABASE_URL;
@@ -10,8 +11,14 @@ const anon = createClient(databaseUrl, process.env.IT137_ANON_KEY);
 const campers = Array.from({ length: 21 }, (_, i) => ({
   id: randomUUID(),
   lg_id: "TREE-TEST-" + i,
+  auth_user_id: null,
+  house_id: null,
 }));
 const [own, other, expired, ...rest] = campers;
+const camperAuthId = "ab000000-0000-4000-8000-000000000012";
+other.auth_user_id = camperAuthId;
+other.house_id = "00000000-0000-4000-8000-000000000002";
+rest[0].house_id = "00000000-0000-4000-8000-000000000001";
 const adminId = "ab000000-0000-4000-8000-000000000011";
 
 async function data(result) {
@@ -469,6 +476,83 @@ const editedBroadcast = (
   )
 ).item;
 assert.equal(editedBroadcast.content, "Edited broadcast");
+await verifyMessageDataApiBoundary({
+  databaseUrl,
+  anon,
+  db,
+  ownId: own.id,
+  camperAuthId,
+  adminAuthId: "ab000000-0000-4000-8000-000000000010",
+  messageId: created.id,
+});
+const visitorFeed = await expectJson(await request(otherCookie), 200);
+assert.deepEqual(
+  visitorFeed.messages.filter((row) => row.isOwn).map((row) => row.id),
+  [nextDayMessage.id],
+);
+for (const method of ["PATCH", "DELETE"]) {
+  const response = await fetch(api + "/api/messages/" + created.id, {
+    method,
+    headers: {
+      cookie: otherCookie,
+      origin: api,
+      "content-type": "application/json",
+    },
+    ...(method === "PATCH"
+      ? { body: JSON.stringify({ decoration: "sock" }) }
+      : {}),
+  });
+  assert.equal(response.status, 404);
+}
+// Keep the sample small enough that the cross-house fixture is always returned.
+await data(
+  db
+    .from("messages")
+    .update({ deleted_at: new Date().toISOString() })
+    .in(
+      "author_camper_id",
+      rest.slice(1).map((camper) => camper.id),
+    ),
+);
+const legacyHouseRow = await data(
+  db
+    .from("messages")
+    .insert({
+      kind: "message",
+      house_id: rest[0].house_id,
+      author_camper_id: rest[0].id,
+      content: "Legacy house message",
+    })
+    .select("id")
+    .single(),
+);
+const sharedFeed = await expectJson(await request(otherCookie), 200);
+assert.ok(sharedFeed.messages.every((row) => row.id !== legacyHouseRow.id));
+const crossHouseRow = await data(
+  db
+    .from("messages")
+    .select("id")
+    .eq("author_camper_id", rest[0].id)
+    .not("decoration", "is", null)
+    .single(),
+);
+assert.ok(
+  sharedFeed.messages.some((row) => row.id === crossHouseRow.id && !row.isOwn),
+);
+const crossHouseCookie = await cookie({ camper_id: rest[0].id });
+const ownerFeed = await expectJson(await request(crossHouseCookie), 200);
+assert.ok(
+  ownerFeed.messages.some((row) => row.id === crossHouseRow.id && row.isOwn),
+);
+const preservedTreeEntry = await data(
+  db
+    .from("messages")
+    .select("decoration,deleted_at")
+    .eq("id", created.id)
+    .single(),
+);
+assert.deepEqual(preservedTreeEntry, { decoration: "bell", deleted_at: null });
+console.log("PASS Camper cannot mutate another Camper decoration via app API");
 const deletes = await Promise.all([
   adminRequest("/" + created.id, { method: "DELETE" }),
   adminRequest("/" + created.id, { method: "DELETE" }),

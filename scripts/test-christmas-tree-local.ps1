@@ -13,7 +13,7 @@ $proxyFile = Join-Path $env:TEMP ($db + '.mjs')
 $log = Join-Path $env:TEMP ($db + ".log")
 $err = Join-Path $env:TEMP ($db + ".err")
 $savedEnv = @{}
-foreach ($key in @("SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","IT137_ANON_KEY","NODE_ENV","PGRST_DB_URI","PGRST_JWT_SECRET")) {
+foreach ($key in @("SUPABASE_URL","SUPABASE_SERVICE_ROLE_KEY","IT137_ANON_KEY","IT139_TEST_JWT_SECRET","NODE_ENV","PGRST_DB_URI","PGRST_JWT_SECRET")) {
     $savedEnv[$key] = [Environment]::GetEnvironmentVariable($key, "Process")
 }
 function Run-Sql([string]$sql) {
@@ -36,12 +36,14 @@ try {
     docker exec $container createdb -U postgres $db
     if ($LASTEXITCODE -ne 0) { throw "Could not create isolated test database" }
     $startedDb = $true
-    Run-Sql "CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY, email text); CREATE SCHEMA storage; CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]); CREATE TABLE storage.objects (bucket_id text); GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;"
+    Run-Sql "CREATE PUBLICATION supabase_realtime; CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY, email text); CREATE SCHEMA storage; CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]); CREATE TABLE storage.objects (bucket_id text); GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;"
     foreach ($migration in (Get-ChildItem supabase/migrations/*.sql | Sort-Object Name)) {
         Run-Sql (Get-Content $migration.FullName -Raw -Encoding utf8)
     }
+    Run-Sql (Get-Content supabase/tests/messages-security.sql -Raw -Encoding utf8)
+    Write-Output "PASS RLS, effective grants, RPC permissions and Realtime publication check"
     Run-Sql (Get-Content supabase/seed.sql -Raw -Encoding utf8)
-    Run-Sql "INSERT INTO auth.users(id) VALUES ('ab000000-0000-4000-8000-000000000010'); INSERT INTO public.admins(id,auth_user_id) VALUES ('ab000000-0000-4000-8000-000000000011','ab000000-0000-4000-8000-000000000010');"
+    Run-Sql "INSERT INTO auth.users(id) VALUES ('ab000000-0000-4000-8000-000000000010'), ('ab000000-0000-4000-8000-000000000012'); INSERT INTO public.admins(id,auth_user_id) VALUES ('ab000000-0000-4000-8000-000000000011','ab000000-0000-4000-8000-000000000010');"
 
     $env:PGRST_DB_URI = "postgresql://" + $baseDb.UserInfo + "@" + $container + ":5432/" + $db
     $env:PGRST_JWT_SECRET = $config.JWT_SECRET
@@ -85,6 +87,7 @@ createServer((req, res) => {
         Start-Sleep -Milliseconds 500
     }
     if (-not $ready) { throw "Test app did not become ready" }
+    $env:IT139_TEST_JWT_SECRET = $config.JWT_SECRET
     node scripts/test-christmas-tree-http.mjs
     if ($LASTEXITCODE -ne 0) { throw "HTTP integration failed" }
 } catch {
