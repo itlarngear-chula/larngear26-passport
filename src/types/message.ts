@@ -1,9 +1,8 @@
 /**
  * Wire types for /api/messages, the Christmas tree board shared by the camp.
  *
- * Provisional: docs/api/messages.md does not exist yet (IT-137). The field
- * names are the frontend's proposal. Update this file when the doc lands; the
- * client, mock and hooks follow from it.
+ * Mirrors docs/api/messages.md (IT-137), which is still in PR #27. If the
+ * contract changes, update this file; the client, mock and hooks follow from it.
  */
 
 /** Length limits use string.length on trimmed text, like the Figma counters. */

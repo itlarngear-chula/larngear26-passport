@@ -20,7 +20,9 @@ export function useTreeQueryKey() {
 /**
  * Today's Christmas tree: `{ data, isLoading, error, refetch }`.
  * Call `refetch()` for the Refresh button; `isFetching` is true meanwhile.
- * Only loads for a signed-in camper.
+ * Only loads for a signed-in camper. While the session is still being checked,
+ * `isLoading` is false and there is no data, so a page should also show its
+ * loading state while `useAuth().status` is "loading".
  */
 export function useTree() {
   const queryKey = useTreeQueryKey();
