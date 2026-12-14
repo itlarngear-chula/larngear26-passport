@@ -38,11 +38,11 @@ try {
         Write-Output "$scenario : 33/33 pgTAP checks passed without seed.sql"
         if ($scenario -eq "upgrade") { Write-Output "Existing broadcast preserved across upgrade" }
         $treeTap = Invoke-TestSql $database (Get-Content (Join-Path $repoRoot "supabase/tests/messages-tree.test.sql") -Raw -Encoding utf8)
-        if (($treeTap -match "^not ok").Count -gt 0 -or ($treeTap -match "^1\.\.20$").Count -ne 1 -or ($treeTap -match "^ok [0-9]+(?: |$)").Count -ne 20) {
+        if (($treeTap -match "^not ok").Count -gt 0 -or ($treeTap -match "^1\.\.21$").Count -ne 1 -or ($treeTap -match "^ok [0-9]+(?: |$)").Count -ne 21) {
             $treeTap | Write-Output
             throw "Tree pgTAP assertions failed or incomplete"
         }
-        Write-Output "$scenario : 20/20 Christmas tree pgTAP checks passed"
+        Write-Output "$scenario : 21/21 Christmas tree pgTAP checks passed"
         $plan = Invoke-TestSql $database (Get-Content (Join-Path $repoRoot "supabase/benchmarks/messages-explain.sql") -Raw -Encoding utf8)
         if (-not ($plan -match "Index Scan using idx_messages_house_created_at") -or
             -not ($plan -match "Index Scan using idx_messages_broadcast_created_at") -or

@@ -65,6 +65,8 @@ Broadcasts are stored as **one row** with `house_id = NULL` (rather than 8 copie
 
 ### `EXPLAIN (ANALYZE, BUFFERS)` — "My House + Broadcasts, Newest First"
 
+The SQL examples include the current announcement filter so shared-tree posts do not appear as legacy broadcasts. The output below is from the legacy-only baseline.
+
 Verified on PostgreSQL 17 (`ghcr.io/supabase/postgres:17.12.0.006`) with 10,000 house messages across 8 houses (10% soft-deleted) and 100 broadcasts after `ANALYZE public.messages;`:
 
 #### 1. `OR` Query (compatible with PostgREST `.or()`)
@@ -74,7 +76,7 @@ EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, house_id, kind, content, created_at
 FROM public.messages
 WHERE deleted_at IS NULL
-  AND (house_id = '00000000-0000-4000-8000-000000000001' OR house_id IS NULL)
+  AND (house_id = '00000000-0000-4000-8000-000000000001' OR (house_id IS NULL AND kind = 'announcement'))
 ORDER BY created_at DESC, id DESC
 LIMIT 20;
 ```
@@ -116,7 +118,7 @@ UNION ALL
 (
   SELECT id, house_id, kind, content, created_at
   FROM public.messages
-  WHERE deleted_at IS NULL AND house_id IS NULL
+  WHERE deleted_at IS NULL AND house_id IS NULL AND kind = 'announcement'
   ORDER BY created_at DESC, id DESC
   LIMIT 20
 )
@@ -203,6 +205,6 @@ Migration `20261213090100_messages_christmas_tree.sql` extends the existing tabl
 
 Tree entries have a Camper author and a null house ID. The database rejects padded or empty labels and bodies and uses the same UTF-16 length units as JavaScript, with limits of 10 and 120 after trimming. A partial unique index enforces one tree entry per Camper and Thai calendar day, including hidden entries, so concurrent inserts cannot both succeed. The active tree-date index supports the future feed. The API will set the author and posting timestamp using trusted server context and map a duplicate daily post to 429.
 
-The local database runner retains the 33 schema checks and existing feed benchmark, adds 20 tree assertions per scenario, and checks that two concurrent service-role submissions for the same Camper and Thai day persist exactly one row after the runner observes the second insert waiting on the first transaction. The upgrade fixture verifies both a legacy Camper house message and an Admin broadcast survive. Sampling up to 12 items, setting isOwn and applying the HTTP error contract belong to IT-137.
+The local database runner retains the 33 schema checks and existing feed benchmark, adds 21 tree assertions per scenario, and checks that two concurrent service-role submissions for the same Camper and Thai day persist exactly one row after the runner observes the second insert waiting on the first transaction. The upgrade fixture verifies both a legacy Camper house message and an Admin broadcast survive. Sampling up to 12 items, setting isOwn and applying the HTTP error contract belong to IT-137.
 
 If Admin moderation later hides a Camper's own entry, agree in IT-137/138 how FE learns that the daily allowance was consumed. PR #23 currently derives that state from a visible isOwn entry. The feed should never include hidden content merely to communicate posting eligibility.
