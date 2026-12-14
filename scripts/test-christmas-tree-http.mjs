@@ -605,7 +605,7 @@ await data(db.from("campers").update({ house_id: house }).eq("id", own.id));
 await data(
   db.from("campers").update({ house_id: otherHouse }).eq("id", other.id),
 );
-const unassignedCookie = await cookie({ camper_id: rest[0].id });
+const unassignedCookie = await cookie({ camper_id: rest[1].id });
 function announcements(session, query = "") {
   return fetch(api + "/api/messages/announcements" + query, {
     headers: session ? { cookie: session } : {},
