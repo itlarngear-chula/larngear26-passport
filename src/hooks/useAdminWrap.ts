@@ -20,7 +20,7 @@ import type {
   AdminWrapSettings,
   WrapApiError,
 } from "@/types/wrap";
-import { wrapQueryKeys } from "./useWrap";
+import { shouldRetryWrapQuery, wrapQueryKeys } from "./useWrap";
 
 export interface UseAdminWrapListResult {
   data: AdminListWrapResponse | undefined;
@@ -33,11 +33,12 @@ export function useAdminWrapList(): UseAdminWrapListResult {
   const query = useQuery({
     queryKey: wrapQueryKeys.adminList(),
     queryFn: adminListWrap,
+    retry: shouldRetryWrapQuery,
   });
 
   return {
     data: query.data,
-    isLoading: query.isPending,
+    isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
   };
@@ -55,11 +56,12 @@ export function useAdminHouseWrap(houseId: string): UseAdminHouseWrapResult {
     queryKey: wrapQueryKeys.adminHouse(houseId),
     queryFn: () => adminGetHouseWrap(houseId),
     enabled: Boolean(houseId),
+    retry: shouldRetryWrapQuery,
   });
 
   return {
     data: query.data,
-    isLoading: query.isPending,
+    isLoading: query.isLoading,
     error: query.error,
     refetch: query.refetch,
   };

@@ -1,8 +1,10 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { shouldRetryWrapQuery } from "@/hooks/useWrap";
 import { getSlideAssetUrls } from "@/lib/api/wrap";
 import {
   getMockMyWrapForMode,
+  isWrapMockFlag,
   mockWrapApi,
   resetMockWrapState,
 } from "@/mocks/wrap/mock";
@@ -13,6 +15,7 @@ import {
 import {
   WrapApiError,
   filterRenderableSlides,
+  getWrapErrorMessage,
   isKnownWrapSlide,
 } from "@/types/wrap";
 
@@ -128,4 +131,48 @@ test("mockWrapApi supports full Admin generate, edit draft, publish, unpublish, 
     opensAt: "2026-12-22T00:00:00.000Z",
   });
   assert.equal(getMockMyWrapForMode("house-1").status, "not_open");
+});
+
+test("isWrapMockFlag uses strict allowlist matching NEXT_PUBLIC_AUTH_MOCK", () => {
+  assert.equal(isWrapMockFlag("true"), true);
+  assert.equal(isWrapMockFlag("house-8"), true);
+  assert.equal(isWrapMockFlag("not_open"), true);
+  assert.equal(isWrapMockFlag("false"), false);
+  assert.equal(isWrapMockFlag("0"), false);
+  assert.equal(isWrapMockFlag("typo"), false);
+  assert.equal(isWrapMockFlag(undefined), false);
+});
+
+test("shouldRetryWrapQuery skips 4xx errors and retries transient 5xx/network once", () => {
+  assert.equal(
+    shouldRetryWrapQuery(0, new WrapApiError("UNAUTHORIZED", 401)),
+    false,
+  );
+  assert.equal(
+    shouldRetryWrapQuery(0, new WrapApiError("NOT_FOUND", 404)),
+    false,
+  );
+  assert.equal(
+    shouldRetryWrapQuery(0, new WrapApiError("INTERNAL_ERROR", 500)),
+    true,
+  );
+  assert.equal(
+    shouldRetryWrapQuery(1, new WrapApiError("INTERNAL_ERROR", 500)),
+    false,
+  );
+  assert.equal(
+    shouldRetryWrapQuery(0, new WrapApiError("NETWORK_ERROR", null)),
+    true,
+  );
+});
+
+test("getWrapErrorMessage maps WrapApiError codes to static UI text", () => {
+  assert.equal(
+    getWrapErrorMessage(new WrapApiError("NOT_FOUND", 404, "raw server text")),
+    "Wrap data could not be found.",
+  );
+  assert.equal(
+    getWrapErrorMessage(new Error("raw")),
+    "Something went wrong. Please try again.",
+  );
 });

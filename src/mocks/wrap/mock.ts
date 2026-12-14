@@ -29,11 +29,37 @@ import {
 const MOCK_FLAG = process.env.NEXT_PUBLIC_WRAP_MOCK;
 const LATENCY_MS = 150;
 
-export const isWrapMock =
-  process.env.NODE_ENV !== "production" &&
-  typeof MOCK_FLAG === "string" &&
-  MOCK_FLAG.trim() !== "" &&
-  MOCK_FLAG !== "false";
+const VALID_MOCK_MODES = new Set([
+  "true",
+  "house-1",
+  "house-2",
+  "house-3",
+  "house-4",
+  "house-5",
+  "house-6",
+  "house-7",
+  "house-8",
+  "missing_data",
+  "not_open",
+  "not_published",
+  "no_house",
+  "error",
+]);
+
+/**
+ * Matches the explicit allowlist convention of `NEXT_PUBLIC_AUTH_MOCK`:
+ * only recognized mode strings enable mock mode; anything else (including
+ * "false", "0", or typos) falls back to the real API. Never active in production.
+ */
+export function isWrapMockFlag(flag: string | undefined): boolean {
+  return (
+    process.env.NODE_ENV !== "production" &&
+    typeof flag === "string" &&
+    VALID_MOCK_MODES.has(flag)
+  );
+}
+
+export const isWrapMock = isWrapMockFlag(MOCK_FLAG);
 
 const delay = () =>
   new Promise<void>((resolve) => setTimeout(resolve, LATENCY_MS));

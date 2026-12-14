@@ -227,6 +227,23 @@ export class WrapApiError extends Error {
   }
 }
 
+export const WRAP_ERROR_MESSAGES: Record<WrapErrorCode, string> = {
+  UNAUTHORIZED: "Please sign in to view your LG Wrap.",
+  FORBIDDEN: "You do not have permission to access this Wrap.",
+  SESSION_EXPIRED: "Your session has expired. Please sign in again.",
+  NOT_FOUND: "Wrap data could not be found.",
+  VALIDATION_ERROR: "Please check the Wrap data you entered.",
+  CONFLICT: "This Wrap cannot be edited in its current state.",
+  INTERNAL_ERROR: "Something went wrong while loading Wrap. Please try again.",
+  NETWORK_ERROR: "Can't reach the server. Check your connection.",
+  UNKNOWN_ERROR: "Something went wrong. Please try again.",
+};
+
+export function getWrapErrorMessage(error: unknown): string {
+  if (error instanceof WrapApiError) return WRAP_ERROR_MESSAGES[error.code];
+  return WRAP_ERROR_MESSAGES.UNKNOWN_ERROR;
+}
+
 export function isKnownWrapSlide(slide: WrapSlide): slide is KnownWrapSlide {
   return (KNOWN_WRAP_SLIDE_TYPES as ReadonlyArray<string>).includes(slide.type);
 }
