@@ -82,5 +82,12 @@ SELECT ok(NOT EXISTS (
     WHERE has_function_privilege(roles.name, helpers.signature, 'EXECUTE')
 ), 'client roles cannot execute tree helpers');
 
+SELECT is((SELECT count(*) FROM public.messages WHERE
+    id IN (SELECT id FROM public.messages WHERE author_camper_id = 'ab000000-0000-4000-8000-000000000001')
+    AND deleted_at IS NULL
+    AND (house_id = 'ab000000-0000-4000-8000-000000000003'
+         OR (house_id IS NULL AND kind = 'announcement'))),
+    1::bigint, 'legacy house feed includes the house fixture and excludes shared tree posts');
+
 SELECT * FROM finish();
 ROLLBACK;

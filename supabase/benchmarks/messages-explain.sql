@@ -32,7 +32,7 @@ ANALYZE public.messages;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT id, house_id, kind, content, created_at FROM public.messages
 WHERE deleted_at IS NULL
-  AND (house_id = 'a0000000-0000-4000-8000-000000000001' OR house_id IS NULL)
+  AND (house_id = 'a0000000-0000-4000-8000-000000000001' OR (house_id IS NULL AND kind = 'announcement'))
 ORDER BY created_at DESC, id DESC LIMIT 20;
 
 EXPLAIN (ANALYZE, BUFFERS)
@@ -41,7 +41,7 @@ EXPLAIN (ANALYZE, BUFFERS)
  ORDER BY created_at DESC, id DESC LIMIT 20)
 UNION ALL
 (SELECT id, house_id, kind, content, created_at FROM public.messages
- WHERE deleted_at IS NULL AND house_id IS NULL
+ WHERE deleted_at IS NULL AND house_id IS NULL AND kind = 'announcement'
  ORDER BY created_at DESC, id DESC LIMIT 20)
 ORDER BY created_at DESC, id DESC LIMIT 20;
 ROLLBACK;
