@@ -12,9 +12,23 @@ Extends `public.campers` and `public.houses` from `[01]` (`identity`) with profi
 
 ---
 
-## New Columns on `public.campers`
+## Columns on `public.campers`
 
-Existing `[01]` columns (`id`, `lg_id`, `first_name`, `last_name`, `nickname`, `house_id`, `auth_user_id`, `created_at`, `updated_at`) are documented in `docs/db/identity.md`.
+### Pre-existing `[01]` Columns (Read / Write Rules)
+
+| Column         | Type          | Nullable | Default             | Read / Write Rules                                                                                            |
+| -------------- | ------------- | -------- | ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`           | `uuid`        | No       | `gen_random_uuid()` | Read: own profile + approved housemate public view (D5) + admins. Write: DB-generated; immutable (API).       |
+| `lg_id`        | `text`        | No       | —                   | Read: own profile + admins only (never exposed in housemate view). Write: seed/admin import only (read-only). |
+| `first_name`   | `text`        | Yes      | `NULL`              | Read: own profile + admins only (never exposed in housemate view). Write: seed/admin import only (read-only). |
+| `last_name`    | `text`        | Yes      | `NULL`              | Read: own profile + admins only (never exposed in housemate view). Write: seed/admin import only (read-only). |
+| `nickname`     | `text`        | Yes      | `NULL`              | Read: own profile + fallback in housemate public view + admins. Write: seed/admin import only (read-only).    |
+| `house_id`     | `uuid`        | Yes      | `NULL`              | Read: own session/profile + admins. Write: seed/admins only (campers cannot change their house).              |
+| `auth_user_id` | `uuid`        | Yes      | `NULL`              | Read: server/admins only (never returned in camper APIs). Write: server/auth provisioning only.               |
+| `created_at`   | `timestamptz` | No       | `now()`             | Read: admins only. Write: DB-generated; immutable.                                                            |
+| `updated_at`   | `timestamptz` | No       | `now()`             | Read: admins only. Write: DB trigger (`set_updated_at`).                                                      |
+
+### New `[02]` Columns on `public.campers`
 
 | Column                    | Type          | Nullable | Default | Constraints                                                                    | Read / Write Rules                                                                                            |
 | ------------------------- | ------------- | -------- | ------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -29,9 +43,19 @@ Existing `[01]` columns (`id`, `lg_id`, `first_name`, `last_name`, `nickname`, `
 
 ---
 
-## New Columns on `public.houses`
+## Columns on `public.houses`
 
-Existing `[01]` columns (`id`, `name`, `color`, `created_at`, `updated_at`) are documented in `docs/db/identity.md`.
+### Pre-existing `[01]` Columns (Read / Write Rules)
+
+| Column       | Type          | Nullable | Default             | Read / Write Rules                                                   |
+| ------------ | ------------- | -------- | ------------------- | -------------------------------------------------------------------- |
+| `id`         | `uuid`        | No       | `gen_random_uuid()` | Read: campers (own house) + admins. Write: DB/seed; immutable (API). |
+| `name`       | `text`        | No       | —                   | Read: campers + admins. Write: seed / admins only (`houses.write`).  |
+| `color`      | `text`        | Yes      | `NULL`              | Read: campers + admins. Write: seed / admins only (`houses.write`).  |
+| `created_at` | `timestamptz` | No       | `now()`             | Read: admins only. Write: DB-generated; immutable.                   |
+| `updated_at` | `timestamptz` | No       | `now()`             | Read: admins only. Write: DB trigger (`set_updated_at`).             |
+
+### New `[02]` Columns on `public.houses`
 
 | Column            | Type   | Nullable | Default | Constraints                                                                           | Read / Write Rules                                                  |
 | ----------------- | ------ | -------- | ------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
@@ -48,7 +72,7 @@ Existing `[01]` columns (`id`, `name`, `color`, `created_at`, `updated_at`) are 
 
 ## Seeding the 8 Houses
 
-`data/houses-seed.json` uses the same deterministic UUIDs as `supabase/seed.sql` (`00000000-0000-4000-8000-000000000001` through `00000000-0000-4000-8000-000000000008`). `scripts/seed-houses.ts` validates all 8 rows before upserting by `id`, then reports any campers whose `house_id` is still `NULL` so unassigned campers are explicitly flagged.
+`data/houses-seed.json` uses the same deterministic UUIDs as `supabase/seed.sql` (`00000000-0000-4000-8000-000000000001` through `00000000-0000-4000-8000-000000000008`). `scripts/seed-houses.ts` validates all 8 rows (rejecting unknown keys and wrong-typed `image_reference`) before inserting with `onConflict: "id"` and `ignoreDuplicates: true` (bootstrap-only, so re-running never reverts admin edits). Unknown CLI flags (such as a mistyped `--dryrun`) are rejected before any database call. After seeding, it reports any campers whose `house_id` is still `NULL` so unassigned campers are explicitly flagged.
 
 Requires Node `23.6+` (or Node `22.6+` with `--experimental-strip-types`) and `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`:
 

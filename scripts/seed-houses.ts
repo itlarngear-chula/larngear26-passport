@@ -46,6 +46,53 @@ function loadEnvFile(filePath: string): void {
   }
 }
 
+const ALLOWED_HOUSE_KEYS = new Set([
+  "id",
+  "name",
+  "color",
+  "theme_key",
+  "description",
+  "motto",
+  "image_reference",
+]);
+
+export interface ParsedHousesSeedCliArgs {
+  help: boolean;
+  dryRun: boolean;
+  fileArg: string;
+}
+
+export function parseHousesSeedCliArgs(
+  args: ReadonlyArray<string>,
+): { ok: true; value: ParsedHousesSeedCliArgs } | { ok: false; error: string } {
+  let help = false;
+  let dryRun = false;
+  let fileArg: string | null = null;
+
+  for (const arg of args) {
+    if (arg === "--help" || arg === "-h") {
+      help = true;
+    } else if (arg === "--dry-run") {
+      dryRun = true;
+    } else if (arg.startsWith("-")) {
+      return { ok: false, error: `Unknown flag "${arg}".` };
+    } else if (fileArg !== null) {
+      return { ok: false, error: `Unexpected extra argument "${arg}".` };
+    } else {
+      fileArg = arg;
+    }
+  }
+
+  return {
+    ok: true,
+    value: {
+      help,
+      dryRun,
+      fileArg: fileArg ?? DEFAULT_SEED_PATH,
+    },
+  };
+}
+
 export function validateHousesSeedData(
   raw: unknown,
 ): HousesSeedValidationResult {
@@ -79,6 +126,15 @@ export function validateHousesSeedData(
       continue;
     }
     const h = item as Record<string, unknown>;
+    let ok = true;
+
+    for (const key of Object.keys(h)) {
+      if (!ALLOWED_HOUSE_KEYS.has(key)) {
+        errors.push(`${label}: unknown field "${key}".`);
+        ok = false;
+      }
+    }
+
     const id = typeof h.id === "string" ? h.id.trim() : "";
     const name = typeof h.name === "string" ? h.name.trim() : "";
     const color = typeof h.color === "string" ? h.color.trim() : "";
@@ -86,14 +142,16 @@ export function validateHousesSeedData(
     const description =
       typeof h.description === "string" ? h.description.trim() : "";
     const motto = typeof h.motto === "string" ? h.motto.trim() : "";
-    const imageRef =
-      h.image_reference === null || h.image_reference === undefined
-        ? null
-        : typeof h.image_reference === "string"
-          ? h.image_reference.trim() || null
-          : "";
 
-    let ok = true;
+    let imageRef: string | null = null;
+    if (h.image_reference === null || h.image_reference === undefined) {
+      imageRef = null;
+    } else if (typeof h.image_reference === "string") {
+      imageRef = h.image_reference.trim() || null;
+    } else {
+      errors.push(`${label}: image_reference must be a string or null.`);
+      ok = false;
+    }
 
     if (!UUID_PATTERN.test(id)) {
       errors.push(`${label}: invalid UUID "${id}".`);
@@ -178,15 +236,19 @@ async function main(): Promise<void> {
   loadEnvFile(resolve(process.cwd(), ".env.local"));
   loadEnvFile(resolve(process.cwd(), ".env"));
 
-  const args = process.argv.slice(2);
-  if (args.includes("--help") || args.includes("-h")) {
+  const parsedArgs = parseHousesSeedCliArgs(process.argv.slice(2));
+  if (!parsedArgs.ok) {
+    console.error(`Error: ${parsedArgs.error}`);
+    printUsage();
+    process.exit(1);
+  }
+
+  if (parsedArgs.value.help) {
     printUsage();
     process.exit(0);
   }
 
-  const dryRun = args.includes("--dry-run");
-  const fileArg =
-    args.find((arg) => !arg.startsWith("--")) ?? DEFAULT_SEED_PATH;
+  const { dryRun, fileArg } = parsedArgs.value;
   const seedPath = resolve(process.cwd(), fileArg);
 
   if (!existsSync(seedPath)) {
@@ -237,7 +299,7 @@ async function main(): Promise<void> {
 
   const { error: upsertError } = await supabase
     .from("houses")
-    .upsert(houses, { onConflict: "id" });
+    .upsert(houses, { onConflict: "id", ignoreDuplicates: true });
 
   if (upsertError) {
     console.error(`Error upserting houses: ${upsertError.message}`);
