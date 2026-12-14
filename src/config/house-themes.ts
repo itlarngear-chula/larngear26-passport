@@ -8,9 +8,10 @@ import type { CSSProperties } from "react";
  * Components use the tokens, never these hex values. See
  * docs/frontend/house-theme.md.
  *
- * PLACEHOLDER COLORS: IT-02-UXUI-03 hasn't defined house theme colors yet.
- * Until it does, `primary` is the seeded `houses.color` and the other
- * tokens are derived from it. Replace the values when the token table lands.
+ * Colors: the camp's house colors (`primary`, one per house). The other
+ * tokens are derived from it: `soft` is 15% primary on white, `onSoft` is
+ * primary darkened toward BLACK, and `onPrimary` is whichever of WHITE and
+ * BLACK contrasts more.
  *
  * Keys match `houses.theme_key` (data/houses-seed.json) and `primary`
  * matches `houses.color`; tests/house-themes.test.ts checks both, and that
@@ -56,73 +57,73 @@ export const HOUSE_THEMES: Readonly<Record<HouseThemeKey, HouseTheme>> = {
   "house-1": {
     key: "house-1",
     tokens: {
-      primary: "#3F3F95",
-      onPrimary: WHITE,
-      soft: "#E0E0EE",
-      onSoft: "#1D1D48",
+      primary: "#009440",
+      onPrimary: BLACK,
+      soft: "#D9EFE2",
+      onSoft: "#043F26",
     },
   },
   "house-2": {
     key: "house-2",
     tokens: {
-      primary: "#F43F5E",
+      primary: "#FE2510",
       onPrimary: BLACK,
-      soft: "#FDE0E5",
-      onSoft: "#651D32",
+      soft: "#FFDEDB",
+      onSoft: "#691312",
     },
   },
   "house-3": {
     key: "house-3",
     tokens: {
-      primary: "#FFA54A",
+      primary: "#FFCC33",
       onPrimary: BLACK,
-      soft: "#FFF1E2",
-      onSoft: "#6A462A",
+      soft: "#FFF7E0",
+      onSoft: "#5D4C1F",
     },
   },
   "house-4": {
     key: "house-4",
     tokens: {
-      primary: "#10B981",
+      primary: "#FFFF66",
       onPrimary: BLACK,
-      soft: "#D9F4EB",
-      onSoft: "#0A4E40",
+      soft: "#FFFFE8",
+      onSoft: "#51512D",
     },
   },
   "house-5": {
     key: "house-5",
     tokens: {
-      primary: "#2120D4",
+      primary: "#27548A",
       onPrimary: WHITE,
-      soft: "#DBDBF8",
-      onSoft: "#111161",
+      soft: "#DFE5ED",
+      onSoft: "#132643",
     },
   },
   "house-6": {
     key: "house-6",
     tokens: {
-      primary: "#E27EB4",
-      onPrimary: BLACK,
-      soft: "#FAEAF3",
-      onSoft: "#5E3754",
+      primary: "#B22222",
+      onPrimary: WHITE,
+      soft: "#F3DEDE",
+      onSoft: "#4B121A",
     },
   },
   "house-7": {
     key: "house-7",
     tokens: {
-      primary: "#093165",
-      onPrimary: WHITE,
-      soft: "#D8DEE6",
-      onSoft: "#071834",
+      primary: "#33CCFF",
+      onPrimary: BLACK,
+      soft: "#E0F7FF",
+      onSoft: "#185672",
     },
   },
   "house-8": {
     key: "house-8",
     tokens: {
-      primary: "#DBBCF5",
+      primary: "#FCCDEB",
       onPrimary: BLACK,
-      soft: "#F9F4FD",
-      onSoft: "#5B4F6E",
+      soft: "#FFF8FC",
+      onSoft: "#5C4C5F",
     },
   },
 };

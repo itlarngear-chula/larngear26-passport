@@ -65,7 +65,7 @@ export const MOCK_HOUSE: HouseDetail = {
   // Same id as the mock session's houseId, so the two agree.
   id: MOCK_CAMPER.houseId ?? "00000000-0000-4000-8000-000000000001",
   name: "House 1",
-  color: "#3F3F95",
+  color: "#009440",
   themeKey: "house-1",
   description: "บ้านหลังที่ 1 แห่งค่ายลานเกียร์ครั้งที่ 26",
   motto: "ก้าวไปข้างหน้าพร้อมกัน",
