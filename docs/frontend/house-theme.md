@@ -7,7 +7,7 @@ There is one mechanism for house colors. A component asks for a **semantic token
 - **Hook:** `src/hooks/useHouseTheme.ts`
 - **Tailwind mapping:** the `@theme inline` "House theme" block in `src/app/globals.css`
 - **Tests:** `tests/house-themes.test.ts`
-- **Depends on:** IT-02-UXUI-03 (token table, **not available yet**: see [Themes](#themes)), IT-02-FE-01 (`useProfile`, camper mock)
+- **Depends on:** IT-02-UXUI-03 (house colors, see [Themes](#themes)), IT-02-FE-01 (`useProfile`, camper mock)
 
 ---
 
@@ -26,15 +26,29 @@ Each pair (`onPrimary` on `primary`, `onSoft` on `soft`, `onSoft` on white) must
 
 ## Themes
 
-> **Status: no house theme colors yet.** IT-02-UXUI-03 hasn't defined the per-house colors, so this task ships the mechanism only: the tokens, provider, hook and Tailwind mapping.
+`primary` is the camp's color for each house, and the same value is `houses.color` in `data/houses-seed.json`. The other tokens are derived from `primary`:
 
-Until the token table exists:
+- `soft` is 15% `primary` mixed with white.
+- `onSoft` is `primary` darkened toward `#060714`, enough to reach 7:1 on `soft` where possible.
+- `onPrimary` is white (`#FFFFFF`) or near-black (`#060714`), whichever has more contrast.
 
-- Each of the 8 themes in `src/config/house-themes.ts` holds **placeholder** values: `primary` is the house's seeded `houses.color` (`data/houses-seed.json`), and the other tokens are derived from it. Don't treat them as design decisions, and don't copy them anywhere.
-- Components should still use the tokens now. When the real colors arrive, only `house-themes.ts` changes, and every screen picks them up.
-- The fallback (`#1F2A6A`, the global `background-500`) is used for campers with no house, admins and guests.
+| Theme      | House color   | `primary` | `onPrimary` | `soft`    | `onSoft`  |
+| ---------- | ------------- | --------- | ----------- | --------- | --------- |
+| `house-1`  | Green         | `#009440` | `#060714`   | `#D9EFE2` | `#043F26` |
+| `house-2`  | Red           | `#FE2510` | `#060714`   | `#FFDEDB` | `#691312` |
+| `house-3`  | Orange-yellow | `#FFCC33` | `#060714`   | `#FFF7E0` | `#5D4C1F` |
+| `house-4`  | Yellow        | `#FFFF66` | `#060714`   | `#FFFFE8` | `#51512D` |
+| `house-5`  | Blue          | `#27548A` | `#FFFFFF`   | `#DFE5ED` | `#132643` |
+| `house-6`  | Crimson       | `#B22222` | `#FFFFFF`   | `#F3DEDE` | `#4B121A` |
+| `house-7`  | Sky blue      | `#33CCFF` | `#060714`   | `#E0F7FF` | `#185672` |
+| `house-8`  | Pink          | `#FCCDEB` | `#060714`   | `#FFF8FC` | `#5C4C5F` |
+| `fallback` | (no house)    | `#1F2A6A` | `#FFFFFF`   | `#DBDDE7` | `#101536` |
 
-When UXUI-03 publishes the table, replace the values in `house-themes.ts`, add any extra tokens (see "Adding or changing a token") and add the final table here. If the design colors differ from `houses.color`, update the seed too, or drop the seed-match test.
+The fallback is the global `background-500` navy. Campers with no house, admins and guests get it.
+
+Light houses (`house-3`, `house-4`, `house-7`, `house-8`) have a `primary` too pale to read as text on white. For house-colored text, use `text-house-on-soft`, not `text-house-primary`.
+
+To change a house color, change `primary` in `house-themes.ts` **and** `color` in the seed, then recompute the other tokens. The tests check that the seed matches and that each pair passes WCAG AA.
 
 ## Usage
 
