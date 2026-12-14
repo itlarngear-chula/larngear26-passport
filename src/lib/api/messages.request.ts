@@ -4,6 +4,8 @@ import type { ApiErrorCode, ClientErrorCode } from "@/lib/auth/types";
 /*
  * TODO: temporary copy. PR #19 (IT-127) adds a shared lib/api/request.ts with
  * the same names. When it is merged, delete this file and import from there.
+ * The shared file also handles 204 (no body); this copy does not, because
+ * /api/messages always returns JSON.
  */
 
 export type ApiClientErrorCode =

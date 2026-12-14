@@ -8,7 +8,6 @@ import {
 } from "@/types/message";
 import { ApiError, apiRequest, getApiErrorMessage } from "./messages.request";
 
-// Provisional path, see src/types/message.ts (IT-137).
 const MESSAGES_PATH = "/api/messages";
 
 const realMessagesApi = {
@@ -73,7 +72,7 @@ export type MessageFormErrors = {
   formError: string | null;
 };
 
-// TODO: English placeholder until UXUI-02 (IT-134) provides the Thai text.
+// TODO: English placeholder. The form (IT-142) replaces it with the Thai text.
 const ALREADY_POSTED_MESSAGE =
   "You have already decorated the tree today. Please come back tomorrow.";
 
