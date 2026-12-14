@@ -53,6 +53,14 @@ Run `./scripts/test-christmas-tree-local.ps1` from PowerShell with the local Sup
 
 The service-role feed functions take the Camper ID from the authenticated server route. The insert uses the database's creation timestamp and unique daily index. Direct client grants stay revoked. The route bounds JSON request bodies to 1 KiB and returns `VALIDATION_ERROR` for oversized bodies.
 
+## Camper announcements
+
+`GET /api/messages/announcements` requires a Camper session. It returns HTTP 200 with `{ announcements }` and up to 50 active announcements, newest first with ID as the tie-breaker. Each item includes `id`, `content`, `createdAt`, `editedAt` (nullable), and `isBroadcast`.
+
+The server returns announcements targeting the Camper's current house plus camp-wide broadcasts. Unassigned Campers receive broadcasts only. The server derives the house from the app session and ignores any caller-supplied house filter. After an Admin edit or soft delete, the next request reflects the change. Standard Camper session errors apply.
+
+The client can load this endpoint alongside the shared-tree feed and refresh both together. Announcement items have no decoration and do not use any of the 12 decoration slots or affect daily posting eligibility.
+
 ## Admin API (draft)
 
 Draft for [IT-138](https://linear.app/it-lg26/issue/IT-138). The Admin scope follows IT-138 and IT-144, including listing, editing, soft deletion, house announcements and camp-wide broadcasts. Camper decorations use one shared tree for the whole camp per PR #23. Confirm the contract before FE-05 starts live integration.
@@ -81,7 +89,7 @@ Each item includes `id`, `kind`, `content`, `createdAt`, `editedAt`, `deletedAt`
 
 ### Write behavior
 
-POST creates an announcement. A house UUID targets that house. The literal `all` stores one broadcast row with a null house ID. Camper GET /api/messages remains the decoration feed defined in #23.
+POST creates an announcement. A house UUID targets that house. The literal `all` stores one broadcast row with a null house ID. The Camper announcements endpoint delivers these rows according to the target. The decoration feed remains available through `GET /api/messages`.
 
 Admins can moderate messages from any house or author without the Camper edit window. PATCH changes content and sets `editedAt`. DELETE sets `deletedAt` and records the Admin actor. A broadcast edit or deletion applies to its single row. A hidden Camper decoration disappears on the next tree refresh. It still consumes the Camper daily allowance. Since FE currently derives posting state from visible isOwn, coordinate how to present a hidden own entry without exposing its content. Deleted rows are hidden from Camper feeds; PATCH and DELETE on missing or already deleted rows return 404 in this draft.
 
