@@ -19,7 +19,7 @@ type PostMessageInput = {
 };
 type FieldErrors = Partial<Record<keyof PostMessageInput, string>>;
 
-function readText(
+export function readMessageText(
   value: unknown,
   label: string,
   maxLength: number,
@@ -45,8 +45,12 @@ export function parsePostMessage(
       ? (input as Record<string, unknown>)
       : {};
   const decoration = DECORATIONS.find((value) => value === body.decoration);
-  const name = readText(body.name, "Name", MESSAGE_NAME_MAX_LENGTH);
-  const content = readText(body.content, "Message", MESSAGE_CONTENT_MAX_LENGTH);
+  const name = readMessageText(body.name, "Name", MESSAGE_NAME_MAX_LENGTH);
+  const content = readMessageText(
+    body.content,
+    "Message",
+    MESSAGE_CONTENT_MAX_LENGTH,
+  );
   if (decoration && "value" in name && "value" in content) {
     return {
       ok: true,

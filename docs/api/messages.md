@@ -52,3 +52,51 @@ Return `{ error: { code, details? } }`. For validation, `details` maps invalid f
 Run `./scripts/test-christmas-tree-local.ps1` from PowerShell with the local Supabase Docker stack already running. The runner creates a temporary PostgreSQL database and a loopback PostgREST service, then exercises the Next.js route over HTTP with real stored app-session tokens. It removes the temporary database and services afterwards. It does not test hosted Supabase or the GoTrue login flow.
 
 The service-role feed functions take the Camper ID from the authenticated server route. The insert uses the database's creation timestamp and unique daily index. Direct client grants stay revoked. The route bounds JSON request bodies to 1 KiB and returns `VALIDATION_ERROR` for oversized bodies.
+
+## Admin API (draft)
+
+Draft for [IT-138](https://linear.app/it-lg26/issue/IT-138). The Admin scope follows IT-138 and IT-144, including listing, editing, soft deletion, house announcements and camp-wide broadcasts. Camper decorations use one shared tree for the whole camp per PR #23. Confirm the contract before FE-05 starts live integration.
+
+All routes require an Admin session through `requireAdmin()`. Writes require a same-origin request. The server takes the author and moderation actor from the session.
+
+| Method and path                   | Request                                     | Success                          |
+| --------------------------------- | ------------------------------------------- | -------------------------------- |
+| GET `/api/admin/messages`         | Optional filters and cursor described below | 200 with `{ items, nextCursor }` |
+| GET `/api/admin/messages/targets` | None                                        | 200 with `{ targets }`           |
+| POST `/api/admin/messages`        | JSON `{ target, content }`                  | 201 with `{ item }`              |
+| PATCH `/api/admin/messages/:id`   | Message UUID and JSON `{ content }`         | 200 with `{ item }`              |
+| DELETE `/api/admin/messages/:id`  | Message UUID                                | 204 with no body                 |
+
+### List and targets
+
+- `target`: omit for all messages. A house UUID selects rows targeting that house only. The literal `all` selects Admin broadcasts only. Shared Camper decorations are included in the unfiltered list and do not belong to a house target.
+- `kind`: optional `message` or `announcement`.
+- `includeDeleted`: `false` by default. `true` includes both active and soft-deleted messages.
+- `limit`: integer 1–100, default 20.
+- `before`: pass back the opaque `nextCursor` with the same filters. The list sorts by `createdAt DESC, id DESC`. A null cursor means there are no more results. Reset the cursor after changing filters.
+
+Each target has shape `{ id: string, name: string }`. The targets response includes the eight houses with only their IDs and names, plus `{ "id": "all", "name": "All houses" }`.
+
+Each item includes `id`, `kind`, `content`, `createdAt`, `editedAt`, `deletedAt`, `target` and `author`. Each item also includes `decoration`, one of the six Camper decoration values or null. The target is a house UUID for a house-targeted row, `all` for an Admin broadcast, or null for a shared Camper tree entry. Distinguish a tree entry from an Admin broadcast using its kind and decoration, since both can have a null house ID in storage. Timestamps are ISO 8601. `editedAt` and `deletedAt` are nullable. The draft author shape is `{ role: "camper" | "admin", displayName: string, avatarKey: string | null }`. Tree entries use the submitted display name. Legacy Camper rows use the Camper nickname or Camper as a fallback. Admin entries use Larngear Staff. Avatar keys are null until profile data is integrated.
+
+### Write behavior
+
+POST creates an announcement. A house UUID targets that house. The literal `all` stores one broadcast row with a null house ID. Camper GET /api/messages remains the decoration feed defined in #23.
+
+Admins can moderate messages from any house or author without the Camper edit window. PATCH changes content and sets `editedAt`. DELETE sets `deletedAt` and records the Admin actor. A broadcast edit or deletion applies to its single row. A hidden Camper decoration disappears on the next tree refresh. It still consumes the Camper daily allowance. Since FE currently derives posting state from visible isOwn, coordinate how to present a hidden own entry without exposing its content. Deleted rows are hidden from Camper feeds; PATCH and DELETE on missing or already deleted rows return 404 in this draft.
+
+Content validation follows the shared BE-02 rules and D4. Tree edits follow the Camper content ceiling of 120 UTF-16 units. Announcement and legacy message writes use a provisional ceiling of 500 UTF-16 units. Admin posting has no separate quota in this implementation.
+
+### Errors
+
+All errors use `{ error: { code, message? } }`.
+
+| Status | Code                               | Condition                                                  |
+| ------ | ---------------------------------- | ---------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR`                 | Invalid filter, cursor, body, identifier format or content |
+| 401    | `UNAUTHORIZED` / `SESSION_EXPIRED` | Missing, revoked or expired session                        |
+| 403    | `FORBIDDEN`                        | Camper session or cross-origin write                       |
+| 404    | `NOT_FOUND`                        | Unknown house target or missing/soft-deleted message       |
+| 500    | `INTERNAL_ERROR`                   | Unexpected server failure                                  |
+
+The implementation reuses BE-02 message helpers and shared error codes. Verify Camper rejection for every route, house-targeted announcements, single-row broadcasts, distinction between broadcasts and shared tree entries, Admin edits, stable filtered pagination, and visibility of deleted rows only when Admin opts in with `includeDeleted=true`.

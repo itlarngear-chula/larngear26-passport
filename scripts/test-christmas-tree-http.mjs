@@ -248,3 +248,270 @@ assert.equal(nextDayMessage.content, "😀".repeat(60));
 console.log(
   "PASS yesterday post does not consume the current Thai-day allowance",
 );
+
+async function adminRequest(
+  path = "",
+  { session = adminCookie, method = "GET", body, origin = api } = {},
+) {
+  return fetch(api + "/api/admin/messages" + path, {
+    method,
+    headers: {
+      cookie: session,
+      origin,
+      ...(body ? { "content-type": "application/json" } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+async function expectJson(response, status) {
+  assert.equal(response.status, status, await response.clone().text());
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  return response.json();
+}
+
+for (const [path, method] of [
+  ["", "GET"],
+  ["/targets", "GET"],
+  ["", "POST"],
+  ["/" + created.id, "PATCH"],
+  ["/" + created.id, "DELETE"],
+]) {
+  await code(
+    await adminRequest(path, { session: ownCookie, method }),
+    403,
+    "FORBIDDEN",
+  );
+}
+await code(
+  await adminRequest("", { session: expiredCookie }),
+  401,
+  "SESSION_EXPIRED",
+);
+await code(
+  await adminRequest("/" + created.id, {
+    method: "DELETE",
+    origin: "http://different.test",
+  }),
+  403,
+  "FORBIDDEN",
+);
+const { targets } = await expectJson(await adminRequest("/targets"), 200);
+assert.equal(targets.length, 9);
+assert.deepEqual(targets[0], { id: "all", name: "All houses" });
+const house = targets[1].id;
+const otherHouse = targets[2].id;
+
+await code(
+  await adminRequest("", {
+    method: "POST",
+    body: { target: randomUUID(), content: "Unknown house" },
+  }),
+  404,
+  "NOT_FOUND",
+);
+await code(
+  await adminRequest("", {
+    method: "POST",
+    body: { target: house, content: " " },
+  }),
+  400,
+  "VALIDATION_ERROR",
+);
+for (const query of [
+  "?limit=0",
+  "?kind=wrong",
+  "?before=bnVsbA",
+  "?includeDeleted=yes",
+  "?target=invalid",
+]) {
+  await code(await adminRequest(query), 400, "VALIDATION_ERROR");
+}
+
+const invalidCalendarCursor = Buffer.from(
+  JSON.stringify(["2026-02-30T12:00:00+00:00", created.id]),
+).toString("base64url");
+await code(
+  await adminRequest("?before=" + invalidCalendarCursor),
+  400,
+  "VALIDATION_ERROR",
+);
+
+const tied = await data(
+  db
+    .from("messages")
+    .insert(
+      ["Tie 1", "Tie 2"].map((content) => ({
+        kind: "announcement",
+        author_admin_id: adminId,
+        content,
+        created_at: "2026-01-01T00:00:00.123456+00:00",
+      })),
+    )
+    .select("id"),
+);
+const housePost = (
+  await expectJson(
+    await adminRequest("", {
+      method: "POST",
+      body: { target: house, content: "  House announcement " },
+    }),
+    201,
+  )
+).item;
+const broadcast = (
+  await expectJson(
+    await adminRequest("", {
+      method: "POST",
+      body: {
+        target: "all",
+        content: "Camp announcement",
+        author_admin_id: randomUUID(),
+      },
+    }),
+    201,
+  )
+).item;
+assert.equal(housePost.target, house);
+assert.equal(housePost.content, "House announcement");
+assert.equal(broadcast.target, "all");
+assert.equal(broadcast.decoration, null);
+assert.deepEqual(
+  await data(
+    db
+      .from("messages")
+      .select("house_id,author_admin_id")
+      .eq("id", broadcast.id),
+  ),
+  [{ house_id: null, author_admin_id: adminId }],
+);
+const houseFeed = (
+  await expectJson(
+    await adminRequest("?kind=announcement&target=" + house),
+    200,
+  )
+).items;
+assert.deepEqual(
+  houseFeed.map((row) => row.id),
+  [housePost.id],
+);
+assert.deepEqual(
+  (await expectJson(await adminRequest("?target=" + otherHouse), 200)).items,
+  [],
+);
+const broadcasts = (await expectJson(await adminRequest("?target=all"), 200))
+  .items;
+assert.ok(broadcasts.some((row) => row.id === broadcast.id));
+assert.ok(
+  broadcasts.every(
+    (row) => row.kind === "announcement" && row.target === "all",
+  ),
+);
+
+const all = [];
+let cursor;
+do {
+  const query =
+    "?limit=3" + (cursor ? "&before=" + encodeURIComponent(cursor) : "");
+  const page = await expectJson(await adminRequest(query), 200);
+  all.push(...page.items);
+  cursor = page.nextCursor;
+  assert.ok(all.length <= 40);
+} while (cursor);
+const treeItem = all.find((row) => row.id === created.id);
+assert.equal(treeItem.decoration, "bell");
+assert.equal(treeItem.target, null);
+assert.equal(treeItem.author.displayName, "Camper");
+assert.equal(all.length, new Set(all.map((row) => row.id)).size);
+const activeCount = await data(
+  db.from("messages").select("id").is("deleted_at", null),
+);
+assert.equal(all.length, activeCount.length);
+assert.deepEqual(
+  all
+    .filter((row) => tied.some((tie) => tie.id === row.id))
+    .map((row) => row.id),
+  tied
+    .map((row) => row.id)
+    .sort()
+    .reverse(),
+);
+console.log(
+  "PASS Admin authorization, targets, announcements, broadcast filters and pagination",
+);
+
+await code(
+  await adminRequest("/" + created.id, {
+    method: "PATCH",
+    body: { content: "😀".repeat(61) },
+  }),
+  400,
+  "VALIDATION_ERROR",
+);
+const edited = (
+  await expectJson(
+    await adminRequest("/" + created.id, {
+      method: "PATCH",
+      body: { content: " Edited tree post ", decoration: "sock" },
+    }),
+    200,
+  )
+).item;
+assert.equal(edited.content, "Edited tree post");
+assert.equal(edited.decoration, "bell");
+assert.ok(edited.editedAt);
+const editedBroadcast = (
+  await expectJson(
+    await adminRequest("/" + broadcast.id, {
+      method: "PATCH",
+      body: { content: "Edited broadcast" },
+    }),
+    200,
+  )
+).item;
+assert.equal(editedBroadcast.content, "Edited broadcast");
+const deletes = await Promise.all([
+  adminRequest("/" + created.id, { method: "DELETE" }),
+  adminRequest("/" + created.id, { method: "DELETE" }),
+]);
+assert.deepEqual(deletes.map((r) => r.status).sort(), [204, 404]);
+await code(
+  deletes.find((r) => r.status === 404),
+  404,
+  "NOT_FOUND",
+);
+assert.equal(await deletes.find((r) => r.status === 204).text(), "");
+const audit = await data(
+  db
+    .from("messages")
+    .select("deleted_at,deleted_by_admin_id")
+    .eq("id", created.id)
+    .single(),
+);
+assert.equal(audit.deleted_by_admin_id, adminId);
+assert.ok(audit.deleted_at);
+await code(
+  await adminRequest("/" + created.id, {
+    method: "PATCH",
+    body: { content: "Too late" },
+  }),
+  404,
+  "NOT_FOUND",
+);
+const activeItems = (await expectJson(await adminRequest("?limit=100"), 200))
+  .items;
+assert.ok(!activeItems.some((row) => row.id === created.id));
+const allItems = (
+  await expectJson(await adminRequest("?limit=100&includeDeleted=true"), 200)
+).items;
+assert.equal(
+  allItems.find((row) => row.id === created.id).deletedAt,
+  audit.deleted_at,
+);
+const camperFeed = await expectJson(await request(ownCookie), 200);
+assert.ok(
+  camperFeed.messages.every((row) => row.id !== created.id && !row.isOwn),
+);
+await code(await request(ownCookie, payload), 429, "RATE_LIMITED");
+console.log(
+  "PASS Admin editing, soft-delete race, audit actor, deleted filter and Camper refresh",
+);
