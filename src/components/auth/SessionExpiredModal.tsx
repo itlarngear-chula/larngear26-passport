@@ -12,6 +12,7 @@ import {
   subscribeSessionExpired,
 } from "@/lib/auth/session-expiry";
 import type { Role } from "@/lib/auth/types";
+import { useDialogFocusTrap } from "./useDialogFocusTrap";
 
 function SessionExpiredIcon() {
   return (
@@ -71,7 +72,25 @@ export function SessionExpiredModal() {
   const { role, error } = useAuth();
 
   const [triggered, setTriggered] = useState(false);
+  const [prevResetKey, setPrevResetKey] = useState<string>("");
   const lastRoleRef = useRef<Role | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  const isOnLoginPage =
+    pathname === AUTH_ROUTES.camperLogin || pathname === AUTH_ROUTES.adminLogin;
+
+  // Reset any stale triggered flag when entering a login page or establishing a
+  // fresh authenticated session without calling setState inside an effect.
+  const resetKey = `${isOnLoginPage ? "login" : "app"}:${role ?? "none"}:${error?.code ?? "ok"}`;
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey);
+    if (
+      triggered &&
+      (isOnLoginPage || (role !== null && error?.code !== "SESSION_EXPIRED"))
+    ) {
+      setTriggered(false);
+    }
+  }
 
   useEffect(() => {
     if (role) lastRoleRef.current = role;
@@ -83,11 +102,10 @@ export function SessionExpiredModal() {
     });
   }, []);
 
-  const isOnLoginPage =
-    pathname === AUTH_ROUTES.camperLogin || pathname === AUTH_ROUTES.adminLogin;
-
   const isOpen =
     !isOnLoginPage && (triggered || error?.code === "SESSION_EXPIRED");
+
+  useDialogFocusTrap(panelRef, isOpen);
 
   const handleRelogin = useCallback(() => {
     const search = typeof window !== "undefined" ? window.location.search : "";
@@ -115,7 +133,11 @@ export function SessionExpiredModal() {
       aria-labelledby="session-expired-title"
       aria-describedby="session-expired-desc"
     >
-      <div className="bg-plain-cream text-background-900 border-background-900/10 w-full max-w-sm rounded-2xl border p-6 shadow-xl">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="bg-plain-cream text-background-900 border-background-900/10 w-full max-w-sm rounded-2xl border p-6 shadow-xl outline-none"
+      >
         <div className="flex flex-col items-center text-center">
           <SessionExpiredIcon />
 

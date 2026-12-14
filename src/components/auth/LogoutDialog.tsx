@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { useAuth } from "@/hooks/useAuth";
 import { getErrorMessage } from "@/lib/auth/errors";
 import { resolveLogoutRedirectPath } from "@/lib/auth/session-expiry";
+import { useDialogFocusTrap } from "./useDialogFocusTrap";
 
 export type LogoutDialogProps = {
   open: boolean;
@@ -63,6 +64,9 @@ export function LogoutDialog({
 }: LogoutDialogProps) {
   const router = useRouter();
   const { role, logout, isLoggingOut } = useAuth();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogFocusTrap(panelRef, open);
 
   useEffect(() => {
     if (!open) return;
@@ -82,13 +86,11 @@ export function LogoutDialog({
     try {
       await logout();
       toast.success("ออกจากระบบเรียบร้อยแล้ว");
-    } catch (err) {
-      // AuthProvider clears client state in onSettled even on server failure.
-      toast.error(getErrorMessage(err));
-    } finally {
       onOpenChange(false);
       onLoggedOut?.();
       router.replace(redirectTo);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
     }
   }
 
@@ -105,7 +107,11 @@ export function LogoutDialog({
         }
       }}
     >
-      <div className="bg-plain-cream text-background-900 border-background-900/10 w-full max-w-sm rounded-2xl border p-6 shadow-xl">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="bg-plain-cream text-background-900 border-background-900/10 w-full max-w-sm rounded-2xl border p-6 shadow-xl outline-none"
+      >
         <div className="flex flex-col items-center text-center">
           <LogoutIcon />
 
