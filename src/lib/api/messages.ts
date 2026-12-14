@@ -6,7 +6,7 @@ import {
   type TreeMessage,
   type TreeResponse,
 } from "@/types/message";
-import { ApiError, apiRequest, getApiErrorMessage } from "./request";
+import { ApiError, apiRequest } from "./request";
 
 const MESSAGES_PATH = "/api/messages";
 
@@ -72,9 +72,9 @@ export type MessageFormErrors = {
   formError: string | null;
 };
 
-// TODO: English placeholder. The form (IT-142) replaces it with the Thai text.
 const ALREADY_POSTED_MESSAGE =
-  "You have already decorated the tree today. Please come back tomorrow.";
+  "วันนี้คุณตกแต่งต้นคริสต์มาสไปแล้ว\nพรุ่งนี้มาตกแต่งใหม่ได้นะ";
+const POST_FAILED_MESSAGE = "ตกแต่งไม่สำเร็จ กรุณาลองอีกครั้ง";
 
 export function toMessageFormErrors(error: unknown): MessageFormErrors {
   if (error === null || error === undefined)
@@ -94,5 +94,5 @@ export function toMessageFormErrors(error: unknown): MessageFormErrors {
       return { fieldErrors, formError: null };
   }
 
-  return { fieldErrors: {}, formError: getApiErrorMessage(error) };
+  return { fieldErrors: {}, formError: POST_FAILED_MESSAGE };
 }

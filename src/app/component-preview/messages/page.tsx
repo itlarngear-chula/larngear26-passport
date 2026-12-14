@@ -5,7 +5,10 @@ import {
   ChristmasTreeBoard,
   type ChristmasTreeBoardProps,
 } from "@/components/messages/ChristmasTreeBoard";
+import { MessageComposer } from "@/components/messages/MessageComposer";
 import { Button } from "@/components/ui/Button";
+import { useAuth } from "@/hooks/useAuth";
+import { useTree } from "@/hooks/useMessages";
 import { toTreeData } from "@/lib/api/messages";
 import { getFixture, type MockScenario } from "@/mocks/messages/fixtures";
 import {
@@ -66,6 +69,35 @@ const EXAMPLES: Record<string, ChristmasTreeBoardProps> = {
   "error, keeps tree": { messages: FULL_TREE, isError: true },
 };
 
+const LIVE = "live: decorate";
+
+/** The real flow with useTree(). Needs a signed-in camper, or the auth mock. */
+function LiveTree() {
+  const { status } = useAuth();
+  const { data, isFetching, isError, refetch } = useTree();
+  const [isComposing, setIsComposing] = useState(false);
+
+  return (
+    <>
+      <ChristmasTreeBoard
+        messages={data?.messages ?? []}
+        isLoading={status === "loading" || isFetching}
+        isError={isError}
+        onRetry={() => void refetch()}
+      />
+      <div className="flex justify-center pt-24">
+        <Button
+          disabled={!data || data.hasPostedToday}
+          onClick={() => setIsComposing(true)}
+        >
+          ตกแต่งต้นคริสต์มาส
+        </Button>
+      </div>
+      {isComposing && <MessageComposer onClose={() => setIsComposing(false)} />}
+    </>
+  );
+}
+
 // Dev page to check the Christmas tree against Figma; not linked from the app.
 export default function MessagesPreview() {
   const [name, setName] = useState("full");
@@ -73,7 +105,7 @@ export default function MessagesPreview() {
   return (
     <main className="from-background-900 to-background-600 min-h-dvh bg-linear-to-b pb-24">
       <div className="flex flex-wrap justify-center gap-2 px-4 pt-4 pb-20">
-        {Object.keys(EXAMPLES).map((example) => (
+        {[...Object.keys(EXAMPLES), LIVE].map((example) => (
           <Button
             key={example}
             size="sm"
@@ -84,7 +116,11 @@ export default function MessagesPreview() {
           </Button>
         ))}
       </div>
-      <ChristmasTreeBoard {...EXAMPLES[name]} />
+      {name === LIVE ? (
+        <LiveTree />
+      ) : (
+        <ChristmasTreeBoard {...EXAMPLES[name]} />
+      )}
     </main>
   );
 }

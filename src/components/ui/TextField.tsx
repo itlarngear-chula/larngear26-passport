@@ -10,6 +10,8 @@ export type TextFieldProps = {
   label: string;
   hint?: string;
   error?: string;
+  /** Number shown to the right of the hint, e.g. the characters left. */
+  counter?: number;
   /** Shows the clear (x) button while the field has a value. */
   onClear?: () => void;
   /** Forwarded to the <input> (React 19 ref-as-prop). */
@@ -20,6 +22,7 @@ export function TextField({
   label,
   hint,
   error,
+  counter,
   onClear,
   type = "text",
   placeholder,
@@ -89,18 +92,34 @@ export function TextField({
             </button>
           )}
         </div>
-        {message && (
-          <p
-            id={messageId}
-            className={cn(
-              "text-button",
-              error ? "text-status-error" : "text-background-900/60",
-            )}
-          >
-            {message}
-          </p>
-        )}
+        <FieldMessage
+          id={messageId}
+          hint={hint}
+          error={error}
+          counter={counter}
+        />
       </div>
+    </div>
+  );
+}
+
+type FieldMessageProps = Pick<TextFieldProps, "hint" | "error" | "counter"> & {
+  id: string;
+};
+
+/** The line under a field, shared with TextArea: error or hint, and counter. */
+export function FieldMessage({ id, hint, error, counter }: FieldMessageProps) {
+  const message = error ?? hint;
+  if (!message && counter === undefined) return null;
+
+  return (
+    <div className="text-button text-background-900/60 flex gap-3">
+      {message && (
+        <p id={id} className={cn(error && "text-status-error")}>
+          {message}
+        </p>
+      )}
+      {counter !== undefined && <span className="ml-auto">{counter}</span>}
     </div>
   );
 }
