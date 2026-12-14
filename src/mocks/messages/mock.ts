@@ -11,6 +11,7 @@ import {
   type TreeResponse,
 } from "@/types/message";
 import { getFixture, isMockScenario, type MockScenario } from "./fixtures";
+import { applyModeration } from "./moderation";
 
 function validate(body: PostMessageRequest): ValidationDetails {
   const details: ValidationDetails = {};
@@ -52,13 +53,16 @@ export function createMessagesMock(scenario: MockScenario, latencyMs = 300) {
   return {
     async getTree(): Promise<TreeResponse> {
       await start();
-      if (!ownMessage)
+      // A message the admin mock deleted is hidden but still counts as posted.
+      const pool = applyModeration(others);
+      const [own] = applyModeration(ownMessage ? [ownMessage] : []);
+      if (!own)
         return {
-          messages: pickRandom(others, TREE_MAX_MESSAGES),
+          messages: pickRandom(pool, TREE_MAX_MESSAGES),
           hasPostedToday,
         };
       return {
-        messages: [ownMessage, ...pickRandom(others, TREE_MAX_MESSAGES - 1)],
+        messages: [own, ...pickRandom(pool, TREE_MAX_MESSAGES - 1)],
         hasPostedToday,
       };
     },
