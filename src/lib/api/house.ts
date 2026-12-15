@@ -21,8 +21,11 @@ const realHouseApi = {
     const query = new URLSearchParams();
     if (params.limit !== undefined) query.set("limit", String(params.limit));
     if (params.offset !== undefined) query.set("offset", String(params.offset));
-    const qs = query.size > 0 ? `?${query}` : "";
-    return apiRequest<HouseMembersResponse>(`/api/houses/me/members${qs}`);
+    // Not query.size: it is missing on older browsers (Safari before 17.4).
+    const qs = query.toString();
+    return apiRequest<HouseMembersResponse>(
+      `/api/houses/me/members${qs ? `?${qs}` : ""}`,
+    );
   },
 };
 

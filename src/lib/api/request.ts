@@ -75,7 +75,12 @@ export async function apiRequest<T>(
 
   if (res.ok) {
     if (res.status === 204) return undefined as T;
-    return (await res.json()) as T;
+    // A 2xx that isn't JSON is still an ApiError, so callers handle one type.
+    try {
+      return (await res.json()) as T;
+    } catch {
+      throw new ApiError("UNKNOWN_ERROR", res.status);
+    }
   }
 
   const body: unknown = await res.json().catch(() => null);
