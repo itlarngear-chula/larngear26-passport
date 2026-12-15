@@ -31,7 +31,8 @@ RETURNS TABLE (
     attempt_number smallint,
     remaining_attempts integer,
     started_at timestamptz,
-    ends_at timestamptz
+    ends_at timestamptz,
+    remaining_ms integer
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -88,7 +89,10 @@ BEGIN
         existing_attempt.attempt_number,
         3 - attempts_used,
         existing_attempt.started_at,
-        existing_attempt.started_at + interval '30 seconds';
+        existing_attempt.started_at + interval '30 seconds',
+        GREATEST(0, CEIL(EXTRACT(EPOCH FROM (
+            existing_attempt.started_at + interval '30 seconds' - clock_timestamp()
+        )) * 1000))::integer;
 END;
 $$;
 

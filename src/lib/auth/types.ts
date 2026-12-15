@@ -58,6 +58,11 @@ export const API_ERROR_CODES = [
   "FORBIDDEN",
   "SESSION_EXPIRED",
   "INTERNAL_ERROR",
+  "VALIDATION_ERROR",
+  "ATTEMPT_LIMIT_REACHED",
+  "ATTEMPT_NOT_FOUND",
+  "ATTEMPT_IN_PROGRESS",
+  "RESULT_CONFLICT",
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

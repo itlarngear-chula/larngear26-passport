@@ -2,7 +2,7 @@ CREATE TABLE public.waste_sorting_results (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     attempt_id uuid NOT NULL UNIQUE
         REFERENCES public.waste_sorting_attempts (id) ON DELETE CASCADE,
-    final_score integer NOT NULL,
+    final_score integer NOT NULL CHECK (final_score BETWEEN 0 AND 30000),
     submitted_at timestamptz NOT NULL DEFAULT clock_timestamp()
 );
 

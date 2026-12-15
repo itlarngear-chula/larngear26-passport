@@ -11,6 +11,8 @@ import { authDatabase } from "@/lib/auth/session";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const maxFinalScore = 30_000;
+
 const submissionErrors = {
   ATTEMPT_NOT_FOUND: 404,
   ATTEMPT_IN_PROGRESS: 409,
@@ -40,13 +42,10 @@ export async function POST(request: NextRequest) {
     typeof attemptId !== "string" ||
     !uuidPattern.test(attemptId) ||
     !Number.isInteger(finalScore) ||
-    finalScore < -2147483648 ||
-    finalScore > 2147483647
+    finalScore < 0 ||
+    finalScore > maxFinalScore
   ) {
-    return NextResponse.json(
-      { error: { code: "VALIDATION_ERROR" } },
-      { status: 400, headers: AUTH_NO_STORE },
-    );
+    return authError("VALIDATION_ERROR", 400).response;
   }
 
   try {
@@ -60,10 +59,8 @@ export async function POST(request: NextRequest) {
 
     if (error || !result) throw error ?? new Error("Missing submission result");
     if (result.outcome !== "SAVED") {
-      return NextResponse.json(
-        { error: { code: result.outcome } },
-        { status: submissionErrors[result.outcome], headers: AUTH_NO_STORE },
-      );
+      return authError(result.outcome, submissionErrors[result.outcome])
+        .response;
     }
 
     return NextResponse.json(

@@ -34,6 +34,11 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   FORBIDDEN: "You don't have access to this page.",
   SESSION_EXPIRED: "Your session has expired. Please sign in again.",
   INTERNAL_ERROR: "Something went wrong on our side. Please try again.",
+  VALIDATION_ERROR: "Please check the information you entered.",
+  ATTEMPT_LIMIT_REACHED: "You've used all three attempts.",
+  ATTEMPT_NOT_FOUND: "We couldn't find this game attempt.",
+  ATTEMPT_IN_PROGRESS: "Wait until the game ends before submitting your score.",
+  RESULT_CONFLICT: "A different score has already been saved for this attempt.",
   NETWORK_ERROR: "Can't reach the server. Check your connection.",
   UNKNOWN_ERROR: "Something went wrong. Please try again.",
 };

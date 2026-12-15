@@ -12,7 +12,7 @@ Call both endpoints from the Passport app using same-origin POST requests with J
 
 ### Start an attempt
 
-`POST /api/games/waste-sorting/attempts` takes JSON in the form `{ "startRequestId": "<uuid>" }` with a client-generated UUID, reused if the start request is retried. At the start of gameplay, the server atomically reserves one of the Camper's three attempts and returns `attemptId`, `attemptNumber` (1–3), `remainingAttempts`, `startedAt`, and `endsAt` (30 seconds after `startedAt`). Repeating the same start request returns the original attempt ID and time window with the current number of remaining attempts. Use the returned `endsAt` for the timer. A retry after that time does not restart the clock. Starting a fourth attempt after the third has ended returns `409` with code `ATTEMPT_LIMIT_REACHED`.
+`POST /api/games/waste-sorting/attempts` takes JSON in the form `{ "startRequestId": "<uuid>" }` with a client-generated UUID, reused if the start request is retried. At the start of gameplay, the server atomically reserves one of the Camper's three attempts and returns `attemptId`, `attemptNumber` (1–3), `remainingAttempts`, `startedAt`, `endsAt` (30 seconds after `startedAt`), and `remainingMs`. Repeating the same start request returns the original attempt ID and time window with the current number of remaining attempts. Use `remainingMs` to start a monotonic countdown (for example, use `performance.now()` to measure time elapsed since receiving the response). The server recalculates it on each response, including resumes. An expired attempt returns `0`. A retry after that time does not restart the clock. Starting a fourth attempt after the third has ended returns `409` with code `ATTEMPT_LIMIT_REACHED`.
 
 An attempt counts when the server starts it. An interrupted attempt still counts toward the limit. Disable Start while a request is pending and reuse its request ID on retry. A different request ID during an active attempt returns the same attempt ID and deadline without consuming another slot, including when the third attempt is active. That request ID remains linked to the same attempt after it ends. Use a fresh request ID when the user explicitly starts a new play. The start response restores the server timer and attempt identity. Gameplay state and the displayed score are managed by FE. To reconnect after a dropped response or reload, retry the original `startRequestId`. Calling Start with a fresh key after expiry consumes another slot. The Start endpoint does not serve as a read-only status check.
 
@@ -24,13 +24,14 @@ Successful Start response (`200`):
   "attemptNumber": 1,
   "remainingAttempts": 2,
   "startedAt": "2026-12-15T05:00:00.000Z",
-  "endsAt": "2026-12-15T05:00:30.000Z"
+  "endsAt": "2026-12-15T05:00:30.000Z",
+  "remainingMs": 29990
 }
 ```
 
 For Start, an invalid UUID returns `400 VALIDATION_ERROR`. Session and origin errors use the shared auth contract. If the user has spent all three attempts and there is no active attempt to resume, a fresh Start returns `409 ATTEMPT_LIMIT_REACHED`.
 
-**FE flow:** generate and retain a start request UUID when the Camper starts play, use the returned deadline to drive the timer, then submit that attempt's final score. Preserve the same result payload on network errors. A fresh play gets a new start request UUID.
+**FE flow:** generate and retain a start request UUID when the Camper starts play, use `remainingMs` to drive the timer, then submit that attempt's final score. Preserve the same result payload on network errors. A fresh play gets a new start request UUID.
 
 ### Submit an attempt result
 
@@ -45,7 +46,7 @@ Request (JSON):
 }
 ```
 
-`attemptId` comes from Start. `finalScore` is the score displayed by FE for that play and must be a signed 32-bit integer. BE checks attempt ownership, the server deadline and the score format. The stored total is currently client-reported and has not been verified against gameplay. It is ineligible for Gear under this API.
+`attemptId` comes from Start. `finalScore` is the score displayed by FE for that play and must be a whole number from 0 through 30,000, inclusive. Proposed FE scoring behavior: apply penalties to the running raw score, which may go below zero. At the end, display and submit `Math.max(0, rawScore)`. A final score of zero is valid. Treat 30,000 as a provisional limit while scoring rules are finalized. An above-limit score is a validation error. BE checks attempt ownership, the server deadline and the score format. The stored total is currently client-reported and has not been verified against gameplay. It is ineligible for Gear under this API.
 
 Success and an identical retry both return `200` with the saved result:
 
@@ -58,14 +59,14 @@ Success and an identical retry both return `200` with the saved result:
 }
 ```
 
-| HTTP    | Error code            | FE behavior                                                                                                 |
-| ------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 400     | `VALIDATION_ERROR`    | Check the attempt ID and score format.                                                                      |
-| 401/403 | Shared auth errors    | Check the Camper session and same-origin request.                                                           |
-| 404     | `ATTEMPT_NOT_FOUND`   | The attempt is missing or belongs to another Camper.                                                        |
-| 409     | `ATTEMPT_IN_PROGRESS` | Wait until the server's `endsAt`, then retry the same payload.                                              |
-| 409     | `RESULT_CONFLICT`     | A different score is already saved. Stop retrying this payload. The error does not include the saved score. |
-| 500     | `INTERNAL_ERROR`      | Preserve the displayed score and retry the same request.                                                    |
+| HTTP    | Error code            | FE behavior                                                                                                                           |
+| ------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 400     | `VALIDATION_ERROR`    | Check the attempt ID and the 0–30,000 whole-number score range.                                                                       |
+| 401/403 | Shared auth errors    | Check the Camper session and same-origin request.                                                                                     |
+| 404     | `ATTEMPT_NOT_FOUND`   | The attempt is missing or belongs to another Camper.                                                                                  |
+| 409     | `ATTEMPT_IN_PROGRESS` | Refresh the timer by retrying Start with the original request ID, then retry the same result payload when `remainingMs` reaches zero. |
+| 409     | `RESULT_CONFLICT`     | A different score is already saved. Stop retrying this payload. The error does not include the saved score.                           |
+| 500     | `INTERNAL_ERROR`      | Preserve the displayed score and retry the same request.                                                                              |
 
 The first accepted submission wins, including simultaneous submissions from different tabs. Submitting or retrying a result does not use another play. Late submissions are currently accepted for owned attempts after their gameplay window has ended.
 

@@ -21,10 +21,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const startRequestId = body?.startRequestId;
   if (typeof startRequestId !== "string" || !uuidPattern.test(startRequestId)) {
-    return NextResponse.json(
-      { error: { code: "VALIDATION_ERROR" } },
-      { status: 400, headers: AUTH_NO_STORE },
-    );
+    return authError("VALIDATION_ERROR", 400).response;
   }
 
   try {
@@ -39,14 +36,12 @@ export async function POST(request: NextRequest) {
         remaining_attempts: number;
         started_at: string;
         ends_at: string;
+        remaining_ms: number;
       }>();
 
     if (error) throw error;
     if (!attempt) {
-      return NextResponse.json(
-        { error: { code: "ATTEMPT_LIMIT_REACHED" } },
-        { status: 409, headers: AUTH_NO_STORE },
-      );
+      return authError("ATTEMPT_LIMIT_REACHED", 409).response;
     }
 
     return NextResponse.json(
@@ -56,6 +51,7 @@ export async function POST(request: NextRequest) {
         remainingAttempts: attempt.remaining_attempts,
         startedAt: attempt.started_at,
         endsAt: attempt.ends_at,
+        remainingMs: attempt.remaining_ms,
       },
       { headers: AUTH_NO_STORE },
     );
