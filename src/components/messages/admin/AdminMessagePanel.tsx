@@ -127,6 +127,12 @@ function AdminContent({
   const targetsQuery = useMessageTargets();
   const listQuery = useAdminMessages(filters);
   const messages = listQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  // Deleting every loaded row leaves none on screen until the reload brings
+  // the next ones, so that is loading, not an empty list.
+  const isLoading =
+    listQuery.isPending ||
+    (messages.length === 0 &&
+      (listQuery.isFetching || (listQuery.hasNextPage && !listQuery.isError)));
   const close = () => setDialog(null);
 
   return (
@@ -161,8 +167,8 @@ function AdminContent({
         targets={targetsQuery.data}
       />
 
-      {/* Loading state for a new filter; refreshes keep the old rows. */}
-      {listQuery.isPending ? (
+      {/* Loading state when there are no rows; refreshes keep the old ones. */}
+      {isLoading ? (
         <ListSkeleton />
       ) : listQuery.isError && messages.length === 0 ? (
         <ListError
