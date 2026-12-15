@@ -18,6 +18,7 @@ import {
 import { DecorationCard, DecorationPicker } from "./DecorationPicker";
 import { MessageDialog } from "./MessageDialog";
 import {
+  lengthLimit,
   validateMessage,
   type MessageFieldErrors,
   type MessageFormValues,
@@ -124,8 +125,7 @@ export function MessageComposer({ onClose }: MessageComposerProps) {
                 hint="* โปรดระบุชื่อของคุณ เช่น ชื่อจริง (ไม่ระบุนามสกุล), ชื่อเล่น หรือนามแฝง"
                 name="name"
                 autoComplete="off"
-                maxLength={MESSAGE_NAME_MAX_LENGTH}
-                counter={MESSAGE_NAME_MAX_LENGTH - values.name.length}
+                {...lengthLimit(values.name, MESSAGE_NAME_MAX_LENGTH)}
                 value={values.name}
                 onChange={(e) => handleChange("name", e.target.value)}
                 error={fieldErrors.name}
@@ -135,8 +135,7 @@ export function MessageComposer({ onClose }: MessageComposerProps) {
                 label="ข้อความของคุณ"
                 hint="* กรุณาพิมพ์ข้อความด้วยภาษาสุภาพ"
                 name="content"
-                maxLength={MESSAGE_CONTENT_MAX_LENGTH}
-                counter={MESSAGE_CONTENT_MAX_LENGTH - values.content.length}
+                {...lengthLimit(values.content, MESSAGE_CONTENT_MAX_LENGTH)}
                 value={values.content}
                 onChange={(e) => handleChange("content", e.target.value)}
                 error={fieldErrors.content}
