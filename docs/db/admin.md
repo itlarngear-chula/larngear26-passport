@@ -31,7 +31,7 @@ A non-null `deactivated_at` marks a camper as inactive. Features that require an
 
 ## Audit log
 
-Only Super Admins read audit entries through the Admin API. The server can read and insert audit rows. The app has no update or delete grant.
+Only Super Admins read audit entries through the Admin API. The server appends audit rows with its service role. Audit reads use a service-only function that rechecks the acting Admin’s current role. The service role has no direct read, update, delete, or truncate grant on the audit table.
 
 | Column        | Type          | Nullable | Access and purpose                                                                                                                                |
 | ------------- | ------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,3 +61,9 @@ The Admin API allows both roles to preview a batch and only Super Admins to comm
 | `committed_at` | `timestamptz` | Yes      | Server sets it only when committing the batch. Admin API reads it.                                                              |
 
 IT-184 owns CSV validation and commits. Commit the camper writes, batch status and timestamp, and payload cleanup in one transaction so a retry cannot apply the same batch twice. IT-186 owns RLS policies for the new tables.
+
+## Database access (IT-186)
+
+Admin features use the server-validated session cookie. The database denies direct browser access to audit rows, CSV batches, Admin summary views, and the Camper deactivation fields. The audit RPC accepts the acting ID only from the trusted server and checks for an existing Super Admin before reading. Staff can access their own import batches through the Admin API, while Super Admins can access any batch. The batch service may update only status, summary, staged rows, and the commit timestamp.
+
+RLS protects the two Admin tables and explicit grants protect the service paths. The audit log is append-only for application roles. SQL tests in `tests/rls/admin.sql` cover client denials, Staff and Super Admin audit access, server-side batch transitions, and the dashboard read grant. They run in a transaction that is rolled back.

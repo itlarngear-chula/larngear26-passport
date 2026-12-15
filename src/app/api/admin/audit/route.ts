@@ -17,7 +17,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    return NextResponse.json(await listAdminAuditEntries(filters), {
+    const result = await listAdminAuditEntries(auth.user.id, filters);
+    if (!result.ok) return authError("FORBIDDEN", 403).response;
+    return NextResponse.json(result.page, {
       headers: AUTH_NO_STORE,
     });
   } catch (error) {
