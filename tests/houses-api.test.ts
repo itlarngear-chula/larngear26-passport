@@ -263,3 +263,54 @@ test("mapHouseMemberRow returns only approved public fields", () => {
     avatarKey: null,
   });
 });
+
+test("fetchMyHouseMembers returns empty page instead of 500 when offset is past the end (PGRST103)", async () => {
+  const fakeDb = {
+    from() {
+      return {
+        select(_columns: string, opts?: { head?: boolean }) {
+          return {
+            eq() {
+              if (opts?.head) {
+                return Promise.resolve({ count: 12, error: null });
+              }
+              const chain = {
+                order() {
+                  return chain;
+                },
+                async range() {
+                  return {
+                    data: null,
+                    count: null,
+                    error: {
+                      code: "PGRST103",
+                      message: "Requested range not satisfiable",
+                    },
+                  };
+                },
+              };
+              return chain;
+            },
+          };
+        },
+      };
+    },
+  };
+
+  const page = await fetchMyHouseMembers(
+    "house-99",
+    { limit: 20, offset: 100 },
+    fakeDb as never,
+  );
+  assert.deepEqual(page, {
+    members: [],
+    pagination: {
+      limit: 20,
+      offset: 100,
+      total: 12,
+      hasMore: false,
+      nextOffset: null,
+    },
+    hasHouse: true,
+  });
+});
