@@ -8,7 +8,8 @@ const camperId = "9050719c-9aba-4624-a205-ce0f9a71cc13";
 const firstId = "7acaa27f-89c4-4f45-812e-6ea03c6cf672";
 const secondId = "6acaa27f-89c4-4f45-812e-6ea03c6cf672";
 const createdAt = "2026-12-15T02:30:00.123456+00:00";
-const filters: Array<string> = [];
+const filters: Array<Record<string, unknown>> = [];
+let databaseDenial = false;
 let auditReads = 0;
 let inserted: unknown;
 let role: "staff" | "super_admin" | "camper" = "super_admin";
@@ -47,41 +48,25 @@ mock.module("@supabase/supabase-js", {
         }
 
         assert.equal(table, "admin_audit_log");
-        let cursorFilter: string | undefined;
-        const query = {
-          select() {
-            auditReads++;
-            return query;
-          },
-          order() {
-            return query;
-          },
-          limit() {
-            return query;
-          },
-          eq(column: string, value: string) {
-            filters.push(`${column}=${value}`);
-            return query;
-          },
-          or(value: string) {
-            cursorFilter = value;
-            filters.push(value);
-            return query;
-          },
-          then(resolve: (result: unknown) => void) {
-            resolve({
-              data: cursorFilter
-                ? [auditRow(secondId)]
-                : [auditRow(firstId), auditRow(secondId)],
-              error: null,
-            });
-          },
+        return {
           async insert(value: unknown) {
             inserted = value;
             return { error: null };
           },
         };
-        return query;
+      },
+      async rpc(name: string, args: Record<string, unknown>) {
+        assert.equal(name, "admin_list_audit");
+        auditReads++;
+        filters.push(args);
+        return databaseDenial
+          ? { data: null, error: { code: "42501" } }
+          : {
+              data: args.p_after_id
+                ? [auditRow(secondId)]
+                : [auditRow(firstId), auditRow(secondId)],
+              error: null,
+            };
       },
     }),
   },
@@ -104,6 +89,7 @@ function request(search = "", signedIn = true) {
 beforeEach(() => {
   filters.length = 0;
   auditReads = 0;
+  databaseDenial = false;
   inserted = undefined;
   role = "super_admin";
 });
@@ -129,7 +115,9 @@ test("audit validates filters and preserves the timestamp tie-break in its curso
   const page = await response.json();
   assert.equal(page.items[0].id, firstId);
   assert.equal(page.items[0].adminId, adminId);
-  assert.equal(filters[0], `admin_id=${adminId}`);
+  assert.equal(filters[0].p_admin_id, adminId);
+  assert.equal(filters[0].p_requester, adminId);
+  assert.equal(filters[0].p_limit, 2);
 
   const next = await GET(
     request(`limit=1&adminId=${adminId}&cursor=${page.nextCursor}`),
@@ -137,10 +125,15 @@ test("audit validates filters and preserves the timestamp tie-break in its curso
   const nextPage = await next.json();
   assert.equal(nextPage.items[0].id, secondId);
   assert.equal(nextPage.nextCursor, null);
-  assert.equal(
-    filters.at(-1),
-    `created_at.lt.${createdAt},and(created_at.eq.${createdAt},id.lt.${firstId})`,
-  );
+  assert.equal(filters.at(-1)?.p_after_created_at, createdAt);
+  assert.equal(filters.at(-1)?.p_after_id, firstId);
+});
+
+test("audit maps the database role recheck denial to a 403", async () => {
+  databaseDenial = true;
+  const response = await GET(request());
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: { code: "FORBIDDEN" } });
 });
 
 test("audit writes safe changed values and drops private and malformed values", async () => {

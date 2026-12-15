@@ -130,47 +130,54 @@ export function parseAuditQuery(params: URLSearchParams) {
   };
 }
 
+type AuditRow = {
+  id: string;
+  admin_id: string;
+  action: string;
+  entity_type: string;
+  entity_id: string;
+  meta: unknown;
+  created_at: string;
+};
+
 export async function listAdminAuditEntries(
+  requesterId: string,
   filters: NonNullable<ReturnType<typeof parseAuditQuery>>,
 ) {
-  let query = authDatabase()
-    .from(TABLE)
-    .select("id,admin_id,action,entity_type,entity_id,meta,created_at")
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(filters.limit + 1);
-
-  if (filters.adminId) query = query.eq("admin_id", filters.adminId);
-  if (filters.action) query = query.eq("action", filters.action);
-  if (filters.entityType) query = query.eq("entity_type", filters.entityType);
-  if (filters.entityId) query = query.eq("entity_id", filters.entityId);
-  if (filters.from) query = query.gte("created_at", filters.from);
-  if (filters.to) query = query.lte("created_at", filters.to);
-  if (filters.cursor) {
-    const { createdAt, id } = filters.cursor;
-    query = query.or(
-      `created_at.lt.${createdAt},and(created_at.eq.${createdAt},id.lt.${id})`,
-    );
-  }
-
-  const { data, error } = await query;
+  const { data, error } = await authDatabase().rpc("admin_list_audit", {
+    p_requester: requesterId,
+    p_admin_id: filters.adminId,
+    p_action: filters.action,
+    p_entity_type: filters.entityType,
+    p_entity_id: filters.entityId,
+    p_from: filters.from,
+    p_to: filters.to,
+    p_after_created_at: filters.cursor?.createdAt ?? null,
+    p_after_id: filters.cursor?.id ?? null,
+    p_limit: filters.limit + 1,
+  });
+  if (error?.code === "42501") return { ok: false } as const;
   if (error) throw new Error("Could not read admin audit log");
 
-  const page = data.slice(0, filters.limit);
+  const rows = data as Array<AuditRow>;
+  const page = rows.slice(0, filters.limit);
   const last = page.at(-1);
   return {
-    items: page.map((row) => ({
-      id: row.id,
-      adminId: row.admin_id,
-      action: row.action,
-      entityType: row.entity_type,
-      entityId: row.entity_id,
-      meta: row.meta,
-      createdAt: row.created_at,
-    })),
-    nextCursor:
-      last && data.length > filters.limit
-        ? Buffer.from(`${last.created_at}|${last.id}`).toString("base64url")
-        : null,
-  };
+    ok: true,
+    page: {
+      items: page.map((row) => ({
+        id: row.id,
+        adminId: row.admin_id,
+        action: row.action,
+        entityType: row.entity_type,
+        entityId: row.entity_id,
+        meta: row.meta,
+        createdAt: row.created_at,
+      })),
+      nextCursor:
+        last && rows.length > filters.limit
+          ? Buffer.from(`${last.created_at}|${last.id}`).toString("base64url")
+          : null,
+    },
+  } as const;
 }
