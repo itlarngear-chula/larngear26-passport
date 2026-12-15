@@ -186,6 +186,28 @@ export async function fetchMyHouseMembers(
     .range(pagination.offset, rangeEnd);
 
   if (error) {
+    // PostgREST returns PGRST103 (416 Range Not Satisfiable) when offset is past the last row.
+    if (error.code === "PGRST103") {
+      let total = typeof count === "number" ? count : 0;
+      if (typeof count !== "number") {
+        const { count: exactCount } = await database
+          .from("house_members_public")
+          .select("id", { count: "exact", head: true })
+          .eq("house_id", houseId);
+        if (typeof exactCount === "number") total = exactCount;
+      }
+      return {
+        members: [],
+        pagination: {
+          limit: pagination.limit,
+          offset: pagination.offset,
+          total,
+          hasMore: false,
+          nextOffset: null,
+        },
+        hasHouse: true,
+      };
+    }
     throw new Error("Could not load house members");
   }
 
