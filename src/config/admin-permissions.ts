@@ -1,0 +1,32 @@
+import type { AdminRole } from "@/lib/auth/types";
+
+const staffPermissions = [
+  "dashboard.read",
+  "campers.read",
+  "campers.write",
+  "campers.import.preview",
+  "houses.read",
+  "houses.write",
+  "messages.manage",
+  "letters.moderate",
+  "faq.manage",
+  "wrap.edit",
+] as const;
+
+const superAdminPermissions = [
+  ...staffPermissions,
+  "campers.deactivate",
+  "campers.import",
+  "letters.settings",
+  "wrap.publish",
+  "audit.read",
+] as const;
+
+export type AdminPermission = (typeof superAdminPermissions)[number];
+
+export const ADMIN_PERMISSIONS: Readonly<
+  Record<AdminRole, ReadonlyArray<AdminPermission>>
+> = {
+  staff: staffPermissions,
+  super_admin: superAdminPermissions,
+};
