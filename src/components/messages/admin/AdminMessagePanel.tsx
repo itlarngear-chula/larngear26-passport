@@ -23,6 +23,7 @@ import { AdminMessageDetailDialog } from "./AdminMessageDetailDialog";
 import { AdminMessageFilters } from "./AdminMessageFilters";
 import {
   isAccessError,
+  kindLabel,
   toAdminErrorMessage,
   type AdminNotice,
 } from "./admin-message-format";
@@ -172,6 +173,12 @@ function AdminContent({
         <EmptyList filters={filters} />
       ) : (
         <>
+          {/* The rows on screen may be out of date: say so. */}
+          {listQuery.isRefetchError && (
+            <p role="alert" className="text-button text-status-error">
+              โหลดใหม่ไม่สำเร็จ: {toAdminErrorMessage(listQuery.error)}
+            </p>
+          )}
           <p aria-live="polite" className="text-caption text-background-900/60">
             แสดง {messages.length} รายการ
             {listQuery.hasNextPage && " (มีเพิ่มเติม)"}
@@ -274,7 +281,7 @@ function DeleteMessageDialog({
       description={
         isDecoration
           ? "ของตกแต่งนี้จะหายจากต้นคริสต์มาสของผู้เข้าค่ายเมื่อโหลดใหม่"
-          : "ผู้เข้าค่ายจะไม่เห็นประกาศนี้อีก"
+          : `ผู้เข้าค่ายจะไม่เห็น${kindLabel(message)}นี้อีก`
       }
       confirmLabel="ลบ"
       busyLabel="กำลังลบ…"

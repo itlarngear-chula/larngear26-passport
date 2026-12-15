@@ -9,7 +9,11 @@ import type { AdminMessage, MessageTarget } from "@/types/message";
 import { DecorationCard, decorationName } from "../DecorationPicker";
 import { MessageDialog } from "../MessageDialog";
 import { AdminMessageIcon } from "./AdminMessageIcon";
-import { formatMessageTime, targetLabel } from "./admin-message-format";
+import {
+  formatMessageTime,
+  kindLabel,
+  targetLabel,
+} from "./admin-message-format";
 import { SECONDARY_BUTTON_STYLE } from "./admin-styles";
 
 export type AdminMessageDetailDialogProps = {
@@ -51,7 +55,7 @@ export function AdminMessageDetailDialog({
         {message.decoration ? (
           <DecorationCard decoration={message.decoration} />
         ) : (
-          <AdminMessageIcon decoration={null} className="size-[107px]" />
+          <AdminMessageIcon message={message} className="size-[107px]" />
         )}
       </div>
 
@@ -59,8 +63,8 @@ export function AdminMessageDetailDialog({
         <Detail term="ผู้เขียน">{message.author.displayName}</Detail>
         <Detail term="ประเภท">
           {message.decoration
-            ? `ของตกแต่ง (${decorationName(message.decoration)})`
-            : "ประกาศ"}
+            ? `${kindLabel(message)} (${decorationName(message.decoration)})`
+            : kindLabel(message)}
         </Detail>
         <Detail term="แสดงที่">{targetLabel(message, targets)}</Detail>
         <Detail term="โพสต์เมื่อ">

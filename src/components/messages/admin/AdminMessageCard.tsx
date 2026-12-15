@@ -4,7 +4,11 @@ import { cn } from "@/lib/cn";
 import type { AdminMessage, MessageTarget } from "@/types/message";
 import { decorationName } from "../DecorationPicker";
 import { AdminMessageIcon } from "./AdminMessageIcon";
-import { formatMessageTime, targetLabel } from "./admin-message-format";
+import {
+  formatMessageTime,
+  kindLabel,
+  targetLabel,
+} from "./admin-message-format";
 import { BADGE_STYLE } from "./admin-styles";
 
 export type AdminMessageCardProps = {
@@ -35,7 +39,7 @@ export function AdminMessageCard({
       )}
     >
       <AdminMessageIcon
-        decoration={message.decoration}
+        message={message}
         className={cn(isDeleted && "opacity-50 grayscale")}
       />
 
@@ -91,7 +95,7 @@ function KindBadge({ message }: { message: AdminMessage }) {
   if (message.decoration === null)
     return (
       <span className={cn(BADGE_STYLE, "bg-plain-lavender text-neon-navy")}>
-        ประกาศ
+        {kindLabel(message)}
       </span>
     );
   return (

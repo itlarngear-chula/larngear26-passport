@@ -4,8 +4,10 @@ import {
   contentLimit,
   formatMessageTime,
   isAccessError,
+  kindLabel,
   targetLabel,
   toAdminErrorMessage,
+  toPostErrorMessage,
   validateAdminContent,
 } from "@/components/messages/admin/admin-message-format";
 import { adminMessagesApi } from "@/lib/api/admin-messages";
@@ -108,9 +110,13 @@ test("the admin mock filters by house, broadcast, kind and deleted", async () =>
   assert.ok(broadcasts.length > 0);
   assert.ok(broadcasts.every((m) => m.target === ALL_HOUSES_TARGET));
 
-  const tree = (await api.adminListMessages({ kind: "message", limit: 100 }))
+  const camper = (await api.adminListMessages({ kind: "message", limit: 100 }))
     .items;
-  assert.ok(tree.every((m) => m.decoration !== null));
+  assert.ok(camper.every((m) => m.author.role === "camper"));
+  // Shared-tree entries have a decoration; old house messages have a house.
+  assert.ok(
+    camper.every((m) => (m.decoration === null) === (m.target !== null)),
+  );
 
   const withDeleted = (
     await api.adminListMessages({ includeDeleted: true, limit: 100 })
@@ -224,6 +230,28 @@ test("contentLimit and validateAdminContent follow the server rules", () => {
   assert.ok(validateAdminContent("   ", 10));
   assert.ok(validateAdminContent("a".repeat(11), 10));
   assert.equal(validateAdminContent(` ${"a".repeat(10)} `, 10), null);
+});
+
+test("kindLabel tells an old house message from an announcement", () => {
+  assert.equal(kindLabel({ kind: "announcement", decoration: null }), "ประกาศ");
+  assert.equal(kindLabel({ kind: "message", decoration: null }), "ข้อความ");
+  assert.equal(kindLabel({ kind: "message", decoration: "bell" }), "ของตกแต่ง");
+});
+
+test("admin text the API cannot store is rejected, whole emoji are not", () => {
+  assert.equal(validateAdminContent("hi 🎄", 10), null);
+  assert.ok(validateAdminContent("hi \ud83c", 10));
+  assert.ok(validateAdminContent("hi\0there", 10));
+});
+
+test("a 404 names the house when posting, the message otherwise", () => {
+  const error = new ApiError("NOT_FOUND", 404);
+  assert.match(toPostErrorMessage(error), /ไม่พบบ้าน/);
+  assert.match(toAdminErrorMessage(error), /ไม่พบข้อความ/);
+  assert.match(
+    toPostErrorMessage(new ApiError("FORBIDDEN", 403)),
+    /ไม่มีสิทธิ์/,
+  );
 });
 
 test("toAdminErrorMessage explains each error", () => {
