@@ -59,6 +59,7 @@ const ALLOWED_HOUSE_KEYS = new Set([
 export interface ParsedHousesSeedCliArgs {
   help: boolean;
   dryRun: boolean;
+  refresh: boolean;
   fileArg: string;
 }
 
@@ -67,6 +68,7 @@ export function parseHousesSeedCliArgs(
 ): { ok: true; value: ParsedHousesSeedCliArgs } | { ok: false; error: string } {
   let help = false;
   let dryRun = false;
+  let refresh = false;
   let fileArg: string | null = null;
 
   for (const arg of args) {
@@ -74,6 +76,8 @@ export function parseHousesSeedCliArgs(
       help = true;
     } else if (arg === "--dry-run") {
       dryRun = true;
+    } else if (arg === "--refresh") {
+      refresh = true;
     } else if (arg.startsWith("-")) {
       return { ok: false, error: `Unknown flag "${arg}".` };
     } else if (fileArg !== null) {
@@ -88,9 +92,43 @@ export function parseHousesSeedCliArgs(
     value: {
       help,
       dryRun,
+      refresh,
       fileArg: fileArg ?? DEFAULT_SEED_PATH,
     },
   };
+}
+
+export type ExistingHouseMetadataRow = {
+  id: string;
+  color: string | null;
+  theme_key: string | null;
+  description: string | null;
+  motto: string | null;
+  image_reference: string | null;
+};
+
+/**
+ * Returns only the metadata columns that are currently NULL in the database
+ * and non-NULL in the seed row. This delivers full metadata to databases
+ * pre-populated by `supabase/seed.sql` while never overwriting admin edits.
+ */
+export function computeNullBackfillPatch(
+  existing: ExistingHouseMetadataRow,
+  seed: HouseSeedRow,
+): Partial<Omit<HouseSeedRow, "id" | "name">> {
+  const patch: Partial<Omit<HouseSeedRow, "id" | "name">> = {};
+  if (existing.color === null && seed.color) patch.color = seed.color;
+  if (existing.theme_key === null && seed.theme_key) {
+    patch.theme_key = seed.theme_key;
+  }
+  if (existing.description === null && seed.description) {
+    patch.description = seed.description;
+  }
+  if (existing.motto === null && seed.motto) patch.motto = seed.motto;
+  if (existing.image_reference === null && seed.image_reference !== null) {
+    patch.image_reference = seed.image_reference;
+  }
+  return patch;
 }
 
 export function validateHousesSeedData(
@@ -222,7 +260,11 @@ function printUsage(): void {
   console.log(
     [
       "Usage:",
-      "  node scripts/seed-houses.ts [path-to-json] [--dry-run]",
+      "  node scripts/seed-houses.ts [path-to-json] [--dry-run] [--refresh]",
+      "",
+      "Options:",
+      "  --dry-run   Validate the JSON file without writing to the database",
+      "  --refresh   Overwrite existing house columns from the seed JSON",
       "",
       `Default file: ${DEFAULT_SEED_PATH}`,
       "Required environment variables:",
@@ -248,7 +290,7 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  const { dryRun, fileArg } = parsedArgs.value;
+  const { dryRun, refresh, fileArg } = parsedArgs.value;
   const seedPath = resolve(process.cwd(), fileArg);
 
   if (!existsSync(seedPath)) {
@@ -297,13 +339,73 @@ async function main(): Promise<void> {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  const { error: upsertError } = await supabase
-    .from("houses")
-    .upsert(houses, { onConflict: "id", ignoreDuplicates: true });
+  let insertedCount = 0;
+  let backfilledCount = 0;
+  let skippedCount = 0;
+  let refreshedCount = 0;
 
-  if (upsertError) {
-    console.error(`Error upserting houses: ${upsertError.message}`);
-    process.exit(1);
+  if (refresh) {
+    const { error: upsertError } = await supabase
+      .from("houses")
+      .upsert(houses, { onConflict: "id" });
+    if (upsertError) {
+      console.error(`Error refreshing houses: ${upsertError.message}`);
+      process.exit(1);
+    }
+    refreshedCount = houses.length;
+  } else {
+    const { data: existingRows, error: fetchError } = await supabase
+      .from("houses")
+      .select("id,color,theme_key,description,motto,image_reference")
+      .in(
+        "id",
+        houses.map((h) => h.id),
+      );
+
+    if (fetchError) {
+      console.error(`Error reading existing houses: ${fetchError.message}`);
+      process.exit(1);
+    }
+
+    const existingById = new Map<string, ExistingHouseMetadataRow>(
+      ((existingRows ?? []) as Array<ExistingHouseMetadataRow>).map((row) => [
+        row.id,
+        row,
+      ]),
+    );
+
+    const missing = houses.filter((h) => !existingById.has(h.id));
+    if (missing.length > 0) {
+      const { error: insertError } = await supabase
+        .from("houses")
+        .upsert(missing, { onConflict: "id", ignoreDuplicates: true });
+      if (insertError) {
+        console.error(`Error inserting houses: ${insertError.message}`);
+        process.exit(1);
+      }
+      insertedCount = missing.length;
+    }
+
+    for (const house of houses) {
+      const existing = existingById.get(house.id);
+      if (!existing) continue;
+      const patch = computeNullBackfillPatch(existing, house);
+      if (Object.keys(patch).length === 0) {
+        skippedCount += 1;
+        continue;
+      }
+      const { error: updateError } = await supabase
+        .from("houses")
+        .update(patch)
+        .eq("id", house.id);
+      if (updateError) {
+        console.error(
+          `Error backfilling house ${house.id}: ${updateError.message}`,
+        );
+        process.exit(1);
+      }
+      backfilledCount += 1;
+    }
   }
 
   // Flag any campers who still have no house assigned (per IT-02-BE-01 AC)
@@ -322,7 +424,13 @@ async function main(): Promise<void> {
 
   console.log("=== Houses Seed Summary ===");
   console.log(`Seed file:          ${seedPath}`);
-  console.log(`Houses upserted:    ${houses.length}`);
+  if (refresh) {
+    console.log(`Houses refreshed:   ${refreshedCount}`);
+  } else {
+    console.log(`Houses inserted:    ${insertedCount}`);
+    console.log(`Houses backfilled:  ${backfilledCount}`);
+    console.log(`Houses unchanged:   ${skippedCount}`);
+  }
   console.log(`Unassigned campers: ${(unassigned ?? []).length}`);
   if (unassigned && unassigned.length > 0) {
     console.warn(
