@@ -8,8 +8,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { useAuth } from "@/hooks/useAuth";
-import { useTree } from "@/hooks/useMessages";
+import { useAnnouncements } from "@/hooks/useAnnouncements";
+import { useKnownPostedToday, useTree } from "@/hooks/useMessages";
 import { cn } from "@/lib/cn";
+import { Announcements } from "./Announcements";
 import { ChristmasTreeBoard } from "./ChristmasTreeBoard";
 import { MessageComposer } from "./MessageComposer";
 
@@ -17,7 +19,7 @@ const REFRESH_FAILED_MESSAGE = "รีเฟรชไม่สำเร็จ �
 
 /**
  * The camper Message Board (IT-143): today's shared Christmas tree, Refresh,
- * and the composer. One tree for the whole camp, per docs/api/messages.md;
+ * Admin announcements, and the composer. One tree for the whole camp, per docs/api/messages.md;
  * the API checks the camper session, so there is no house filter here.
  *
  * A post is final (no edit or delete for campers), as the composer's confirm
@@ -26,17 +28,24 @@ const REFRESH_FAILED_MESSAGE = "รีเฟรชไม่สำเร็จ �
 export function BoardScreen() {
   const { status } = useAuth();
   const { data, isFetching, isError, refetch } = useTree();
+  const { refetch: refetchAnnouncements } = useAnnouncements();
+  const isKnownPosted = useKnownPostedToday();
   const [isComposing, setIsComposing] = useState(false);
 
   const messages = data?.messages ?? [];
   const isLoading = status === "loading" || (isFetching && !data);
   const isEmpty = data !== undefined && messages.length === 0;
+  const hasPostedToday = isKnownPosted || data?.hasPostedToday === true;
   const isRefreshing = isFetching && data !== undefined;
 
   async function handleRefresh() {
-    const result = await refetch();
+    const [result, announcements] = await Promise.all([
+      refetch(),
+      refetchAnnouncements(),
+    ]);
     // With a tree on screen the board keeps it, so say the refresh failed.
-    if (result.isError && data) toast.error(REFRESH_FAILED_MESSAGE);
+    if ((result.isError && data) || announcements.isError)
+      toast.error(REFRESH_FAILED_MESSAGE);
   }
 
   return (
@@ -73,6 +82,10 @@ export function BoardScreen() {
         แตะของตกแต่งเพื่ออ่านข้อความ
       </p>
 
+      <div className="px-6 pt-4">
+        <Announcements />
+      </div>
+
       <div className="flex flex-1 flex-col justify-center pt-16 pb-6">
         <ChristmasTreeBoard
           messages={messages}
@@ -86,18 +99,22 @@ export function BoardScreen() {
         {isEmpty && (
           <p role="status" className="text-body text-plain-cream text-center">
             วันนี้ยังไม่มีใครตกแต่งต้นคริสต์มาส
-            <br />
-            มาเป็นคนแรกกันเถอะ!
+            {!hasPostedToday && (
+              <>
+                <br />
+                มาเป็นคนแรกกันเถอะ!
+              </>
+            )}
           </p>
         )}
-        {data?.hasPostedToday && (
+        {hasPostedToday && (
           <p className="text-body text-plain-cream text-center">
             วันนี้คุณตกแต่งแล้ว พรุ่งนี้มาตกแต่งใหม่ได้นะ
           </p>
         )}
         <Button
           variant="ctaCream"
-          disabled={!data || data.hasPostedToday}
+          disabled={!data || hasPostedToday}
           onClick={() => setIsComposing(true)}
           className="w-full max-w-[354px]"
         >
