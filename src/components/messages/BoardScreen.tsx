@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronLeft, RefreshCw } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -39,7 +40,17 @@ export function BoardScreen() {
   }
 
   return (
-    <main className="from-background-900 to-background-600 relative flex min-h-dvh flex-1 flex-col overflow-x-clip bg-linear-to-b">
+    // bg-background-900 shows until the sky loads; its top is that navy too.
+    <main className="bg-background-900 relative isolate flex min-h-dvh flex-1 flex-col overflow-x-clip">
+      {/* Figma night sky. Covers the page; the moon and stars stay at the top. */}
+      <Image
+        src="/images/board/sky.jpg"
+        alt=""
+        fill
+        loading="eager"
+        sizes="100vw"
+        className="pointer-events-none -z-10 object-cover object-top"
+      />
       <header className="flex items-center justify-between px-2 pt-2">
         <Link
           href="/"
