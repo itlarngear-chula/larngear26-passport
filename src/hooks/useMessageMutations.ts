@@ -51,12 +51,16 @@ export function usePostMessage() {
       return { previousTree };
     },
 
-    onError: (_error, _body, context) => {
+    onError: (error, _body, context) => {
       const tree = queryClient.getQueryData<TreeResponse>(queryKey);
       // After a double tap, the other post may already be saved. Keep that one.
       const isPending = tree?.messages.some((m) => m.id === PENDING_ID);
       if (isPending && context?.previousTree)
         queryClient.setQueryData(queryKey, context.previousTree);
+      // Posted today from another tab or device: load the tree again, so it
+      // shows that message and the board stops offering to decorate.
+      if (error.code === "RATE_LIMITED")
+        void queryClient.invalidateQueries({ queryKey });
     },
 
     onSuccess: async ({ message }) => {
