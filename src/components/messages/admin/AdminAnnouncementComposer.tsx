@@ -152,7 +152,10 @@ export function AdminAnnouncementComposer({
               label="ข้อความประกาศ"
               hint="* ผู้เข้าค่ายจะเห็นเมื่อเปิดหรือรีเฟรชหน้าต้นคริสต์มาส"
               name="content"
-              {...lengthLimit(content, ANNOUNCEMENT_CONTENT_MAX_LENGTH)}
+              // No maxLength: the browser would silently cut a long paste.
+              counter={
+                lengthLimit(content, ANNOUNCEMENT_CONTENT_MAX_LENGTH).counter
+              }
               value={content}
               disabled={isPending}
               onChange={(e) => {

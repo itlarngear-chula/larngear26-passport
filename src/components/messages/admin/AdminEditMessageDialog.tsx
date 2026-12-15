@@ -80,7 +80,8 @@ export function AdminEditMessageDialog({
             ref={contentRef}
             label="ข้อความ"
             name="content"
-            {...lengthLimit(content, max)}
+            // No maxLength: the browser would silently cut a long paste.
+            counter={lengthLimit(content, max).counter}
             value={content}
             onChange={(e) => {
               setContent(e.target.value);
