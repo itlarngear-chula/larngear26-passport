@@ -6,8 +6,9 @@ import {
 import type { ApiErrorCode, ClientErrorCode } from "@/lib/auth/types";
 
 /**
- * Error codes the camper/house endpoints can return: the shared auth codes
- * plus VALIDATION_ERROR (docs/api/camper.md "Shared Error Codes").
+ * Error codes the app's API endpoints (camper, house, messages) can return:
+ * the shared auth codes plus VALIDATION_ERROR (docs/api/camper.md "Shared
+ * Error Codes"). /api/messages uses RATE_LIMITED from the auth codes too.
  */
 export type ApiClientErrorCode =
   ApiErrorCode | "VALIDATION_ERROR" | ClientErrorCode;
@@ -15,7 +16,7 @@ export type ApiClientErrorCode =
 /** field -> message, from a VALIDATION_ERROR body. `_body` is form-level. */
 export type ValidationDetails = Record<string, string>;
 
-/** Error thrown by the camper and house clients for any failed request. */
+/** Error thrown by the API clients (camper, house, messages) on any failure. */
 export class ApiError extends Error {
   readonly code: ApiClientErrorCode;
   readonly status: number | null;
