@@ -72,7 +72,7 @@ Extends `public.campers` and `public.houses` from `[01]` (`identity`) with profi
 
 ## Seeding the 8 Houses
 
-`data/houses-seed.json` uses the same deterministic UUIDs as `supabase/seed.sql` (`00000000-0000-4000-8000-000000000001` through `00000000-0000-4000-8000-000000000008`). `scripts/seed-houses.ts` validates all 8 rows (rejecting unknown keys and wrong-typed `image_reference`) before inserting with `onConflict: "id"` and `ignoreDuplicates: true` (bootstrap-only, so re-running never reverts admin edits). Unknown CLI flags (such as a mistyped `--dryrun`) are rejected before any database call. After seeding, it reports any campers whose `house_id` is still `NULL` so unassigned campers are explicitly flagged.
+`data/houses-seed.json` uses the same deterministic UUIDs as `supabase/seed.sql` (`00000000-0000-4000-8000-000000000001` through `00000000-0000-4000-8000-000000000008`). `scripts/seed-houses.ts` validates all 8 rows (rejecting unknown keys and wrong-typed `image_reference`), inserts any missing rows, and backfills only `NULL` metadata columns on rows pre-created by `supabase/seed.sql` so re-running never reverts admin edits. Pass `--refresh` to explicitly overwrite existing house metadata from the JSON file. Unknown CLI flags (such as a mistyped `--dryrun`) are rejected before any database call. After seeding, it reports exact insert/backfill/unchanged counts and flags any campers whose `house_id` is still `NULL`.
 
 Requires Node `23.6+` (or Node `22.6+` with `--experimental-strip-types`) and `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY`:
 
