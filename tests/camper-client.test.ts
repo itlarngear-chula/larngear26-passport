@@ -127,6 +127,15 @@ test("shared auth codes pass through; unknown codes and bodies become UNKNOWN_ER
   assert.equal(err.status, 502);
 });
 
+test("a 2xx that isn't JSON is UNKNOWN_ERROR, not a SyntaxError", async () => {
+  globalThis.fetch = (async () =>
+    new Response("<html>gateway</html>", { status: 200 })) as typeof fetch;
+  const err = await houseApi.getMyHouse().catch((e) => e);
+  assert.ok(err instanceof ApiError);
+  assert.equal(err.code, "UNKNOWN_ERROR");
+  assert.equal(err.status, 200);
+});
+
 test("a rejected fetch is NETWORK_ERROR", async () => {
   globalThis.fetch = (async () => {
     throw new TypeError("Failed to fetch");
