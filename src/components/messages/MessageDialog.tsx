@@ -84,18 +84,30 @@ export function MessageDialog({
   );
 }
 
-/** Tab on the last element goes to the first one, and Shift+Tab the reverse. */
+// What Tab can reach. Disabled controls are skipped: focus() on them does
+// nothing, so a disabled first or last element would let focus escape.
+const TABBABLE = [
+  "a[href]",
+  "button:enabled",
+  "input:enabled",
+  "select:enabled",
+  "textarea:enabled",
+  '[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
+/**
+ * Keeps Tab inside the aria-modal dialog: Tab on the last element goes to
+ * the first one, and Shift+Tab the reverse.
+ */
 function keepFocusInside(event: KeyboardEvent<HTMLDivElement>) {
   const dialog = event.currentTarget;
   const active = document.activeElement;
   const radios = [
-    ...dialog.querySelectorAll<HTMLInputElement>("input[type=radio]"),
+    ...dialog.querySelectorAll<HTMLInputElement>("input[type=radio]:enabled"),
   ];
   // Tab stops only once in a radio group: on the selected or the first one.
   const activeRadio = radios.find((radio) => radio.checked) ?? radios[0];
-  const elements = [
-    ...dialog.querySelectorAll<HTMLElement>("button:enabled, input, textarea"),
-  ].filter(
+  const elements = [...dialog.querySelectorAll<HTMLElement>(TABBABLE)].filter(
     (element) =>
       !radios.some((radio) => radio === element) || element === activeRadio,
   );

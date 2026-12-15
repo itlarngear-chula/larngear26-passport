@@ -31,3 +31,14 @@ export function validateMessage({
 
   return errors;
 }
+
+/**
+ * Counter and `maxLength` for an input, counted like the API: after trimming.
+ * Spaces at either end don't use up the limit, so up to `max` of them are
+ * allowed on top. Past that the field stops growing, so it stays bounded.
+ */
+export function lengthLimit(value: string, max: number) {
+  const trimmedLength = value.trim().length;
+  const edgeSpaces = Math.min(value.length - trimmedLength, max);
+  return { counter: max - trimmedLength, maxLength: max + edgeSpaces };
+}
