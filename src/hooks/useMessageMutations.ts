@@ -8,7 +8,7 @@ import type {
   PostMessageResponse,
   TreeResponse,
 } from "@/types/message";
-import { useTreeQueryKey } from "./useMessages";
+import { rememberPostedToday, useTreeQueryKey } from "./useMessages";
 
 /** Id of the camper's message until the server returns the real one. */
 const PENDING_ID = "pending";
@@ -21,6 +21,7 @@ const PENDING_ID = "pending";
 export function usePostMessage() {
   const queryClient = useQueryClient();
   const queryKey = useTreeQueryKey();
+  const [, , camperId] = queryKey;
 
   return useMutation<
     PostMessageResponse,
@@ -57,13 +58,17 @@ export function usePostMessage() {
       const isPending = tree?.messages.some((m) => m.id === PENDING_ID);
       if (isPending && context?.previousTree)
         queryClient.setQueryData(queryKey, context.previousTree);
-      // Posted today from another tab or device: load the tree again, so it
-      // shows that message and the board stops offering to decorate.
-      if (error.code === "RATE_LIMITED")
+      // Already posted today, from another tab or device, or a message an Admin
+      // has deleted since. Stop offering to decorate, and load the tree again
+      // to show the message if it is still there.
+      if (error.code === "RATE_LIMITED") {
+        rememberPostedToday(queryClient, camperId);
         void queryClient.invalidateQueries({ queryKey });
+      }
     },
 
     onSuccess: async ({ message }) => {
+      rememberPostedToday(queryClient, camperId);
       // A load that started before the post may not include the new message.
       await queryClient.cancelQueries({ queryKey });
       const tree = queryClient.getQueryData<TreeResponse>(queryKey);

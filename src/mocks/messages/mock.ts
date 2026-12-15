@@ -94,7 +94,7 @@ function getActiveScenario(): MockScenario | null {
   return isMockAuth ? "not-posted" : null;
 }
 
-const activeScenario = getActiveScenario();
+export const activeScenario = getActiveScenario();
 
 export const messagesMock =
   activeScenario === null ? null : createMessagesMock(activeScenario);
