@@ -4,14 +4,14 @@
 
 The Admin UI and API share `ADMIN_PERMISSIONS` in `src/config/admin-permissions.ts`. UI permission checks control which actions are shown. Every Admin API must enforce permissions on the server using the session cookie.
 
-| Permission                                                                             | Admin (`staff`) | Super Admin (`super_admin`) |
-| -------------------------------------------------------------------------------------- | --------------- | --------------------------- |
-| `dashboard.read`, `campers.read`, `houses.read`                                        | Yes             | Yes                         |
-| `campers.write`, `houses.write`                                                        | Yes             | Yes                         |
-| `campers.import.preview`                                                               | Yes             | Yes                         |
-| `campers.import`, `campers.deactivate`, `campers.reassign`, `campers.onboarding.reset` |                 | Yes                         |
-| `messages.manage`, `letters.moderate`, `faq.manage`, `wrap.edit`                       | Yes             | Yes                         |
-| `letters.settings`, `wrap.publish`, `audit.read`                                       |                 | Yes                         |
+| Permission                                                                                             | Admin (`staff`) | Super Admin (`super_admin`) |
+| ------------------------------------------------------------------------------------------------------ | --------------- | --------------------------- |
+| `dashboard.read`, `campers.read`, `houses.read`                                                        | Yes             | Yes                         |
+| `campers.write`                                                                                        | Yes             | Yes                         |
+| `campers.import.preview`                                                                               | Yes             | Yes                         |
+| `houses.write`, `campers.import`, `campers.deactivate`, `campers.reassign`, `campers.onboarding.reset` |                 | Yes                         |
+| `messages.manage`, `letters.moderate`, `faq.manage`, `wrap.edit`                                       | Yes             | Yes                         |
+| `letters.settings`, `wrap.publish`, `audit.read`                                                       |                 | Yes                         |
 
 Permissions for feature modules are available for those routes to adopt. In each Admin handler, call the guard before reading or writing application data.
 
@@ -104,3 +104,36 @@ Commit accepts no body and uses the preview's `updateExisting` choice. LG IDs ma
 Malformed input returns `400 VALIDATION_ERROR` with field details. Oversized bodies return `413 PAYLOAD_TOO_LARGE`, wrong preview media types return `415 UNSUPPORTED_MEDIA_TYPE`, and unknown campers or inaccessible batches return `404 NOT_FOUND`. Permission and session errors follow the common Admin guard.
 
 For a valid pending batch, Super Admins receive `review.changes` with the rows to create or update. Each entry includes the CSV row number, LG ID, existing Camper ID when applicable, and the before and after values for names, nickname, and house. House values include both ID and name. Display `uploadedByAdminId` and these changes before confirming. If `review.requiresNewPreview` is true, prompt the operator to upload the file for a fresh preview. Staff receive the batch summary for their own uploads.
+
+## Houses (IT-185)
+
+| Method and path               | Permission                   | Response                                    |
+| ----------------------------- | ---------------------------- | ------------------------------------------- |
+| `GET /api/admin/houses`       | `campers.read`               | `{ items }`                                 |
+| `GET /api/admin/houses/:id`   | `campers.read`               | `{ house, members: { items, nextCursor } }` |
+| `PATCH /api/admin/houses/:id` | `houses.write` (Super Admin) | `{ house }`                                 |
+
+The list returns all seeded houses, including empty houses, ordered by name and ID. A house object has `id`, `name`, `color`, `themeKey`, `description`, `motto`, `imageReference`, `memberCount`, `onboardingCompleted`, `createdAt`, and `updatedAt`. Counts include active assigned campers. The Admin member list also includes deactivated campers so Admins can reach their records.
+
+Detail accepts `limit` (1–100, default 25) and `cursor` from the previous page. Members are sorted by UUID ascending and return `id`, `lgId`, names, `nickname`, `displayName`, `department`, `avatarKey`, `onboardingCompletedAt`, and `deactivatedAt`.
+
+PATCH accepts only `description` (500 characters), `motto` (160 characters), and `imageReference` (one of `/images/houses/house-1.png` through `/images/houses/house-8.png`, per the house theme asset catalog). Pass null to clear an optional field. House name, theme, color, and member assignments are read-only on this endpoint. Admins with the Staff role receive `403 FORBIDDEN` on PATCH. The change and its audit entry are written in the same database transaction. Audit metadata records changed field names and safe catalog image references. Free-text house description and motto are excluded from the audit metadata.
+
+All endpoints use `Cache-Control: no-store`. Invalid input returns `400 VALIDATION_ERROR` with field details. An unknown house returns `404 NOT_FOUND`, and an oversized request body returns `413 PAYLOAD_TOO_LARGE`.
+
+## Dashboard summary (IT-185)
+
+`GET /api/admin/dashboard/summary` requires `dashboard.read`. It reads aggregate SQL views in one database request. The server coalesces concurrent refreshes and caches successful results for **30 seconds per server process**. Clients receive `Cache-Control: no-store`.
+
+| Field                                       | Definition                                                                                        |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `campers.total`, `active`, `deactivated`    | All Camper records, split by deactivation status                                                  |
+| `campers.onboardingCompleted`, `unassigned` | Active Campers who completed onboarding or have no house, respectively                            |
+| `houses`                                    | House ID, name, active member and onboarding counts, and `wrapStatus` per house                   |
+| `messagesLast24Hours`                       | Messages created in the rolling 24-hour window with no soft deletion                              |
+| `lettersAwaitingReview`                     | Distinct non-removed letters that are held or have an open report                                 |
+| `publishedFaqCount`                         | Published, non-deleted questions in non-deleted categories                                        |
+| `sources`                                   | Booleans for `messages`, `letters`, `wrap`, and `faq` indicating whether their tables are present |
+| `generatedAt`                               | UTC timestamp of the database snapshot                                                            |
+
+A house's Wrap status prefers a published snapshot, otherwise the latest version. It is `"unavailable"` when there is no snapshot. A missing count source returns zero and a false availability flag. An empty existing source returns zero and a true flag. The API returns aggregates, house identifiers and labels, and timestamps. It excludes Camper identities, message or letter content, FAQ content, and Wrap slides.
