@@ -20,7 +20,7 @@ import { HouseTargetSelector } from "./HouseTargetSelector";
 import {
   houseTargets,
   targetLabel,
-  toAdminErrorMessage,
+  toPostErrorMessage,
   validateAdminContent,
   type AdminNotice,
 } from "./admin-message-format";
@@ -68,7 +68,8 @@ export function AdminAnnouncementComposer({
       },
       onError: (error) => {
         isSendingRef.current = false;
-        const text = toAdminErrorMessage(error);
+        const text = toPostErrorMessage(error);
+        if (error.code === "NOT_FOUND") void targetsQuery.refetch();
         setFormError(text);
         setIsConfirming(false);
         onNotify({ type: "error", message: `ส่งประกาศไม่สำเร็จ: ${text}` });
@@ -113,7 +114,7 @@ export function AdminAnnouncementComposer({
         <form onSubmit={handleSubmit} noValidate className="flex flex-col">
           <h2 className="text-th-h2 text-background-900 pr-10">สร้างประกาศ</h2>
           <p className="text-body-sm text-background-900/60 mt-1">
-            ผู้เข้าค่ายจะเห็นประกาศในชื่อ Larngear Staff
+            ผู้เข้าค่ายจะเห็นประกาศในหน้าต้นคริสต์มาส
           </p>
 
           <div className="mt-4">
@@ -148,7 +149,7 @@ export function AdminAnnouncementComposer({
             <TextArea
               ref={contentRef}
               label="ข้อความประกาศ"
-              hint="* ข้อความจะแสดงให้ผู้เข้าค่ายเห็นทันที"
+              hint="* ผู้เข้าค่ายจะเห็นเมื่อเปิดหรือรีเฟรชหน้าต้นคริสต์มาส"
               name="content"
               maxLength={ANNOUNCEMENT_CONTENT_MAX_LENGTH}
               counter={ANNOUNCEMENT_CONTENT_MAX_LENGTH - content.length}

@@ -6,6 +6,7 @@ import {
   type AdminMessage,
   type MessageTarget,
 } from "@/types/message";
+import { hasUnsupportedCharacter } from "../message-form";
 
 /**
  * Feedback after an admin action, for the dashboard's own toasts or banner.
@@ -27,6 +28,18 @@ export function targetLabel(
   if (message.target === null) return SHARED_TREE_LABEL;
   if (message.target === ALL_HOUSES_TARGET) return ALL_HOUSES_LABEL;
   return targets?.find((t) => t.id === message.target)?.name ?? "บ้านอื่น";
+}
+
+/**
+ * What a message is. House messages from before the shared tree are written
+ * by campers but have no decoration, so `decoration` alone cannot tell them
+ * from announcements.
+ */
+export function kindLabel(
+  message: Pick<AdminMessage, "kind" | "decoration">,
+): string {
+  if (message.kind === "announcement") return "ประกาศ";
+  return message.decoration === null ? "ข้อความ" : "ของตกแต่ง";
 }
 
 /** The houses only, without the "all" target, in API order. */
@@ -57,7 +70,7 @@ export function contentLimit(message: Pick<AdminMessage, "decoration">) {
 
 /**
  * Checks the text before it is sent, like the server: trimmed, not empty,
- * at most `max` UTF-16 units. Returns the error, or null when valid.
+ * at most `max` UTF-16 units, only storable characters. Returns the error, or null when valid.
  */
 export function validateAdminContent(
   content: string,
@@ -66,6 +79,7 @@ export function validateAdminContent(
   const trimmed = content.trim();
   if (!trimmed) return "กรุณาพิมพ์ข้อความ";
   if (trimmed.length > max) return `ข้อความต้องไม่เกิน ${max} ตัวอักษร`;
+  if (hasUnsupportedCharacter(trimmed)) return "ข้อความมีอักขระที่ใช้ไม่ได้";
   return null;
 }
 
@@ -87,6 +101,13 @@ export function toAdminErrorMessage(error: unknown): string {
     default:
       return "เกิดข้อผิดพลาด กรุณาลองอีกครั้ง";
   }
+}
+
+/** Same, for a new announcement: there a 404 means the house is missing. */
+export function toPostErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.code === "NOT_FOUND")
+    return "ไม่พบบ้านที่เลือก กรุณาเลือกใหม่";
+  return toAdminErrorMessage(error);
 }
 
 /** 401/403: no admin session. Retrying will not help. */

@@ -121,7 +121,19 @@ export function makeAdminFixture(now = Date.now()): Array<AdminMessage> {
     ),
   );
 
-  const items = [...tree, ...houseAnnouncements, ...broadcasts];
+  // A camper's house message from before the shared tree: no decoration.
+  const legacy: AdminMessage = {
+    ...announcement(
+      "mock-legacy-1",
+      MOCK_HOUSES[0].id,
+      "สวัสดีชาวบ้าน 1 ทุกคน",
+      minutesAgo(now, 8),
+    ),
+    kind: "message",
+    author: { role: "camper", displayName: "Mocky", avatarKey: null },
+  };
+
+  const items = [...tree, ...houseAnnouncements, ...broadcasts, legacy];
   // A few already moderated, for the "show deleted" filter.
   for (const id of ["mock-29", "mock-30", "mock-ann-8"]) {
     const item = items.find((m) => m.id === id)!;
