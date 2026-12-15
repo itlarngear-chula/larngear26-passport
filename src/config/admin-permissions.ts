@@ -16,6 +16,8 @@ const staffPermissions = [
 const superAdminPermissions = [
   ...staffPermissions,
   "campers.deactivate",
+  "campers.reassign",
+  "campers.onboarding.reset",
   "campers.import",
   "letters.settings",
   "wrap.publish",
