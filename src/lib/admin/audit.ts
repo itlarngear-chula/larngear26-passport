@@ -10,6 +10,8 @@ const auditEntities = {
   "campers.update": "camper",
   "campers.deactivate": "camper",
   "campers.reactivate": "camper",
+  "campers.reset_onboarding": "camper",
+  "campers.import.preview": "camper_import_batch",
   "campers.import": "camper_import_batch",
   "houses.update": "house",
 } as const;
@@ -24,6 +26,7 @@ const validAuditFields = {
     houseId: (value: unknown) =>
       value === null || (typeof value === "string" && UUID.test(value)),
     active: (value: unknown) => typeof value === "boolean",
+    onboarded: (value: unknown) => typeof value === "boolean",
   },
   house: {
     color: (value: unknown) =>

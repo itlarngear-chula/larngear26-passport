@@ -4,14 +4,14 @@
 
 The Admin UI and API share `ADMIN_PERMISSIONS` in `src/config/admin-permissions.ts`. UI permission checks control which actions are shown. Every Admin API must enforce permissions on the server using the session cookie.
 
-| Permission                                                       | Admin (`staff`) | Super Admin (`super_admin`) |
-| ---------------------------------------------------------------- | --------------- | --------------------------- |
-| `dashboard.read`, `campers.read`, `houses.read`                  | Yes             | Yes                         |
-| `campers.write`, `houses.write`                                  | Yes             | Yes                         |
-| `campers.import.preview`                                         | Yes             | Yes                         |
-| `campers.import`, `campers.deactivate`                           |                 | Yes                         |
-| `messages.manage`, `letters.moderate`, `faq.manage`, `wrap.edit` | Yes             | Yes                         |
-| `letters.settings`, `wrap.publish`, `audit.read`                 |                 | Yes                         |
+| Permission                                                                             | Admin (`staff`) | Super Admin (`super_admin`) |
+| -------------------------------------------------------------------------------------- | --------------- | --------------------------- |
+| `dashboard.read`, `campers.read`, `houses.read`                                        | Yes             | Yes                         |
+| `campers.write`, `houses.write`                                                        | Yes             | Yes                         |
+| `campers.import.preview`                                                               | Yes             | Yes                         |
+| `campers.import`, `campers.deactivate`, `campers.reassign`, `campers.onboarding.reset` |                 | Yes                         |
+| `messages.manage`, `letters.moderate`, `faq.manage`, `wrap.edit`                       | Yes             | Yes                         |
+| `letters.settings`, `wrap.publish`, `audit.read`                                       |                 | Yes                         |
 
 Permissions for feature modules are available for those routes to adopt. In each Admin handler, call the guard before reading or writing application data.
 
@@ -28,15 +28,15 @@ Use `auth.user.id` as the acting Admin ID. The guard returns `401 UNAUTHORIZED` 
 
 Requires `audit.read` (Super Admin). The response is read-only and uses `Cache-Control: no-store`.
 
-| Optional query parameter | Meaning                                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `adminId`                | Acting Admin UUID                                                                                    |
-| `action`                 | `campers.update`, `campers.deactivate`, `campers.reactivate`, `campers.import`, or `houses.update`   |
-| `entityType`             | `camper`, `house`, or `camper_import_batch`                                                          |
-| `entityId`               | Record or batch UUID                                                                                 |
-| `from`, `to`             | Inclusive ISO 8601 timestamps with an explicit timezone                                              |
-| `limit`                  | Page size from 1–100. Defaults to 25.                                                                |
-| `cursor`                 | Opaque `nextCursor` from the previous response. Keep the same filters when requesting the next page. |
+| Optional query parameter | Meaning                                                                                                                                                  |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adminId`                | Acting Admin UUID                                                                                                                                        |
+| `action`                 | `campers.update`, `campers.deactivate`, `campers.reactivate`, `campers.reset_onboarding`, `campers.import.preview`, `campers.import`, or `houses.update` |
+| `entityType`             | `camper`, `house`, or `camper_import_batch`                                                                                                              |
+| `entityId`               | Record or batch UUID                                                                                                                                     |
+| `from`, `to`             | Inclusive ISO 8601 timestamps with an explicit timezone                                                                                                  |
+| `limit`                  | Page size from 1–100. Defaults to 25.                                                                                                                    |
+| `cursor`                 | Opaque `nextCursor` from the previous response. Keep the same filters when requesting the next page.                                                     |
 
 ```json
 {
@@ -63,8 +63,42 @@ Admin mutation handlers should call `logAdminAction(auth.user, event)` with the 
 
 | Entity           | Allowed metadata                                                 |
 | ---------------- | ---------------------------------------------------------------- |
-| Camper           | House UUID and active status                                     |
+| Camper           | House UUID, active status, and onboarding status                 |
 | House            | Hex color                                                        |
 | CSV import batch | Batch status and created, updated, unchanged, and invalid counts |
 
 The log still records the actor, action and entity when all changed fields are excluded from metadata. Keep names, login data, birth dates, deactivation reasons, CSV filenames, raw CSV rows, and other free text out of audit metadata. The helper throws on failed insert so callers can handle the failure. A route that guarantees an atomic mutation and audit entry must use a database transaction that covers both writes. Audit entries are append-only and the API exposes only GET.
+
+## Campers (IT-184)
+
+These endpoints require the Camper profile and house schema from IT-123 and the Admin extensions from IT-182. API replies use `Cache-Control: no-store`. Mutations also require a same-origin request. Example calls from a browser should send the session cookie and use the app origin.
+
+| Method and path                                  | Required permission                                                 | Response                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `GET /api/admin/campers`                         | `campers.read`                                                      | `{ items, nextCursor }`                                          |
+| `GET /api/admin/campers/:id`                     | `campers.read`                                                      | `{ camper }`                                                     |
+| `PATCH /api/admin/campers/:id`                   | `campers.write`; assigning or clearing a house requires Super Admin | `{ camper }`                                                     |
+| `POST /api/admin/campers/:id/deactivate`         | `campers.deactivate`                                                | `{ camper }`                                                     |
+| `POST /api/admin/campers/:id/reactivate`         | `campers.deactivate`                                                | `{ camper }`                                                     |
+| `POST /api/admin/campers/:id/reset-onboarding`   | `campers.onboarding.reset`                                          | `{ camper }`                                                     |
+| `POST /api/admin/campers/import/preview`         | `campers.import.preview`                                            | `{ batchId, status, summary }`                                   |
+| `GET /api/admin/campers/import/:batchId`         | `campers.import.preview`                                            | `{ batchId, fileName, status, summary, createdAt, committedAt }` |
+| `POST /api/admin/campers/import/:batchId/commit` | `campers.import`                                                    | `{ batchId, status, summary }`                                   |
+
+### Search, details and edits
+
+- `q` searches LG ID, Thai or other names, nickname and display name as a case-insensitive literal substring. It accepts up to 100 characters. Other optional filters are `houseId` (UUID), `onboarded` and `active` (each `true` or `false`).
+- `sort` is `lg_id_asc` (default), `lg_id_desc`, `name_asc`, or `name_desc`. The name sort uses display name, nickname, full name, then LG ID as fallbacks. `limit` defaults to 25 and accepts 1–100. Pass `nextCursor` back as `cursor` with the same filters and sort. A null cursor marks the end.
+- Camper objects include `id`, `lgId`, `firstName`, `lastName`, `nickname`, `displayName`, `department`, `avatarKey`, `houseId`, `onboardingCompletedAt`, `deactivatedAt`, `createdAt`, and `updatedAt`. A null `deactivatedAt` means active.
+- PATCH accepts only `displayName`, `department`, `avatarKey`, `nickname`, and `houseId`. Pass null to clear an optional field. LG ID is immutable. First and last names can be updated via the authorized CSV import.
+- Deactivate accepts `{ "reason": "..." }` with 1–500 characters. It ends all of the camper's existing sessions and retains their record. Reactivate clears deactivation fields. Reset onboarding clears only `onboardingCompletedAt`. Reactivate and reset accept no body. Login rejection for deactivated campers belongs to the auth follow-up.
+
+### CSV upload and commit
+
+Send the file as a raw UTF-8 `text/csv` body with query parameters `fileName` (required) and `updateExisting` (defaults to `false`). The limit is **1 MiB and 2,000 data rows**. The identity seed format accepts `lg_id` (required), `first_name`, `last_name`, `nickname`, and `house_id`, `house_name`, or `house`. If multiple house columns are supplied, the first non-blank one in that order is used.
+
+Preview persists a batch and audit entry without writing camper records. The `summary` contains `created`, `updated`, `unchanged`, `invalid`, `updateExisting` and `errors` (each with a physical CSV `row` number, `field` and `message`). A valid preview returns `201`. An invalid preview returns `422 VALIDATION_ERROR` with the batch and row errors. Fix and preview a new file before committing. A batch with validation errors retains its summary and errors without staging camper rows. Admins can read their own batches. Super Admins can read and commit any batch.
+
+Commit accepts no body and uses the preview's `updateExisting` choice. LG IDs match existing rows exactly, and repeated LG IDs within one file are detected case-insensitively. Blank values on existing campers preserve the previous values. Commit recalculates counts against the live database and clears staged row data when it succeeds. Repeat commits return the original result without duplicating writes. Camper writes, session revocations, batch transitions, and associated audit entries are atomic at the database transaction boundary.
+
+Malformed input returns `400 VALIDATION_ERROR` with field details. Oversized bodies return `413 PAYLOAD_TOO_LARGE`, wrong preview media types return `415 UNSUPPORTED_MEDIA_TYPE`, and unknown campers or inaccessible batches return `404 NOT_FOUND`. Permission and session errors follow the common Admin guard.
