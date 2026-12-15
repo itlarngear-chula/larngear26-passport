@@ -7,6 +7,7 @@ import { useAdminEditMessage } from "@/hooks/useAdminMessages";
 import { cn } from "@/lib/cn";
 import type { AdminMessage } from "@/types/message";
 import { MessageDialog } from "../MessageDialog";
+import { lengthLimit } from "../message-form";
 import {
   contentLimit,
   toAdminErrorMessage,
@@ -79,8 +80,7 @@ export function AdminEditMessageDialog({
             ref={contentRef}
             label="ข้อความ"
             name="content"
-            maxLength={max}
-            counter={max - content.length}
+            {...lengthLimit(content, max)}
             value={content}
             onChange={(e) => {
               setContent(e.target.value);

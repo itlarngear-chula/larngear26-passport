@@ -5,7 +5,6 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-  type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
@@ -15,35 +14,21 @@ import {
   ADMIN_MESSAGES_PAGE_SIZE,
   type AdminListMessagesResponse,
   type AdminMessage,
-  type AdminMessageKind,
   type AdminPostMessageRequest,
   type MessageTarget,
 } from "@/types/message";
+import {
+  adminMessagesKeys,
+  showDeleted,
+  showEdited,
+  type AdminMessageFilters,
+  type ListData,
+} from "./admin-message-cache";
 
-/** What the admin list shows. null means "no filter". */
-export type AdminMessageFilters = {
-  /** A house UUID, or "all" for broadcasts only. */
-  target: string | null;
-  kind: AdminMessageKind | null;
-  includeDeleted: boolean;
-};
-
-export const DEFAULT_ADMIN_MESSAGE_FILTERS: AdminMessageFilters = {
-  target: null,
-  kind: null,
-  includeDeleted: false,
-};
-
-/** Under ["messages"], so logout clears them with the rest. */
-export const adminMessagesKeys = {
-  all: ["messages", "admin"] as const,
-  lists: () => [...adminMessagesKeys.all, "list"] as const,
-  list: (filters: AdminMessageFilters) =>
-    [...adminMessagesKeys.lists(), filters] as const,
-  targets: () => [...adminMessagesKeys.all, "targets"] as const,
-};
-
-type ListData = InfiniteData<AdminListMessagesResponse, string | null>;
+export {
+  DEFAULT_ADMIN_MESSAGE_FILTERS,
+  type AdminMessageFilters,
+} from "./admin-message-cache";
 
 function useIsAdmin() {
   return useAuth().user?.role === "admin";
@@ -91,29 +76,6 @@ export function useAdminMessages(filters: AdminMessageFilters) {
   });
 }
 
-/** Changes every cached list page in place, keeping the scroll position. */
-function updateLists(
-  queryClient: QueryClient,
-  update: (
-    items: Array<AdminMessage>,
-    filters: AdminMessageFilters,
-  ) => Array<AdminMessage>,
-) {
-  for (const [queryKey, data] of queryClient.getQueriesData<ListData>({
-    queryKey: adminMessagesKeys.lists(),
-  })) {
-    if (!data) continue;
-    const filters = queryKey[3] as AdminMessageFilters;
-    queryClient.setQueryData<ListData>(queryKey, {
-      ...data,
-      pages: data.pages.map((page) => ({
-        ...page,
-        items: update(page.items, filters),
-      })),
-    });
-  }
-}
-
 /** Someone else deleted it first: reload so it shows as it really is. */
 function reloadIfGone(queryClient: QueryClient, error: unknown) {
   if (error instanceof ApiError && error.code === "NOT_FOUND")
@@ -122,7 +84,7 @@ function reloadIfGone(queryClient: QueryClient, error: unknown) {
 
 /**
  * Posts an announcement to a house, or to all of them with "all". On failure
- * the form keeps its text: show the error with toAdminFormError().
+ * the form keeps its text: show the error with toPostErrorMessage().
  */
 export function useAdminPostMessage() {
   const queryClient = useQueryClient();
@@ -149,10 +111,7 @@ export function useAdminEditMessage() {
       (await adminMessagesApi.adminEditMessage(id, { content: content.trim() }))
         .item,
     networkMode: "always",
-    onSuccess: (item) =>
-      updateLists(queryClient, (items) =>
-        items.map((m) => (m.id === item.id ? item : m)),
-      ),
+    onSuccess: (item) => showEdited(queryClient, item),
     onError: (error) => reloadIfGone(queryClient, error),
   });
 }
@@ -166,14 +125,7 @@ export function useAdminDeleteMessage() {
   return useMutation<void, ApiError, string>({
     mutationFn: (id) => adminMessagesApi.adminDeleteMessage(id),
     networkMode: "always",
-    onSuccess: (_data, id) => {
-      const deletedAt = new Date().toISOString();
-      updateLists(queryClient, (items, filters) =>
-        filters.includeDeleted
-          ? items.map((m) => (m.id === id ? { ...m, deletedAt } : m))
-          : items.filter((m) => m.id !== id),
-      );
-    },
+    onSuccess: (_data, id) => showDeleted(queryClient, id),
     onError: (error) => reloadIfGone(queryClient, error),
   });
 }

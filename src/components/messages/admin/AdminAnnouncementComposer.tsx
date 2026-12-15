@@ -15,6 +15,7 @@ import {
   ANNOUNCEMENT_CONTENT_MAX_LENGTH,
 } from "@/types/message";
 import { MessageDialog } from "../MessageDialog";
+import { lengthLimit } from "../message-form";
 import { AdminConfirmDialog } from "./AdminConfirmDialog";
 import { HouseTargetSelector } from "./HouseTargetSelector";
 import {
@@ -151,8 +152,7 @@ export function AdminAnnouncementComposer({
               label="ข้อความประกาศ"
               hint="* ผู้เข้าค่ายจะเห็นเมื่อเปิดหรือรีเฟรชหน้าต้นคริสต์มาส"
               name="content"
-              maxLength={ANNOUNCEMENT_CONTENT_MAX_LENGTH}
-              counter={ANNOUNCEMENT_CONTENT_MAX_LENGTH - content.length}
+              {...lengthLimit(content, ANNOUNCEMENT_CONTENT_MAX_LENGTH)}
               value={content}
               disabled={isPending}
               onChange={(e) => {
