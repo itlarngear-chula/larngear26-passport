@@ -219,3 +219,18 @@ test("cross-origin logout cannot revoke a session or clear its cookie", async ()
   assert.equal(deleted, undefined);
   assert.equal(response.headers.get("set-cookie"), null);
 });
+
+test("a retained session for a deactivated camper is rejected and cleared", async () => {
+  row = {
+    expires_at: new Date(Date.now() + 60_000).toISOString(),
+    camper: { ...camper, deactivated_at: "2026-12-16T00:00:00Z" },
+    admin: null,
+  };
+  assert.deepEqual(await readSession(request()), { status: "expired" });
+  const response = await me(request());
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), {
+    error: { code: "SESSION_EXPIRED" },
+  });
+  assert.match(response.headers.get("set-cookie") ?? "", /Max-Age=0/i);
+});

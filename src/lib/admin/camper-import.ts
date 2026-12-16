@@ -10,10 +10,10 @@ import type { AdminUser } from "@/lib/auth/types";
 
 const MAX_ROWS = 2000;
 const MAX_BYTES = 1024 * 1024;
-const LOOKUP_BATCH_SIZE = 100;
 const LG_ID = /^[A-Za-z0-9_-]{2,32}$/;
 
 type ImportRow = {
+  row_number: number;
   lg_id: string;
   first_name: string | null;
   last_name: string | null;
@@ -91,6 +91,7 @@ export function validateCamperCsv(
     }
 
     rows.push({
+      row_number: row,
       lg_id: lgId,
       first_name: values.first_name || null,
       last_name: values.last_name || null,
@@ -156,72 +157,102 @@ export async function previewCamperImport(request: Request, admin: AdminUser) {
   }
 
   const { rows, errors } = validateCamperCsv(csv, houseIds);
-  const ids = rows.map(({ lg_id }) => lg_id);
-  const existing = new Map<string, ImportRow>();
-  for (let offset = 0; offset < ids.length; offset += LOOKUP_BATCH_SIZE) {
-    const { data, error } = await database
-      .from("campers")
-      .select("lg_id,first_name,last_name,nickname,house_id")
-      .in("lg_id", ids.slice(offset, offset + LOOKUP_BATCH_SIZE));
-    if (error) throw error;
-    for (const row of data) existing.set(row.lg_id, row);
-  }
-
-  const summary = {
-    created: 0,
-    updated: 0,
-    unchanged: 0,
-    invalid: errors.length,
-    errors,
-    updateExisting,
-  };
-  for (const row of rows) {
-    const current = existing.get(row.lg_id);
-    if (!current) {
-      summary.created++;
-    } else if (
-      updateExisting &&
-      ((row.first_name !== null && row.first_name !== current.first_name) ||
-        (row.last_name !== null && row.last_name !== current.last_name) ||
-        (row.nickname !== null && row.nickname !== current.nickname) ||
-        (row.house_id !== null && row.house_id !== current.house_id))
-    ) {
-      summary.updated++;
-    } else {
-      summary.unchanged++;
-    }
-  }
-
   const { data: batchId, error } = await database.rpc(
     "admin_preview_camper_import",
     {
       p_admin: admin.id,
       p_file_name: fileName,
-      p_summary: summary,
-      p_rows: errors.length ? [] : rows,
+      p_summary: { invalid: errors.length, errors, updateExisting },
+      p_rows: rows,
     },
   );
   if (error) throw error;
-  return { batchId, status: "previewed", summary };
+  const { data, error: summaryError } = await database
+    .from("camper_import_batches")
+    .select("summary")
+    .eq("id", batchId)
+    .single();
+  if (summaryError) throw summaryError;
+  return {
+    batchId,
+    status: "previewed",
+    summary: publicImportSummary(data.summary),
+  };
+}
+
+type ImportSummary = {
+  created: number;
+  updated: number;
+  unchanged: number;
+  invalid: number;
+  errors: Array<RowError>;
+  updateExisting: boolean;
+  reviewVersion?: string;
+};
+
+type ImportBatchRow = {
+  id: string;
+  admin_id: string;
+  file_name: string;
+  status: "previewed" | "committed" | "failed";
+  summary: ImportSummary;
+  created_at: string;
+  committed_at: string | null;
+  rows?: Array<ImportRow> | null;
+};
+
+function publicImportSummary(summary: ImportSummary) {
+  const { created, updated, unchanged, invalid, errors, updateExisting } =
+    summary;
+  return { created, updated, unchanged, invalid, errors, updateExisting };
 }
 
 export async function getCamperImportBatch(admin: AdminUser, batchId: string) {
-  let query = authDatabase()
+  const database = authDatabase();
+  const mayReview = admin.adminRole === "super_admin";
+  const columns =
+    "id,admin_id,file_name,status,summary,created_at,committed_at";
+  let query = database
     .from("camper_import_batches")
-    .select("id,file_name,status,summary,created_at,committed_at")
+    .select(mayReview ? columns + ",rows" : columns)
     .eq("id", batchId);
-  if (admin.adminRole === "staff") query = query.eq("admin_id", admin.id);
+  if (!mayReview) query = query.eq("admin_id", admin.id);
 
-  const { data, error } = await query.maybeSingle();
+  const { data, error } = await query.maybeSingle<ImportBatchRow>();
   if (error) throw error;
   if (!data) throw new CamperApiError(404, "NOT_FOUND");
-  return {
+  const summary = data.summary;
+  const batch = {
     batchId: data.id,
+    uploadedByAdminId: data.admin_id,
     fileName: data.file_name,
     status: data.status,
-    summary: data.summary,
+    summary: publicImportSummary(summary),
     createdAt: data.created_at,
     committedAt: data.committed_at,
+  };
+  if (!mayReview || data.status !== "previewed" || summary.invalid !== 0)
+    return batch;
+
+  const { data: review, error: reviewError } = await database.rpc(
+    "admin_plan_camper_import",
+    {
+      p_rows: data.rows,
+      p_update_existing: summary.updateExisting,
+    },
+  );
+  if (reviewError) throw reviewError;
+  if (!summary.reviewVersion || summary.reviewVersion !== review.version) {
+    return { ...batch, review: { requiresNewPreview: true, changes: [] } };
+  }
+  return {
+    ...batch,
+    review: {
+      requiresNewPreview: false,
+      changes: (review.changes as Array<{ action: string }>).filter(
+        ({ action }) => action === "created" || action === "updated",
+      ),
+    },
   };
 }
 
@@ -233,6 +264,13 @@ export async function commitCamperImport(admin: AdminUser, batchId: string) {
       p_batch: batchId,
     },
   );
+  if (error?.code === "PDA02")
+    throw new CamperApiError(409, "IMPORT_PREVIEW_STALE", [
+      {
+        field: "batchId",
+        message: "Preview the file again before committing.",
+      },
+    ]);
   if (error?.code === "42501") throw new CamperApiError(403, "FORBIDDEN");
   if (error?.code === "23514" || error?.code === "23503") {
     invalidField(
@@ -242,5 +280,9 @@ export async function commitCamperImport(admin: AdminUser, batchId: string) {
   }
   if (error) throw error;
   if (!summary) throw new CamperApiError(404, "NOT_FOUND");
-  return { batchId, status: "committed", summary };
+  return {
+    batchId,
+    status: "committed",
+    summary: publicImportSummary(summary),
+  };
 }
