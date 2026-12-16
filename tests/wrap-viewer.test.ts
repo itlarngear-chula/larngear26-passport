@@ -28,8 +28,8 @@ test("resolveViewerSlides handles 1 slide, 7 slides, hidden, null-stat, and unkn
 
   // Registry filtering skips unregistered slide types safely
   const withRegistry = resolveViewerSlides(full7, {
-    cover: (() => null) as never,
-    closing: (() => null) as never,
+    cover: () => null,
+    closing: () => null,
   });
   assert.deepEqual(
     withRegistry.map((s) => s.type),
