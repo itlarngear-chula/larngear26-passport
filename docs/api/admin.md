@@ -73,17 +73,17 @@ The log still records the actor, action and entity when all changed fields are e
 
 These endpoints require the Camper profile and house schema from IT-123 and the Admin extensions from IT-182. API replies use `Cache-Control: no-store`. Mutations also require a same-origin request. Example calls from a browser should send the session cookie and use the app origin.
 
-| Method and path                                  | Required permission                                                 | Response                                                         |
-| ------------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `GET /api/admin/campers`                         | `campers.read`                                                      | `{ items, nextCursor }`                                          |
-| `GET /api/admin/campers/:id`                     | `campers.read`                                                      | `{ camper }`                                                     |
-| `PATCH /api/admin/campers/:id`                   | `campers.write`; assigning or clearing a house requires Super Admin | `{ camper }`                                                     |
-| `POST /api/admin/campers/:id/deactivate`         | `campers.deactivate`                                                | `{ camper }`                                                     |
-| `POST /api/admin/campers/:id/reactivate`         | `campers.deactivate`                                                | `{ camper }`                                                     |
-| `POST /api/admin/campers/:id/reset-onboarding`   | `campers.onboarding.reset`                                          | `{ camper }`                                                     |
-| `POST /api/admin/campers/import/preview`         | `campers.import.preview`                                            | `{ batchId, status, summary }`                                   |
-| `GET /api/admin/campers/import/:batchId`         | `campers.import.preview`                                            | `{ batchId, fileName, status, summary, createdAt, committedAt }` |
-| `POST /api/admin/campers/import/:batchId/commit` | `campers.import`                                                    | `{ batchId, status, summary }`                                   |
+| Method and path                                  | Required permission                                                 | Response                                                                                     |
+| ------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /api/admin/campers`                         | `campers.read`                                                      | `{ items, nextCursor }`                                                                      |
+| `GET /api/admin/campers/:id`                     | `campers.read`                                                      | `{ camper }`                                                                                 |
+| `PATCH /api/admin/campers/:id`                   | `campers.write`; assigning or clearing a house requires Super Admin | `{ camper }`                                                                                 |
+| `POST /api/admin/campers/:id/deactivate`         | `campers.deactivate`                                                | `{ camper }`                                                                                 |
+| `POST /api/admin/campers/:id/reactivate`         | `campers.deactivate`                                                | `{ camper }`                                                                                 |
+| `POST /api/admin/campers/:id/reset-onboarding`   | `campers.onboarding.reset`                                          | `{ camper }`                                                                                 |
+| `POST /api/admin/campers/import/preview`         | `campers.import.preview`                                            | `{ batchId, status, summary }`                                                               |
+| `GET /api/admin/campers/import/:batchId`         | `campers.import.preview`                                            | `{ batchId, uploadedByAdminId, fileName, status, summary, createdAt, committedAt, review? }` |
+| `POST /api/admin/campers/import/:batchId/commit` | `campers.import`                                                    | `{ batchId, status, summary }`                                                               |
 
 ### Search, details and edits
 
@@ -91,7 +91,7 @@ These endpoints require the Camper profile and house schema from IT-123 and the 
 - `sort` is `lg_id_asc` (default), `lg_id_desc`, `name_asc`, or `name_desc`. The name sort uses display name, nickname, full name, then LG ID as fallbacks. `limit` defaults to 25 and accepts 1–100. Pass `nextCursor` back as `cursor` with the same filters and sort. A null cursor marks the end.
 - Camper objects include `id`, `lgId`, `firstName`, `lastName`, `nickname`, `displayName`, `department`, `avatarKey`, `houseId`, `onboardingCompletedAt`, `deactivatedAt`, `createdAt`, and `updatedAt`. A null `deactivatedAt` means active.
 - PATCH accepts only `displayName`, `department`, `avatarKey`, `nickname`, and `houseId`. Pass null to clear an optional field. LG ID is immutable. First and last names can be updated via the authorized CSV import.
-- Deactivate accepts `{ "reason": "..." }` with 1–500 characters. It ends all of the camper's existing sessions and retains their record. Reactivate clears deactivation fields. Reset onboarding clears only `onboardingCompletedAt`. Reactivate and reset accept no body. Login rejection for deactivated campers belongs to the auth follow-up.
+- Deactivate accepts `{ "reason": "..." }` with 1–500 characters. It ends all of the camper's existing sessions and retains their record. Reactivate clears deactivation fields. Reset onboarding clears only `onboardingCompletedAt`. Reactivate and reset accept no body. Deactivated accounts cannot sign in or use an existing session. Reactivation permits a fresh sign-in. Use deactivation for withdrawal or cancellation of participation. Temporary absences are outside this account workflow.
 
 ### CSV upload and commit
 
@@ -99,6 +99,8 @@ Send the file as a raw UTF-8 `text/csv` body with query parameters `fileName` (r
 
 Preview persists a batch and audit entry without writing camper records. The `summary` contains `created`, `updated`, `unchanged`, `invalid`, `updateExisting` and `errors` (each with a physical CSV `row` number, `field` and `message`). A valid preview returns `201`. An invalid preview returns `422 VALIDATION_ERROR` with the batch and row errors. Fix and preview a new file before committing. A batch with validation errors retains its summary and errors without staging camper rows. Admins can read their own batches. Super Admins can read and commit any batch.
 
-Commit accepts no body and uses the preview's `updateExisting` choice. LG IDs match existing rows exactly, and repeated LG IDs within one file are detected case-insensitively. Blank values on existing campers preserve the previous values. Commit recalculates counts against the live database and clears staged row data when it succeeds. Repeat commits return the original result without duplicating writes. Camper writes, session revocations, batch transitions, and associated audit entries are atomic at the database transaction boundary.
+Commit accepts no body and uses the preview's `updateExisting` choice. LG IDs match stored spelling exactly. A case-only collision with any existing LG ID is a row-level validation error. Repeated LG IDs inside a file are detected case-insensitively. Blank values on existing campers preserve the previous values. Commit verifies the reviewed changes against the live database and clears the staged rows when it succeeds. A batch from an older preview or a batch whose proposed changes have drifted returns `409 IMPORT_PREVIEW_STALE`. Preview the file again before committing. Repeat commits return the original result without duplicating writes. Camper writes, session revocations, batch transitions, and associated audit entries are atomic at the database transaction boundary.
 
 Malformed input returns `400 VALIDATION_ERROR` with field details. Oversized bodies return `413 PAYLOAD_TOO_LARGE`, wrong preview media types return `415 UNSUPPORTED_MEDIA_TYPE`, and unknown campers or inaccessible batches return `404 NOT_FOUND`. Permission and session errors follow the common Admin guard.
+
+For a valid pending batch, Super Admins receive `review.changes` with the rows to create or update. Each entry includes the CSV row number, LG ID, existing Camper ID when applicable, and the before and after values for names, nickname, and house. House values include both ID and name. Display `uploadedByAdminId` and these changes before confirming. If `review.requiresNewPreview` is true, prompt the operator to upload the file for a fresh preview. Staff receive the batch summary for their own uploads.

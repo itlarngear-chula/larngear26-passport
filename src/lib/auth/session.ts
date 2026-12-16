@@ -49,11 +49,13 @@ export async function issueSession(
     admin_id: principal.role === "admin" ? principal.id : null,
     expires_at: expires.toISOString(),
   });
+  if (principal.role === "camper" && error?.code === "PDA01") return false;
   if (error) throw new Error("Could not create session");
   response.cookies.set(COOKIE, token, {
     ...cookieOptions,
     expires: new Date(expires.getTime() + 7 * 86400000),
   });
+  return true;
 }
 
 type SessionResult =
@@ -71,7 +73,7 @@ export async function readSession(
   const { data, error } = await database
     .from(TABLE)
     .select(
-      "expires_at,camper:campers(id,lg_id,first_name,last_name,nickname,house_id),admin:admins(id,role)",
+      "expires_at,camper:campers(id,lg_id,first_name,last_name,nickname,house_id,deactivated_at),admin:admins(id,role)",
     )
     .eq("token_hash", tokenHash)
     .maybeSingle();
@@ -91,12 +93,14 @@ export async function readSession(
     last_name: string | null;
     nickname: string | null;
     house_id: string | null;
+    deactivated_at: string | null;
   } | null;
   const admin = data.admin as unknown as {
     id: string;
     role: "staff" | "super_admin";
   } | null;
   if (camper) {
+    if (camper.deactivated_at != null) return { status: "expired" };
     return {
       status: "active",
       user: {

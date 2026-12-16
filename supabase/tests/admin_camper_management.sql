@@ -10,6 +10,10 @@ DECLARE
     camper_id uuid;
     batch_id uuid;
     invalid_batch_id uuid;
+    collision_batch_id uuid;
+    stale_batch_id uuid;
+    house_id uuid;
+    review jsonb;
     details jsonb;
     imported_lg_id text := 'IT184-' || left(gen_random_uuid()::text, 8);
     token text := gen_random_uuid()::text;
@@ -58,7 +62,16 @@ BEGIN
             AND meta = '{"before":{"active":true},"after":{"active":false}}'
     ) THEN RAISE EXCEPTION 'Deactivation audit event is missing or incorrect'; END IF;
 
+    BEGIN
+        INSERT INTO public.camper_login_sessions (token_hash, camper_id, expires_at)
+        VALUES (token, camper_id, now() + interval '1 hour');
+        RAISE EXCEPTION 'Deactivated camper received a session';
+    EXCEPTION WHEN SQLSTATE 'PDA01' THEN NULL;
+    END;
+
     PERFORM public.admin_change_camper(super_id, camper_id, 'reactivate', '{}', NULL);
+    INSERT INTO public.camper_login_sessions (token_hash, camper_id, expires_at)
+    VALUES (token, camper_id, now() + interval '1 hour');
     PERFORM public.admin_change_camper(super_id, camper_id, 'reset-onboarding', '{}', NULL);
     IF EXISTS (SELECT 1 FROM public.campers WHERE id = camper_id
         AND (deactivated_at IS NOT NULL OR onboarding_completed_at IS NOT NULL)) THEN
@@ -72,6 +85,57 @@ BEGIN
         PERFORM public.admin_commit_camper_import(super_id, invalid_batch_id);
         RAISE EXCEPTION 'Invalid CSV was committed';
     EXCEPTION WHEN check_violation THEN NULL;
+    END;
+
+    collision_batch_id := public.admin_preview_camper_import(
+        staff_id, 'case.csv', '{"updateExisting":false,"invalid":0}',
+        jsonb_build_array(jsonb_build_object('row_number', 2, 'lg_id', lower(imported_lg_id || '-EXISTING')))
+    );
+    IF NOT EXISTS (SELECT 1 FROM public.camper_import_batches b
+        WHERE b.id = collision_batch_id AND b.summary->>'invalid' = '1'
+          AND b.summary->'errors'->0->>'row' = '2' AND b.rows = '[]') THEN
+        RAISE EXCEPTION 'Case-only LG ID collision was not rejected during preview';
+    END IF;
+
+    SELECT id INTO house_id FROM public.houses ORDER BY id LIMIT 1;
+    IF house_id IS NULL THEN RAISE EXCEPTION 'Seed houses before testing import review'; END IF;
+
+    stale_batch_id := public.admin_preview_camper_import(
+        staff_id, 'stale.csv', '{"updateExisting":true,"invalid":0}',
+        jsonb_build_array(jsonb_build_object('row_number', 2, 'lg_id', imported_lg_id || '-EXISTING',
+            'house_id', house_id))
+    );
+    SELECT public.admin_plan_camper_import(b.rows, true) INTO review
+    FROM public.camper_import_batches b WHERE b.id = stale_batch_id;
+    IF review->'changes'->0->>'action' IS DISTINCT FROM 'updated'
+        OR review->'changes'->0->'before'->>'houseId' IS NOT NULL
+        OR review->'changes'->0->'after'->>'houseId' IS DISTINCT FROM house_id::text THEN
+        RAISE EXCEPTION 'Review did not describe the house reassignment';
+    END IF;
+
+    PERFORM public.admin_change_camper(staff_id, camper_id, 'update', '{"nickname":"changed after preview"}', NULL);
+    IF NOT EXISTS (SELECT 1 FROM public.admin_audit_log a
+        WHERE a.entity_id = camper_id AND a.admin_id = staff_id
+          AND a.meta->'changedFields' = '["nickname"]'::jsonb
+          AND a.meta::text NOT LIKE '%changed after preview%') THEN
+        RAISE EXCEPTION 'Camper audit omitted the modified field name or leaked its value';
+    END IF;
+    BEGIN
+        PERFORM public.admin_commit_camper_import(super_id, stale_batch_id);
+        RAISE EXCEPTION 'Stale review was committed';
+    EXCEPTION WHEN SQLSTATE 'PDA02' THEN NULL;
+    END;
+    UPDATE public.campers SET nickname = NULL WHERE id = camper_id;
+
+    stale_batch_id := public.admin_preview_camper_import(
+        staff_id, 'stale-case.csv', '{"updateExisting":false,"invalid":0}',
+        jsonb_build_array(jsonb_build_object('row_number', 2, 'lg_id', imported_lg_id || '-LATE'))
+    );
+    INSERT INTO public.campers (lg_id) VALUES (lower(imported_lg_id || '-LATE'));
+    BEGIN
+        PERFORM public.admin_commit_camper_import(super_id, stale_batch_id);
+        RAISE EXCEPTION 'A case collision introduced after preview was committed';
+    EXCEPTION WHEN SQLSTATE 'PDA02' THEN NULL;
     END;
 
     batch_id := public.admin_preview_camper_import(

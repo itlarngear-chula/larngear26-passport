@@ -75,6 +75,7 @@ export async function POST(request: Request) {
           "id,lg_id,first_name,last_name,nickname,house_id,camper_login_credentials(birth_date)",
         )
         .eq("lg_id", id)
+        .is("deactivated_at", null)
         .maybeSingle();
       if (error) throw new Error("Camper lookup failed");
       if (!data) return null;
@@ -100,8 +101,10 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ user } satisfies SessionResponse, {
       headers: AUTH_NO_STORE,
     });
+    if (!(await issueSession(response, user, supabase))) {
+      return fail("INVALID_CREDENTIALS", 401);
+    }
     await revokePreviousSession(request, supabase);
-    await issueSession(response, user, supabase);
     return response;
   } catch (error) {
     console.error("Camper login failed", error);

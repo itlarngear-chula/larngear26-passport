@@ -7,6 +7,8 @@ const buckets = new Map<string, number>();
 const calls: Array<Record<string, unknown>> = [];
 let retry = 0;
 let found = true;
+let deactivated = false;
+let deactivatedDuringLogin = false;
 let birthDate = "2007-02-01";
 let inserted: Record<string, unknown> | undefined;
 mock.module("@supabase/supabase-js", {
@@ -37,23 +39,31 @@ mock.module("@supabase/supabase-js", {
         }),
         select: () => ({
           eq: () => ({
-            maybeSingle: async () => ({
-              data: found
-                ? {
-                    id: "camper-1",
-                    lg_id: "LG-001",
-                    first_name: null,
-                    last_name: null,
-                    nickname: null,
-                    house_id: null,
-                    camper_login_credentials: { birth_date: birthDate },
-                  }
-                : null,
-              error: null,
-            }),
+            is: (column: string, value: null) => {
+              assert.equal(column, "deactivated_at");
+              assert.equal(value, null);
+              return {
+                maybeSingle: async () => ({
+                  data:
+                    found && !deactivated
+                      ? {
+                          id: "camper-1",
+                          lg_id: "LG-001",
+                          first_name: null,
+                          last_name: null,
+                          nickname: null,
+                          house_id: null,
+                          camper_login_credentials: { birth_date: birthDate },
+                        }
+                      : null,
+                  error: null,
+                }),
+              };
+            },
           }),
         }),
         insert: async (value: Record<string, unknown>) => {
+          if (deactivatedDuringLogin) return { error: { code: "PDA01" } };
           inserted = value;
           return { error: null };
         },
@@ -81,6 +91,8 @@ beforeEach(() => {
   calls.length = 0;
   retry = 0;
   found = true;
+  deactivated = false;
+  deactivatedDuringLogin = false;
   birthDate = "2007-02-01";
   inserted = undefined;
   deleted = undefined;
@@ -175,4 +187,24 @@ test("cross-origin Camper login is rejected before database or cookie writes", a
   assert.equal(inserted, undefined);
   assert.equal(deleted, undefined);
   assert.equal(response.headers.get("set-cookie"), null);
+});
+
+test("deactivated camper cannot sign in until reactivated", async () => {
+  deactivated = true;
+  const blocked = await POST(request());
+  assert.equal(blocked.status, 401);
+  assert.equal(blocked.headers.get("set-cookie"), null);
+  assert.equal(inserted, undefined);
+  deactivated = false;
+  assert.equal((await POST(request())).status, 200);
+});
+
+test("deactivation between lookup and issuance returns invalid credentials", async () => {
+  deactivatedDuringLogin = true;
+  const blocked = await POST(request());
+  assert.equal(blocked.status, 401);
+  assert.deepEqual(await blocked.json(), {
+    error: { code: "INVALID_CREDENTIALS" },
+  });
+  assert.equal(blocked.headers.get("set-cookie"), null);
 });
