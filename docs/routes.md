@@ -52,7 +52,7 @@ export const ROUTE_GROUPS: Record<RouteGroup, ReadonlyArray<string>> = {
 
 `sanitizeReturnTo()` in `src/config/routes.ts` only accepts single-leading-slash relative paths (rejecting external URLs, protocol-relative `//`, backslashes, control characters, and `/login`, `/admin/login`, `/403` to prevent open redirects and loops).
 
-`CamperLoginForm` reads `returnTo` from the URL and disallows `admin` paths so campers never bounce straight into `/403`.
+`CamperLoginForm` reads `returnTo` from the URL and disallows `admin` paths so campers never bounce straight into `/403`. `AdminLoginForm` does the same in reverse: it disallows `camper` and `public` paths and falls back to `/admin`.
 
 ### Mock Mode & Failure Handling
 

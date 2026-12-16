@@ -78,6 +78,25 @@ test("sanitizeReturnTo accepts safe relative paths and rejects open redirects or
   );
 });
 
+test("sanitizeReturnTo keeps admin logins inside the admin area", () => {
+  // Same call as AdminLoginForm.
+  const adminReturnTo = (value: string | null) =>
+    sanitizeReturnTo(value, "/admin", { disallowGroups: ["camper", "public"] });
+
+  assert.equal(adminReturnTo("/admin/campers?page=2"), "/admin/campers?page=2");
+  for (const value of [
+    null,
+    "/",
+    "/board",
+    "/admin/login",
+    "/admin/../board",
+    "https://evil.example/admin",
+    "//evil.example/admin",
+  ]) {
+    assert.equal(adminReturnTo(value), "/admin", String(value));
+  }
+});
+
 test("buildLoginRedirectPath encodes returnTo and optional reason", () => {
   assert.equal(
     buildLoginRedirectPath("camper", "/board", "?tab=all"),
