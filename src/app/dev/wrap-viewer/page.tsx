@@ -12,13 +12,13 @@ import {
 
 type DemoPreset =
   | "basil"
+  | "bazooka"
+  | "bamee"
+  | "banana"
+  | "babylon"
+  | "bartender"
+  | "baroque"
   | "baboon"
-  | "house-3"
-  | "house-4"
-  | "house-5"
-  | "house-6"
-  | "house-7"
-  | "house-8"
   | "missing_data"
   | "single_slide";
 
@@ -30,12 +30,10 @@ export default function WrapViewerDevPage() {
   const [preset, setPreset] = useState<DemoPreset>("basil");
   const [viewerOpen, setViewerOpen] = useState(false);
 
-  const houseIndex =
-    preset === "basil" || preset === "missing_data" || preset === "single_slide"
-      ? 0
-      : preset === "baboon"
-        ? 1
-        : Number(preset.replace("house-", "")) - 1;
+  const matchedHouseIndex = MOCK_WRAP_HOUSES.findIndex(
+    (item) => item.themeKey === preset,
+  );
+  const houseIndex = matchedHouseIndex >= 0 ? matchedHouseIndex : 0;
 
   const house = MOCK_WRAP_HOUSES[houseIndex] ?? MOCK_WRAP_HOUSES[0];
   const theme = resolveWrapHouseTheme(house.themeKey, house.name);
@@ -51,25 +49,37 @@ export default function WrapViewerDevPage() {
       <div className="mx-auto max-w-xl space-y-6">
         <h1 className="text-th-h1">WrapViewer Dev Demo (IT-04-FE-02)</h1>
         <p className="text-body text-plain-cream/75">
-          เลือก fixture เพื่อทดสอบตัวเล่น Story (swipe up บนหน้าปก, แตะซ้าย/ขวา,
-          กดค้างเพื่อ pause, คีย์บอร์ดลูกศร, และแตะซองจดหมาย)
+          เลือกบ้านหรือ edge case เพื่อทดสอบตัวเล่น Story (ปัดขึ้นบนหน้าปก,
+          ปัดซ้าย/ขวา/ขึ้น/ลง, แตะซ้าย/ขวา, กดค้างเพื่อ pause, คีย์บอร์ดลูกศร,
+          และแตะซองจดหมาย)
         </p>
 
         <div className="flex flex-wrap gap-2">
-          {(
-            [
-              "basil",
-              "baboon",
-              "house-3",
-              "house-4",
-              "house-5",
-              "house-6",
-              "house-7",
-              "house-8",
-              "missing_data",
-              "single_slide",
-            ] as const
-          ).map((mode) => (
+          {MOCK_WRAP_HOUSES.map((item, idx) => {
+            const key = (item.themeKey ?? "basil") as DemoPreset;
+            const selected = preset === key;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setPreset(key)}
+                className={`text-button inline-flex items-center gap-2 rounded-full px-4 py-1.5 transition ${
+                  selected
+                    ? "bg-plain-cream text-background-900 font-semibold"
+                    : "text-plain-cream bg-white/10 hover:bg-white/20"
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className="inline-block h-3 w-3 rounded-full border border-white/40"
+                  style={{ backgroundColor: item.color ?? "#FCCDEB" }}
+                />
+                {idx + 1}. {item.name}
+              </button>
+            );
+          })}
+
+          {(["missing_data", "single_slide"] as const).map((mode) => (
             <button
               key={mode}
               type="button"
@@ -90,7 +100,8 @@ export default function WrapViewerDevPage() {
           onClick={() => setViewerOpen(true)}
           className="text-button-lg bg-plain-cream text-background-900 rounded-full px-6 py-3 font-semibold"
         >
-          เปิด WrapViewer ({preset})
+          เปิด WrapViewer (
+          {matchedHouseIndex >= 0 ? `บ้าน${house.name}` : preset})
         </button>
       </div>
 
