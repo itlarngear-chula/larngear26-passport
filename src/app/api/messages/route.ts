@@ -23,8 +23,15 @@ export async function GET(request: NextRequest) {
   const auth = await requireCamper(request);
   if (!auth.ok) return auth.response;
   try {
-    const messages = await getTree(authDatabase(), auth.user.id);
-    return NextResponse.json({ messages }, { headers: AUTH_NO_STORE });
+    const database = authDatabase();
+    const [messages, hasPostedToday] = await Promise.all([
+      getTree(database, auth.user.id),
+      hasTreePostToday(database, auth.user.id),
+    ]);
+    return NextResponse.json(
+      { messages, hasPostedToday },
+      { headers: AUTH_NO_STORE },
+    );
   } catch {
     console.error("Christmas tree read failed");
     return authError("INTERNAL_ERROR", 500).response;

@@ -25,7 +25,8 @@ function readText(
   maxLength: number,
 ): { value: string } | { error: string } {
   const trimmed = typeof value === "string" ? value.trim() : "";
-  if (!trimmed) return { error: label + " is required." };
+  if (!trimmed.replace(/[\p{Cf}\s]/gu, ""))
+    return { error: label + " is required." };
   if (trimmed.length > maxLength) {
     return { error: label + " must be at most " + maxLength + " characters." };
   }
