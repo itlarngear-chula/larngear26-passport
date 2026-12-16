@@ -49,13 +49,11 @@ export function CampIntroSlide({
   return (
     <WrapCanvas backgroundColor="#e1dbfb" ariaLabel="บทนำ 4 วัน">
       {/* Winding ribbon + 4 วัน + stars */}
-      <div
-        className="pointer-events-none absolute top-[51px] left-[9px] h-[670px] w-[395px] overflow-visible"
-        aria-hidden
-      >
+      <div className="pointer-events-none absolute top-[51px] left-[9px] h-[670px] w-[395px] overflow-visible">
         <div
           className="absolute inset-[0_-3.85%_0_1.28%]"
           style={{ filter: graphicFilter }}
+          aria-hidden
         >
           <img
             src="/images/wrap/intro-ribbon.svg"
@@ -82,18 +80,21 @@ export function CampIntroSlide({
         <img
           src="/images/wrap/star-four-points.svg"
           alt=""
+          aria-hidden
           className={`absolute top-[60px] left-[-39px] h-[239px] w-[239px] max-w-none ${reducedMotion ? "" : "wrap-anim-pop"}`}
           style={{ animationDelay: "160ms" }}
         />
         <img
           src="/images/wrap/star-four-points.svg"
           alt=""
+          aria-hidden
           className={`absolute top-[236px] left-[-57px] h-[273px] w-[273px] max-w-none ${reducedMotion ? "" : "wrap-anim-pop"}`}
           style={{ animationDelay: "260ms" }}
         />
         <img
           src="/images/wrap/star-four-points.svg"
           alt=""
+          aria-hidden
           className={`absolute top-[300px] left-[113px] h-[370px] w-[370px] max-w-none ${reducedMotion ? "" : "wrap-anim-pop"}`}
           style={{ animationDelay: "360ms" }}
         />
