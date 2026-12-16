@@ -37,10 +37,13 @@ Broadcasts are stored as **one row** with `house_id = NULL` (rather than 8 copie
    - Rejects rows with both authors set or neither author set.
 2. **`chk_messages_kind_and_author`**:
    ```sql
-   (kind = 'message' AND house_id IS NOT NULL AND author_camper_id IS NOT NULL)
-   OR (kind = 'announcement' AND author_admin_id IS NOT NULL)
+   (kind = 'message' AND author_camper_id IS NOT NULL
+       AND ((decoration IS NULL AND house_id IS NOT NULL)
+            OR (decoration IS NOT NULL AND house_id IS NULL)))
+   OR (kind = 'announcement' AND author_admin_id IS NOT NULL AND decoration IS NULL)
    ```
-   - Rejects camper-authored announcements, camper broadcasts (`kind = 'message'` with `house_id IS NULL`), and admin-authored regular messages.
+   - Legacy Camper messages belong to a house and have no decoration. Camper posts on the [shared Christmas tree](#shared-christmas-tree-entries) have a decoration and a null house.
+   - Admin announcements have no decoration. To select camp-wide broadcasts, filter by both `kind = 'announcement'` and `house_id IS NULL`.
 3. **`chk_messages_deleted_by_single`**: `num_nonnulls(deleted_by_camper_id, deleted_by_admin_id) <= 1`
    - Ensures at most one soft-delete actor (camper or admin) is recorded.
 4. **`chk_messages_deleted_by_requires_deleted_at`**: `(deleted_by_camper_id IS NULL AND deleted_by_admin_id IS NULL) OR deleted_at IS NOT NULL`
