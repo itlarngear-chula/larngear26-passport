@@ -11,7 +11,7 @@ export const HOUSE_MEMBERS_MAX_OFFSET = 10_000;
 export type HouseDetail = {
   id: string;
   name: string;
-  /** Hex, e.g. "#3F3F95". */
+  /** Hex, e.g. "#RRGGBB". */
   color: string | null;
   themeKey: string | null;
   description: string | null;

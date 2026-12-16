@@ -41,7 +41,7 @@ export type CamperProfile = {
 export type CamperHouseSummary = {
   id: string;
   name: string;
-  /** Hex, e.g. "#3F3F95". */
+  /** Hex, e.g. "#RRGGBB". */
   color: string | null;
   themeKey: string | null;
 };
