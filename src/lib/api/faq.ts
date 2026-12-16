@@ -61,13 +61,18 @@ function mapStatusToCode(status: number): FaqErrorCode {
   return "UNKNOWN_ERROR";
 }
 
+export function resolveFaqApiUrl(path: string): string {
+  const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
+  return `${baseUrl}${path}`;
+}
+
 async function requestJson<T>(
   input: string,
   init: RequestInit = {},
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(input, {
+    response = await fetch(resolveFaqApiUrl(input), {
       ...init,
       credentials: "include",
       headers: {
