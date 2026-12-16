@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { shouldRetryFaqQuery } from "@/hooks/useFaq";
+import { adminDeleteCategory, adminDeleteFaq, getFaqs } from "@/lib/api/faq";
 import {
   getMockCamperFaqsForMode,
   isFaqMockFlag,
@@ -129,4 +130,78 @@ test("error helpers and query retry policy handle 4xx and 5xx cleanly", () => {
   const serverErr = new FaqApiError("INTERNAL_ERROR", 500);
   assert.equal(shouldRetryFaqQuery(0, serverErr), true);
   assert.equal(shouldRetryFaqQuery(1, serverErr), false);
+});
+
+test("HTTP client prefixes NEXT_PUBLIC_API_URL, sends credentials include, handles 204 and error envelopes", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalApiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const calls: Array<{ url: string; init?: RequestInit }> = [];
+
+  try {
+    process.env.NEXT_PUBLIC_API_URL = "https://api.camp.example";
+
+    // 1. GET /api/faq?q=... with NEXT_PUBLIC_API_URL + credentials: include
+    globalThis.fetch = (async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      calls.push({ url: String(input), init });
+      return new Response(JSON.stringify({ categories: [], updatedAt: null }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as typeof fetch;
+
+    const data = await getFaqs("ลานเกียร์");
+    assert.deepEqual(data, { categories: [], updatedAt: null });
+    assert.equal(
+      calls[0].url,
+      "https://api.camp.example/api/faq?q=%E0%B8%A5%E0%B8%B2%E0%B8%99%E0%B9%80%E0%B8%81%E0%B8%B5%E0%B8%A2%E0%B8%A3%E0%B9%8C",
+    );
+    assert.equal(calls[0].init?.credentials, "include");
+
+    // 2. 204 No Content response on DELETE
+    globalThis.fetch = (async () =>
+      new Response(null, { status: 204 })) as typeof fetch;
+    await adminDeleteFaq("faq-123");
+
+    // 3. Structured API error envelope (CATEGORY_NOT_EMPTY)
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          error: {
+            code: "CATEGORY_NOT_EMPTY",
+            message: "Category still has FAQs",
+          },
+        }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      )) as typeof fetch;
+
+    await assert.rejects(
+      () => adminDeleteCategory("cat-1"),
+      (err: unknown) =>
+        err instanceof FaqApiError &&
+        err.code === "CATEGORY_NOT_EMPTY" &&
+        err.status === 409,
+    );
+
+    // 4. Non-JSON 502 status fallback -> INTERNAL_ERROR
+    globalThis.fetch = (async () =>
+      new Response("Bad Gateway", { status: 502 })) as typeof fetch;
+
+    await assert.rejects(
+      () => getFaqs(),
+      (err: unknown) =>
+        err instanceof FaqApiError &&
+        err.code === "INTERNAL_ERROR" &&
+        err.status === 502,
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalApiUrl === undefined) {
+      delete process.env.NEXT_PUBLIC_API_URL;
+    } else {
+      process.env.NEXT_PUBLIC_API_URL = originalApiUrl;
+    }
+  }
 });
