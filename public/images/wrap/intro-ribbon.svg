@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="405.135" height="670" viewBox="0 0 405.135 670" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Vector" d="M283.596 0C171.173 18.1081 1.01928 57.9459 0.00645548 122.23C-1.00636 184.703 117.494 210.959 119.519 251.703C121.545 293.351 19.25 322.324 22.2885 382.986C25.327 458.135 222.827 508.838 327.147 582.176C364.622 608.432 384.878 638.311 405.135 670V525.135C300.814 461.757 82.0449 420.108 75.968 377.554C70.9039 343.149 154.968 297.878 151.93 243.554C148.891 181.081 36.468 161.162 35.4552 119.514C33.4295 70.6216 178.263 26.2568 283.596 0Z" fill="url(#paint0_radial_0_42)"/>
+<defs>
+<radialGradient id="paint0_radial_0_42" cx="0" cy="0" r="1" gradientTransform="matrix(141.797 335 -202.567 234.5 141.797 335)" gradientUnits="userSpaceOnUse">
+<stop offset="0.25" stop-color="#B09AEA"/>
+<stop offset="0.5" stop-color="#BDA9EE"/>
+<stop offset="1" stop-color="#FCCDEB"/>
+</radialGradient>
+</defs>
+</svg>
