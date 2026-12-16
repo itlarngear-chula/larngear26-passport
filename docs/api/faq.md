@@ -53,7 +53,7 @@ When no published FAQs match, returns `{ "categories": [], "updatedAt": null }`.
 
 Every route requires an Admin session (`requireAdmin`); campers get `403 FORBIDDEN`. Mutations also require a same-origin request. Responses are `Cache-Control: no-store`. JSON bodies are limited to 64 KB (`413 PAYLOAD_TOO_LARGE`).
 
-Needs the migrations `20261212171600_faq.sql` (BE-01) and `20261216090000_faq_admin_api.sql`.
+Needs the migrations `20261212171600_faq.sql` (BE-01) and `20261216110000_faq_admin_api.sql`.
 
 | Method and path                        | Body                                                   | Success                     |
 | -------------------------------------- | ------------------------------------------------------ | --------------------------- |
