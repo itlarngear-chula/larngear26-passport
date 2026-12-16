@@ -58,6 +58,7 @@ const payload = { decoration: "bell", name: "  Camper ", content: " hi 😀 " };
 await data(db.from("campers").insert(campers));
 const ownCookie = await cookie({ camper_id: own.id });
 const otherCookie = await cookie({ camper_id: other.id });
+const hiddenCookie = await cookie({ camper_id: expired.id });
 const expiredCookie = await cookie(
   { camper_id: expired.id },
   Date.now() - 10000,
@@ -85,7 +86,7 @@ console.log("PASS session, role, origin and anonymous Data API boundaries");
 const empty = await request(ownCookie);
 assert.equal(empty.status, 200);
 assert.equal(empty.headers.get("cache-control"), "no-store");
-assert.deepEqual(await empty.json(), { messages: [] });
+assert.deepEqual(await empty.json(), { messages: [], hasPostedToday: false });
 const invalid = await code(
   await request(ownCookie, {
     decoration: "star",
@@ -199,6 +200,11 @@ await data(
     })),
   ),
 );
+const hiddenFeed = await request(hiddenCookie);
+assert.equal(hiddenFeed.status, 200);
+const hiddenTree = await hiddenFeed.json();
+assert.equal(hiddenTree.hasPostedToday, true);
+assert.ok(hiddenTree.messages.every((message) => !message.isOwn));
 for (const [session, owns] of [
   [ownCookie, true],
   [otherCookie, false],

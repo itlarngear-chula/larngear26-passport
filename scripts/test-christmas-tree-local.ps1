@@ -36,7 +36,7 @@ try {
     docker exec $container createdb -U postgres $db
     if ($LASTEXITCODE -ne 0) { throw "Could not create isolated test database" }
     $startedDb = $true
-    Run-Sql "CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY, email text); GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;"
+    Run-Sql "CREATE SCHEMA auth; CREATE TABLE auth.users(id uuid PRIMARY KEY, email text); CREATE SCHEMA storage; CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]); CREATE TABLE storage.objects (bucket_id text); GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;"
     foreach ($migration in (Get-ChildItem supabase/migrations/*.sql | Sort-Object Name)) {
         Run-Sql (Get-Content $migration.FullName -Raw -Encoding utf8)
     }
