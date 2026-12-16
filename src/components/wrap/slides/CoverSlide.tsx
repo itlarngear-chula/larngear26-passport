@@ -78,7 +78,7 @@ export function CoverSlide({
           e.stopPropagation();
           onNext();
         }}
-        className="absolute top-[662px] left-1/2 z-10 flex w-[300px] -translate-x-1/2 cursor-pointer flex-col items-center gap-1 focus:outline-none"
+        className="absolute top-[662px] left-1/2 z-10 flex w-[300px] -translate-x-1/2 cursor-pointer flex-col items-center gap-1 rounded-full py-1 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
       >
         <img
           src="/images/wrap/chevron-up.svg"

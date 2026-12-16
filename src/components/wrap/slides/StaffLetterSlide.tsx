@@ -52,7 +52,7 @@ export function StaffLetterSlide({
             handleOpen();
           }}
           aria-label="แตะเพื่อเปิดอ่านจดหมาย"
-          className={`absolute top-[336px] left-[-17px] z-10 h-[446px] w-[572px] cursor-pointer focus:outline-none ${
+          className={`absolute top-[336px] left-[-17px] z-10 h-[446px] w-[572px] cursor-pointer rounded-2xl focus-visible:ring-2 focus-visible:ring-[#292d60] focus-visible:outline-none ${
             reducedMotion
               ? ""
               : "transition-transform duration-300 hover:scale-[1.02] active:scale-[0.98]"
@@ -110,7 +110,10 @@ export function StaffLetterSlide({
         </div>
 
         {/* Staff letter message printed inside the paper */}
-        <div className="absolute top-[46px] right-[46px] left-[50px] z-10 max-h-[248px] overflow-y-auto px-2 text-center">
+        <div
+          data-scrollable="true"
+          className="absolute top-[46px] right-[46px] left-[50px] z-10 max-h-[248px] touch-pan-y overflow-y-auto px-2 text-center"
+        >
           <p className="text-[16px] leading-[1.5] font-semibold whitespace-pre-line text-[#292d60]">
             {slide.text}
           </p>
