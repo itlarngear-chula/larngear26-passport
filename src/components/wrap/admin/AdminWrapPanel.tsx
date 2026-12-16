@@ -42,6 +42,11 @@ type ConfirmAction =
   | {
       kind: "publish_all";
       targets: Array<{ snapshotId: string; houseName: string }>;
+    }
+  | {
+      kind: "generate_overwrite";
+      houseId: string | "all";
+      affectedHouseNames: Array<string>;
     };
 
 function houseStatusLabel(summary: AdminWrapHouseSummary): {
@@ -145,6 +150,15 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
     setEditedBySnapshotId((prev) => ({ ...prev, [activeDraft.id]: next }));
   };
 
+  const clearEditedSnapshot = (snapshotId: string) => {
+    setEditedBySnapshotId((prev) => {
+      if (!(snapshotId in prev)) return prev;
+      const next = { ...prev };
+      delete next[snapshotId];
+      return next;
+    });
+  };
+
   const handleSaveDraft = async () => {
     if (!activeDraft) return;
     const errors = validateAdminSlides(currentSlides);
@@ -159,29 +173,67 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
         snapshotId: activeDraft.id,
         patch: { slides: currentSlides },
       });
-      setEditedBySnapshotId((prev) => ({
-        ...prev,
-        [saved.id]: saved.slides,
-      }));
+      clearEditedSnapshot(saved.id);
       notify("success", `บันทึก Draft v${saved.version} เรียบร้อยแล้ว`);
     } catch (err) {
       notify("error", getWrapErrorMessage(err));
     }
   };
 
-  const handleGenerate = async (houseId: string | "all") => {
+  const handleGenerate = async (houseId: string | "all"): Promise<boolean> => {
     try {
       const res = await generateMutation.mutateAsync({ houseId });
       setValidationErrors({});
+      if (houseId === "all") {
+        setEditedBySnapshotId({});
+      } else if (activeDraft) {
+        clearEditedSnapshot(activeDraft.id);
+      }
       notify(
         "success",
         houseId === "all"
           ? `สร้าง Draft ใหม่ครบ ${res.snapshots.length} บ้านแล้ว`
           : `สร้าง Draft ใหม่ของบ้าน${activeHouseSummary?.name ?? ""}แล้ว`,
       );
+      return true;
     } catch (err) {
       notify("error", getWrapErrorMessage(err));
+      return false;
     }
+  };
+
+  const requestGenerate = (houseId: string | "all") => {
+    if (houseId === "all") {
+      const affected = houses
+        .filter((h) => h.draftSnapshot !== null)
+        .map((h) => h.house.name);
+      if (affected.length > 0) {
+        setConfirmAction({
+          kind: "generate_overwrite",
+          houseId: "all",
+          affectedHouseNames: affected,
+        });
+        return;
+      }
+      void handleGenerate("all");
+      return;
+    }
+
+    const houseSummary = houses.find((h) => h.house.id === houseId);
+    const hasExistingDraft =
+      Boolean(activeDraft) || Boolean(houseSummary?.draftSnapshot);
+    if (hasExistingDraft) {
+      setConfirmAction({
+        kind: "generate_overwrite",
+        houseId,
+        affectedHouseNames: [
+          activeHouseSummary?.name ?? houseSummary?.house.name ?? "",
+        ],
+      });
+      return;
+    }
+
+    void handleGenerate(houseId);
   };
 
   const handleToggleGlobalOpen = async () => {
@@ -220,8 +272,38 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
   const handleExecuteConfirm = async () => {
     if (!confirmAction) return;
     try {
+      if (confirmAction.kind === "generate_overwrite") {
+        const ok = await handleGenerate(confirmAction.houseId);
+        if (ok) {
+          setConfirmAction(null);
+        }
+        return;
+      }
+
       if (confirmAction.kind === "publish_one") {
+        const unsavedSlides = editedBySnapshotId[confirmAction.snapshotId];
+        if (unsavedSlides) {
+          const errors = validateAdminSlides(unsavedSlides);
+          if (Object.keys(errors).length > 0) {
+            if (confirmAction.snapshotId === activeDraft?.id) {
+              setValidationErrors(errors);
+            }
+            notify(
+              "error",
+              `Draft บ้าน${confirmAction.houseName} มีข้อมูลไม่ถูกต้อง กรุณาแก้ไขก่อนเผยแพร่`,
+            );
+            setConfirmAction(null);
+            return;
+          }
+          await updateSnapshotMutation.mutateAsync({
+            snapshotId: confirmAction.snapshotId,
+            patch: { slides: unsavedSlides },
+          });
+          clearEditedSnapshot(confirmAction.snapshotId);
+        }
+
         await publishMutation.mutateAsync(confirmAction.snapshotId);
+        clearEditedSnapshot(confirmAction.snapshotId);
         notify("success", `เผยแพร่ Wrap บ้าน${confirmAction.houseName}แล้ว`);
       } else if (confirmAction.kind === "unpublish_one") {
         await unpublishMutation.mutateAsync(confirmAction.snapshotId);
@@ -231,7 +313,33 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
         );
       } else {
         for (const target of confirmAction.targets) {
+          const unsavedSlides = editedBySnapshotId[target.snapshotId];
+          if (!unsavedSlides) continue;
+          const errors = validateAdminSlides(unsavedSlides);
+          if (Object.keys(errors).length > 0) {
+            if (target.snapshotId === activeDraft?.id) {
+              setValidationErrors(errors);
+            }
+            notify(
+              "error",
+              `Draft บ้าน${target.houseName} มีข้อมูลไม่ถูกต้อง กรุณาแก้ไขก่อนเผยแพร่`,
+            );
+            setConfirmAction(null);
+            return;
+          }
+        }
+
+        for (const target of confirmAction.targets) {
+          const unsavedSlides = editedBySnapshotId[target.snapshotId];
+          if (unsavedSlides) {
+            await updateSnapshotMutation.mutateAsync({
+              snapshotId: target.snapshotId,
+              patch: { slides: unsavedSlides },
+            });
+            clearEditedSnapshot(target.snapshotId);
+          }
           await publishMutation.mutateAsync(target.snapshotId);
+          clearEditedSnapshot(target.snapshotId);
         }
         notify(
           "success",
@@ -252,7 +360,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
     }));
 
   const isConfirmBusy =
-    publishMutation.isPending || unpublishMutation.isPending;
+    publishMutation.isPending ||
+    unpublishMutation.isPending ||
+    updateSnapshotMutation.isPending ||
+    generateMutation.isPending;
 
   if (listQuery.isLoading) {
     return (
@@ -314,7 +425,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
             <button
               type="button"
               disabled={generateMutation.isPending}
-              onClick={() => void handleGenerate("all")}
+              onClick={() => requestGenerate("all")}
               className="text-button rounded-xl border border-white/20 px-4 py-2 font-medium hover:bg-white/10 disabled:opacity-50"
             >
               Generate Draft ทุกบ้าน
@@ -409,6 +520,22 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
         <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0d193b] p-5">
           {detailQuery.isLoading ? (
             <p className="text-body opacity-75">กำลังโหลดข้อมูลบ้าน…</p>
+          ) : detailQuery.error || (activeHouseId && !detailQuery.data) ? (
+            <div className="rounded-xl border border-rose-500/30 bg-rose-950/30 p-5 text-[#FEFFED]">
+              <p className="text-th-h3 font-semibold">
+                โหลดข้อมูลบ้าน{activeHouseSummary?.name ?? ""}ไม่สำเร็จ
+              </p>
+              <p className="text-body mt-1 opacity-80">
+                {getWrapErrorMessage(detailQuery.error)}
+              </p>
+              <button
+                type="button"
+                onClick={() => void detailQuery.refetch()}
+                className="text-button mt-4 rounded-xl bg-white/15 px-4 py-2 font-medium hover:bg-white/25"
+              >
+                ลองใหม่อีกครั้ง
+              </button>
+            </div>
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
@@ -429,7 +556,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                   <button
                     type="button"
                     disabled={generateMutation.isPending || !activeHouseId}
-                    onClick={() => void handleGenerate(activeHouseId)}
+                    onClick={() => requestGenerate(activeHouseId)}
                     className="text-button rounded-xl border border-white/20 px-3.5 py-2 font-medium hover:bg-white/10 disabled:opacity-50"
                   >
                     {activeDraft ? "สร้าง Draft ใหม่" : "สร้าง Draft"}
@@ -795,29 +922,40 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
         />
       )}
 
-      {/* Confirmation Dialog for Publish / Publish All / Unpublish */}
+      {/* Confirmation Dialog for Publish / Publish All / Unpublish / Overwrite Draft */}
       <ConfirmDialog
         open={confirmAction !== null}
         busy={isConfirmBusy}
-        danger={confirmAction?.kind === "unpublish_one"}
+        danger={
+          confirmAction?.kind === "unpublish_one" ||
+          confirmAction?.kind === "generate_overwrite"
+        }
         title={
-          confirmAction?.kind === "publish_all"
-            ? `ยืนยันเผยแพร่ Wrap ทั้งหมด (${confirmAction.targets.length} บ้าน)?`
-            : confirmAction?.kind === "unpublish_one"
-              ? `ยกเลิกการเผยแพร่ Wrap บ้าน${confirmAction.houseName}?`
-              : `ยืนยันเผยแพร่ Wrap บ้าน${confirmAction?.houseName ?? ""}?`
+          confirmAction?.kind === "generate_overwrite"
+            ? confirmAction.houseId === "all"
+              ? `ยืนยันสร้าง Draft ใหม่ทับของเดิม (${confirmAction.affectedHouseNames.length} บ้าน)?`
+              : `ยืนยันสร้าง Draft ใหม่ทับบ้าน${confirmAction.affectedHouseNames[0] ?? ""}?`
+            : confirmAction?.kind === "publish_all"
+              ? `ยืนยันเผยแพร่ Wrap ทั้งหมด (${confirmAction.targets.length} บ้าน)?`
+              : confirmAction?.kind === "unpublish_one"
+                ? `ยกเลิกการเผยแพร่ Wrap บ้าน${confirmAction.houseName}?`
+                : `ยืนยันเผยแพร่ Wrap บ้าน${confirmAction?.houseName ?? ""}?`
         }
         description={
-          confirmAction?.kind === "publish_all"
-            ? "Draft ของทุกบ้านที่พร้อมจะถูกเผยแพร่แทนเวอร์ชันเดิม และน้องค่ายจะมองเห็นได้ทันทีเมื่อเปิดระบบ Wrap"
-            : confirmAction?.kind === "unpublish_one"
-              ? "น้องค่ายในบ้านนี้จะไม่เห็น Wrap จนกว่าจะมีการเผยแพร่ใหม่อีกครั้ง"
-              : "เมื่อเผยแพร่แล้วจะไม่สามารถแก้ไขเวอร์ชันนี้โดยตรงได้ (หากต้องการแก้ภายหลังต้องสร้าง Draft ใหม่)"
+          confirmAction?.kind === "generate_overwrite"
+            ? `Draft เดิมที่ยังไม่ได้เผยแพร่จะถูกเขียนทับ (${confirmAction.affectedHouseNames.map((n) => `บ้าน${n}`).join(", ")}) ยืนยันดำเนินการต่อหรือไม่?`
+            : confirmAction?.kind === "publish_all"
+              ? "Draft ของทุกบ้านที่พร้อมจะถูกบันทึกและเผยแพร่แทนเวอร์ชันเดิม และน้องค่ายจะมองเห็นได้ทันทีเมื่อเปิดระบบ Wrap"
+              : confirmAction?.kind === "unpublish_one"
+                ? "น้องค่ายในบ้านนี้จะไม่เห็น Wrap จนกว่าจะมีการเผยแพร่ใหม่อีกครั้ง"
+                : "การแก้ไขที่ยังไม่บันทึกจะถูกบันทึกก่อนเผยแพร่ และเมื่อเผยแพร่แล้วจะไม่สามารถแก้ไขเวอร์ชันนี้โดยตรงได้"
         }
         confirmLabel={
-          confirmAction?.kind === "unpublish_one"
-            ? "ยืนยัน Unpublish"
-            : "ยืนยันเผยแพร่"
+          confirmAction?.kind === "generate_overwrite"
+            ? "ยืนยันสร้าง Draft ใหม่"
+            : confirmAction?.kind === "unpublish_one"
+              ? "ยืนยัน Unpublish"
+              : "ยืนยันเผยแพร่"
         }
         onCancel={() => setConfirmAction(null)}
         onConfirm={() => void handleExecuteConfirm()}
