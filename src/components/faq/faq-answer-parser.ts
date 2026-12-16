@@ -7,7 +7,8 @@ export type FaqAnswerBlock =
   | { type: "paragraph"; lines: Array<Array<FaqInlineToken>> }
   | { type: "list"; items: Array<Array<FaqInlineToken>> };
 
-const INLINE_PATTERN = /(\*\*[^*\n]+\*\*|https?:\/\/[^\s<>()]+[^\s<>().,;!?])/g;
+const INLINE_PATTERN =
+  /(\*\*[^*\n]+\*\*|https?:\/\/[^\s<>()\u0E00-\u0E7F]+[^\s<>().,;!?\u0E00-\u0E7F])/g;
 const BULLET_LINE_RE = /^\s*(?:[-*•])\s+(.+)$/;
 
 /**
