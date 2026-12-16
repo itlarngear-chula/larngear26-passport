@@ -41,7 +41,12 @@ export type FaqValidationResult<T> =
 const UNICODE_BLANK_RE = /^[\s\u200B\uFEFF]*$/u;
 const SCRIPT_BLOCK_RE = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
 const STYLE_BLOCK_RE = /<style\b[^>]*>[\s\S]*?<\/style>/gi;
-const HTML_TAG_RE = /<\/?[^>]+>/g;
+/**
+ * Matches only real HTML tag names (with word boundary) so normal text like
+ * "ส่วนสูง < 150 ซม. หรือ > 190 ซม." or "<camp@example.com>" is preserved.
+ */
+const HTML_TAG_RE =
+  /<\/?(?:a|abbr|audio|b|blockquote|body|br|button|canvas|code|div|em|embed|form|h[1-6]|head|hr|html|i|iframe|img|input|label|li|link|main|meta|nav|noscript|object|ol|option|p|pre|script|section|select|small|source|span|strong|style|svg|table|tbody|td|textarea|tfoot|th|thead|title|tr|u|ul|video)\b[^>]*>/gi;
 const UNSAFE_SCHEME_RE =
   /\b(?:javascript|vbscript)\s*:|\bdata\s*:\s*text\/html/gi;
 
@@ -166,18 +171,32 @@ export function groupPublishedFaqs(
   return { categories, updatedAt: latestUpdatedAt };
 }
 
-const FAQS_PUBLIC_SELECT =
-  "id,category_id,category_name,category_sort_order,question,answer,sort_order,updated_at";
+interface FaqJoinedDbRow {
+  id: string;
+  category_id: string;
+  question: string;
+  answer: string;
+  sort_order: number;
+  updated_at: string;
+  category:
+    | { id: string; name: string; sort_order: number }
+    | Array<{ id: string; name: string; sort_order: number }>
+    | null;
+}
+
+const FAQS_JOINED_SELECT =
+  "id,category_id,question,answer,sort_order,updated_at,category:faq_categories!inner(id,name,sort_order)";
 
 export async function fetchPublishedFaqs(
   query: string | null = null,
   database = authDatabase(),
 ): Promise<CamperFaqResponse> {
   const { data, error } = await database
-    .from("faqs_public")
-    .select(FAQS_PUBLIC_SELECT)
-    .order("category_sort_order", { ascending: true })
-    .order("category_id", { ascending: true })
+    .from("faqs")
+    .select(FAQS_JOINED_SELECT)
+    .eq("is_published", true)
+    .is("deleted_at", null)
+    .is("faq_categories.deleted_at", null)
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
 
@@ -185,6 +204,22 @@ export async function fetchPublishedFaqs(
     throw new Error("Could not load published FAQs");
   }
 
-  const rows = (data ?? []) as unknown as Array<FaqPublicRow>;
+  const joined = (data ?? []) as unknown as Array<FaqJoinedDbRow>;
+  const rows: Array<FaqPublicRow> = [];
+  for (const item of joined) {
+    const cat = Array.isArray(item.category) ? item.category[0] : item.category;
+    if (!cat) continue;
+    rows.push({
+      id: item.id,
+      category_id: item.category_id,
+      category_name: cat.name,
+      category_sort_order: cat.sort_order,
+      question: item.question,
+      answer: item.answer,
+      sort_order: item.sort_order,
+      updated_at: item.updated_at,
+    });
+  }
+
   return groupPublishedFaqs(rows, query);
 }

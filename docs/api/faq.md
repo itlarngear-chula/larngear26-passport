@@ -6,7 +6,7 @@ Shared validation limits and cache settings live in `src/config/faq-rules.ts` (`
 - `questionMax`: `300`
 - `answerMax`: `5000`
 - `searchQueryMax`: `100`
-- `allowedFormatting`: `plain-text-with-linebreaks` (HTML tags, `<script>`, `<style>`, and unsafe URI schemes are stripped)
+- `allowedFormatting`: `plain-text-with-linebreaks` (real HTML tags, `<script>`, `<style>`, and unsafe URI schemes are stripped while normal `<` / `>` comparisons and email angle brackets are preserved; frontend must render answers as plain text and never use `dangerouslySetInnerHTML`)
 - `camperCacheMaxAgeSeconds`: `60` (`Cache-Control: private, max-age=60, stale-while-revalidate=30`, `Vary: Cookie`)
 
 ---
