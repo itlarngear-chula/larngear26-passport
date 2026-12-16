@@ -15,8 +15,8 @@ try {
         docker exec $Container createdb -U postgres $database
         if ($LASTEXITCODE -ne 0) { throw "Could not create $database" }
         $createdDatabases += $database
-        # Minimal Auth FK fixture; this does not test the GoTrue service.
-        Invoke-TestSql $database "CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY, email text); CREATE EXTENSION pgtap; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;" | Out-Null
+        # Minimal Auth and Storage fixtures for migrations in the isolated database.
+        Invoke-TestSql $database "CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY, email text); CREATE SCHEMA storage; CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]); CREATE TABLE storage.objects (bucket_id text); CREATE EXTENSION pgtap; GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;" | Out-Null
         $migrations = Get-ChildItem (Join-Path $repoRoot "supabase/migrations/*.sql") | Sort-Object Name
         foreach ($migration in $migrations) {
             if ($scenario -eq "upgrade" -and $migration.Name -eq "20261213090000_messages_storage_permissions.sql") {
