@@ -2,6 +2,7 @@
 
 import { notFound } from "next/navigation";
 import { useState } from "react";
+import { WRAP_SLIDE_REGISTRY } from "@/components/wrap/registry";
 import { WrapViewer } from "@/components/wrap/viewer/WrapViewer";
 import {
   MOCK_MISSING_DATA_SNAPSHOT,
@@ -98,6 +99,7 @@ export default function WrapViewerDevPage() {
         <WrapViewer
           slides={slides}
           theme={theme}
+          registry={WRAP_SLIDE_REGISTRY}
           onClose={() => setViewerOpen(false)}
         />
       )}
