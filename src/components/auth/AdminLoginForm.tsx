@@ -1,14 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/TextField";
+import { AUTH_ROUTES, sanitizeReturnTo } from "@/config/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthError, getErrorMessage } from "@/lib/auth/errors";
-
-// Admin home. Its content belongs to [07].
-const ADMIN_HOME_PATH = "/admin";
 
 // BE-03 admin login: the identifier is a student ID of 1–32 digits.
 const STUDENT_ID_PATTERN = /^[0-9]{1,32}$/;
@@ -29,8 +27,15 @@ function validatePassword(value: string) {
 
 export function AdminLoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, status, adminLogin, logout, isLoggingIn, isLoggingOut } =
     useAuth();
+  // Back to the admin page they came from, else admin home ([07]).
+  const returnTo = sanitizeReturnTo(
+    searchParams.get("returnTo"),
+    AUTH_ROUTES.adminHome,
+    { disallowGroups: ["camper", "public"] },
+  );
 
   const [studentId, setStudentId] = useState("");
   const [password, setPassword] = useState("");
@@ -39,11 +44,11 @@ export function AdminLoginForm() {
   const idRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
-  // Signed-in admins (already, or just now) go straight to /admin.
+  // Signed in as admin already, or just now: leave /admin/login.
   const isAdmin = user?.role === "admin";
   useEffect(() => {
-    if (isAdmin) router.replace(ADMIN_HOME_PATH);
-  }, [isAdmin, router]);
+    if (isAdmin) router.replace(returnTo);
+  }, [isAdmin, router, returnTo]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

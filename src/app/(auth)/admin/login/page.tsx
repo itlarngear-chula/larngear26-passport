@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AdminLoginForm } from "@/components/auth/AdminLoginForm";
 import { LoginBackground } from "@/components/auth/LoginBackground";
 
@@ -12,7 +13,9 @@ export default function AdminLoginPage() {
   return (
     <main className="bg-plain-cream relative flex min-h-dvh flex-1 flex-col overflow-hidden">
       <LoginBackground />
-      <AdminLoginForm />
+      <Suspense fallback={null}>
+        <AdminLoginForm />
+      </Suspense>
     </main>
   );
 }
