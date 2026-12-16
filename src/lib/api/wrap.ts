@@ -42,11 +42,13 @@ function parseErrorCode(body: unknown, status: number): WrapErrorCode {
   return "UNKNOWN_ERROR";
 }
 
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
+
 async function wrapRequest<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, {
-      credentials: "same-origin",
+    response = await fetch(`${BASE_URL}${path}`, {
+      credentials: "include",
       ...init,
       headers: {
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
