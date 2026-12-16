@@ -69,3 +69,15 @@ test("rejects strings PostgreSQL cannot store", () => {
     },
   );
 });
+
+test("rejects text made only of invisible formatting and whitespace", () => {
+  const result = parsePostMessage({
+    decoration: "sock",
+    name: "\u200b",
+    content: " \u200d ",
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    details: { name: "Name is required.", content: "Message is required." },
+  });
+});

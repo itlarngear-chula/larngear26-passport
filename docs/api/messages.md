@@ -20,7 +20,7 @@ type TreeMessage = {
 };
 ```
 
-Return at most 12 messages posted on the current calendar day in `Asia/Bangkok`. Always include the caller's own message if present, leaving up to 11 slots for other Campers. Otherwise, fill up to 12 slots with other Campers' messages. Sample other messages without duplicates on each request. An empty tree returns `{ "messages": [] }`. Set `isOwn` on the server for each item. The FE uses it to determine whether the Camper already posted today and puts that item first for display.
+Return at most 12 messages posted on the current calendar day in `Asia/Bangkok`. Always include the caller's own message if present, leaving up to 11 slots for other Campers. Otherwise, fill up to 12 slots with other Campers' messages. Sample other messages without duplicates on each request. The response is `{ messages, hasPostedToday }`. An empty tree has an empty `messages` array. Use `hasPostedToday` to disable posting even when an Admin hides the post. Use `isOwn` to identify the visible own decoration and put it first.
 
 This endpoint takes no pagination or house filters. The FE uses manual refresh. Each new request uses the current Thai calendar day, including the first refresh after midnight.
 
