@@ -39,34 +39,18 @@ export type FaqValidationResult<T> =
   { ok: true; value: T } | { ok: false; details: Record<string, string> };
 
 const UNICODE_BLANK_RE = /^[\s\u200B\uFEFF]*$/u;
-const SCRIPT_BLOCK_RE = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
-const STYLE_BLOCK_RE = /<style\b[^>]*>[\s\S]*?<\/style>/gi;
-/**
- * Matches only real HTML tag names (with word boundary) so normal text like
- * "ส่วนสูง < 150 ซม. หรือ > 190 ซม." or "<camp@example.com>" is preserved.
- */
-const HTML_TAG_RE =
-  /<\/?(?:a|abbr|audio|b|blockquote|body|br|button|canvas|code|div|em|embed|form|h[1-6]|head|hr|html|i|iframe|img|input|label|li|link|main|meta|nav|noscript|object|ol|option|p|pre|script|section|select|small|source|span|strong|style|svg|table|tbody|td|textarea|tfoot|th|thead|title|tr|u|ul|video)\b[^>]*>/gi;
-const UNSAFE_SCHEME_RE =
-  /\b(?:javascript|vbscript)\s*:|\bdata\s*:\s*text\/html/gi;
 
 export function isUnicodeBlank(value: string): boolean {
   return UNICODE_BLANK_RE.test(value);
 }
 
 /**
- * Sanitizes FAQ answer text to prevent XSS and unsafe HTML injection while
- * preserving Thai text and line breaks.
+ * Normalizes FAQ answer line breaks and outer whitespace while preserving the
+ * text as-is. Frontend renderers must display answers as plain text (never
+ * using `dangerouslySetInnerHTML`) so literal `<`, `>`, and colons stay intact.
  */
 export function sanitizeFaqAnswer(input: string): string {
-  const normalized = input.replace(/\r\n?/g, "\n");
-  const stripped = normalized
-    .replace(SCRIPT_BLOCK_RE, "")
-    .replace(STYLE_BLOCK_RE, "")
-    .replace(HTML_TAG_RE, "")
-    .replace(UNSAFE_SCHEME_RE, "");
-
-  return stripped.trim();
+  return input.replace(/\r\n?/g, "\n").trim();
 }
 
 export function faqErrorResponse(
