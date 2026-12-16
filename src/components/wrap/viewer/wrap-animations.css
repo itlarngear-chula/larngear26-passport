@@ -1,0 +1,153 @@
+/* Spotify Wrapped-style slide transitions and staggered choreography */
+
+@keyframes wrap-slide-in-up {
+  0% {
+    opacity: 0.25;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wrap-slide-in-next {
+  0% {
+    opacity: 0;
+    transform: translateX(28%) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes wrap-slide-in-prev {
+  0% {
+    opacity: 0;
+    transform: translateX(-28%) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes wrap-slide-out-dim {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes wrap-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wrap-pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.76);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes wrap-rise-in {
+  0% {
+    opacity: 0;
+    transform: translateY(48px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wrap-float-gentle {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+@keyframes wrap-letter-unfold {
+  0% {
+    opacity: 0;
+    transform: translateY(42px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.wrap-enter-up {
+  animation: wrap-slide-in-up 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wrap-enter-next {
+  animation: wrap-slide-in-next 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wrap-enter-prev {
+  animation: wrap-slide-in-prev 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wrap-exit-dim {
+  animation: wrap-slide-out-dim 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wrap-anim-fade-up {
+  animation: wrap-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wrap-anim-pop {
+  animation: wrap-pop-in 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wrap-anim-rise {
+  animation: wrap-rise-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wrap-anim-float {
+  animation: wrap-float-gentle 3.4s ease-in-out infinite;
+}
+
+.wrap-anim-letter {
+  animation: wrap-letter-unfold 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wrap-enter-up,
+  .wrap-enter-next,
+  .wrap-enter-prev,
+  .wrap-exit-dim,
+  .wrap-anim-fade-up,
+  .wrap-anim-pop,
+  .wrap-anim-rise,
+  .wrap-anim-float,
+  .wrap-anim-letter {
+    animation: none !important;
+  }
+}

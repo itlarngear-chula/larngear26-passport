@@ -17,7 +17,8 @@ export interface WrapSlideRenderProps<
   onClose: () => void;
   /**
    * Allows an interactive slide (such as `staff_letter` while the envelope is
-   * closed) to temporarily suppress tap/swipe navigation and auto-advance.
+   * closed) to temporarily suppress forward tap/swipe navigation and
+   * auto-advance while still allowing back navigation.
    */
   onLockNavigation: (locked: boolean) => void;
 }
@@ -25,9 +26,8 @@ export interface WrapSlideRenderProps<
 export type WrapSlideComponent<T extends KnownWrapSlide = KnownWrapSlide> =
   ComponentType<WrapSlideRenderProps<T>>;
 
-export type WrapSlideRegistry = Partial<
-  Record<
-    KnownWrapSlideType,
-    ComponentType<WrapSlideRenderProps<KnownWrapSlide>>
-  >
->;
+export type WrapSlideRegistry = {
+  [K in KnownWrapSlideType]?: WrapSlideComponent<
+    Extract<KnownWrapSlide, { type: K }>
+  >;
+};
