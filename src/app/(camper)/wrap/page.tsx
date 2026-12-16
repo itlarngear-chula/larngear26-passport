@@ -20,7 +20,7 @@ export default function CamperWrapPage() {
     return <WrapStateScreen kind="loading" theme={theme} />;
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <WrapStateScreen
         kind="error"
@@ -39,12 +39,27 @@ export default function CamperWrapPage() {
 
   if (data.status === "not_open" || !data.isOpen) {
     return (
-      <WrapStateScreen kind="not_open" theme={theme} opensAt={data.opensAt} />
+      <WrapStateScreen
+        kind="not_open"
+        theme={theme}
+        opensAt={data.opensAt}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
     );
   }
 
   if (data.status === "not_published" || !data.snapshot) {
-    return <WrapStateScreen kind="not_published" theme={theme} />;
+    return (
+      <WrapStateScreen
+        kind="not_published"
+        theme={theme}
+        onRetry={() => {
+          void refetch();
+        }}
+      />
+    );
   }
 
   return (
