@@ -67,60 +67,62 @@ const HOUSE_THEME_BASE = {
   gradientTo: "#DBBCF5",
 } as const;
 
+// High-contrast Wrap accent tints derived from each house's official color so
+// text, progress bars, and highlights never blend into the #292d60 navy canvas.
 const BASIL_THEME: HouseTheme = {
   ...HOUSE_THEME_BASE,
   key: "basil",
   houseName: "บาซิล",
-  accentPrimary: "#009440",
-  gradientFrom: "#009440",
+  accentPrimary: "#5CE094",
+  gradientFrom: "#5CE094",
 };
 
 const BAZOOKA_THEME: HouseTheme = {
   ...HOUSE_THEME_BASE,
   key: "bazooka",
   houseName: "บาซูก้า",
-  accentPrimary: "#FE2510",
-  gradientFrom: "#FE2510",
+  accentPrimary: "#FF7A70",
+  gradientFrom: "#FF7A70",
 };
 
 const BAMEE_THEME: HouseTheme = {
   ...HOUSE_THEME_BASE,
   key: "bamee",
   houseName: "บาหมี่",
-  accentPrimary: "#FFCC33",
-  gradientFrom: "#FFCC33",
+  accentPrimary: "#FFD666",
+  gradientFrom: "#FFD666",
 };
 
 const BANANA_THEME: HouseTheme = {
   ...HOUSE_THEME_BASE,
   key: "banana",
   houseName: "บานาน่า",
-  accentPrimary: "#FFFF66",
-  gradientFrom: "#FFFF66",
+  accentPrimary: "#FFF58A",
+  gradientFrom: "#FFF58A",
 };
 
 const BABYLON_THEME: HouseTheme = {
   ...HOUSE_THEME_BASE,
   key: "babylon",
   houseName: "บาบิโลน",
-  accentPrimary: "#27548A",
-  gradientFrom: "#27548A",
+  accentPrimary: "#7DBBFF",
+  gradientFrom: "#7DBBFF",
 };
 
 const BARTENDER_THEME: HouseTheme = {
   ...HOUSE_THEME_BASE,
   key: "bartender",
   houseName: "บาเทนเดอร์",
-  accentPrimary: "#B22222",
-  gradientFrom: "#B22222",
+  accentPrimary: "#FF7892",
+  gradientFrom: "#FF7892",
 };
 
 const BAROQUE_THEME: HouseTheme = {
   ...HOUSE_THEME_BASE,
   key: "baroque",
   houseName: "บารูเก้",
-  accentPrimary: "#33CCFF",
-  gradientFrom: "#33CCFF",
+  accentPrimary: "#7BE0FF",
+  gradientFrom: "#7BE0FF",
 };
 
 const BABOON_THEME: HouseTheme = {

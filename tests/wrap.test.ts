@@ -81,13 +81,13 @@ test("mock fixtures cover all 8 houses with exact Basil and Baboon Figma values 
       err instanceof WrapApiError && err.code === "INTERNAL_ERROR",
   );
 
-  assert.equal(resolveWrapHouseTheme("basil").accentPrimary, "#009440");
-  assert.equal(resolveWrapHouseTheme("bazooka").accentPrimary, "#FE2510");
-  assert.equal(resolveWrapHouseTheme("bamee").accentPrimary, "#FFCC33");
-  assert.equal(resolveWrapHouseTheme("banana").accentPrimary, "#FFFF66");
-  assert.equal(resolveWrapHouseTheme("babylon").accentPrimary, "#27548A");
-  assert.equal(resolveWrapHouseTheme("bartender").accentPrimary, "#B22222");
-  assert.equal(resolveWrapHouseTheme("baroque").accentPrimary, "#33CCFF");
+  assert.equal(resolveWrapHouseTheme("basil").accentPrimary, "#5CE094");
+  assert.equal(resolveWrapHouseTheme("bazooka").accentPrimary, "#FF7A70");
+  assert.equal(resolveWrapHouseTheme("bamee").accentPrimary, "#FFD666");
+  assert.equal(resolveWrapHouseTheme("banana").accentPrimary, "#FFF58A");
+  assert.equal(resolveWrapHouseTheme("babylon").accentPrimary, "#7DBBFF");
+  assert.equal(resolveWrapHouseTheme("bartender").accentPrimary, "#FF7892");
+  assert.equal(resolveWrapHouseTheme("baroque").accentPrimary, "#7BE0FF");
   assert.equal(resolveWrapHouseTheme("baboon").accentPrimary, "#FCCDEB");
 });
 
