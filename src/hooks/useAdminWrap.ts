@@ -6,7 +6,6 @@ import {
   adminGetHouseWrap,
   adminListWrap,
   adminPublish,
-  adminSaveManualInputs,
   adminUnpublish,
   adminUpdateSettings,
   adminUpdateSnapshot,
@@ -15,7 +14,6 @@ import type {
   AdminGenerateWrapRequest,
   AdminHouseWrapDetail,
   AdminListWrapResponse,
-  AdminManualWrapInputs,
   AdminUpdateSnapshotRequest,
   AdminWrapSettings,
   WrapApiError,
@@ -90,27 +88,6 @@ export function useAdminUpdateSnapshot() {
     onSuccess: (snapshot) => {
       void queryClient.invalidateQueries({
         queryKey: wrapQueryKeys.adminHouse(snapshot.houseId),
-      });
-      void queryClient.invalidateQueries({
-        queryKey: wrapQueryKeys.adminList(),
-      });
-    },
-  });
-}
-
-export function useAdminSaveManualInputs() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      houseId,
-      inputs,
-    }: {
-      houseId: string;
-      inputs: AdminManualWrapInputs;
-    }) => adminSaveManualInputs(houseId, inputs),
-    onSuccess: (_data, variables) => {
-      void queryClient.invalidateQueries({
-        queryKey: wrapQueryKeys.adminHouse(variables.houseId),
       });
       void queryClient.invalidateQueries({
         queryKey: wrapQueryKeys.adminList(),

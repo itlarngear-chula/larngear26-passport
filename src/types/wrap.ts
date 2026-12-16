@@ -1,20 +1,21 @@
 /**
  * Wire types for the LG Wrap feature (`[04]` IT-04-FE-01).
  *
- * Provisional until `docs/api/wrap.md` (BE-03 / BE-04) lands.
+ * Matches the 7-slide Figma & Linear spec (`cover`, `camp_intro`, `badges`,
+ * `game_score`, `house_messages`, `staff_letter`, `closing`).
  * Unknown slide types are represented by `UnknownWrapSlide` and safely
  * skipped by `filterRenderableSlides()` so newer backend slides never crash
  * older clients.
  */
 
 export const KNOWN_WRAP_SLIDE_TYPES = [
-  "intro",
-  "stats",
-  "highlight",
-  "top_contributors",
-  "award",
-  "gallery",
-  "outro",
+  "cover",
+  "camp_intro",
+  "badges",
+  "game_score",
+  "house_messages",
+  "staff_letter",
+  "closing",
 ] as const;
 
 export type KnownWrapSlideType = (typeof KNOWN_WRAP_SLIDE_TYPES)[number];
@@ -26,81 +27,71 @@ interface WrapSlideBase {
   overriddenFields?: Array<string>;
 }
 
-export interface WrapIntroSlide extends WrapSlideBase {
-  type: "intro";
-  title: string;
-  subtitle: string | null;
-  coverImageUrl: string | null;
+/** Frame 1-1: Cover slide with swipe-up prompt. */
+export interface WrapCoverSlide extends WrapSlideBase {
+  type: "cover";
+  title?: string;
+  swipeHint?: string;
 }
 
-export interface WrapStatMetric {
-  key: string;
-  label: string;
-  value: number | string;
-  unit?: string | null;
+/** Frame 1-2: Camp duration and house intro with ribbon path. */
+export interface WrapCampIntroSlide extends WrapSlideBase {
+  type: "camp_intro";
+  days: number;
+  houseName: string;
+  headline?: string;
+  subline?: string;
 }
 
-export interface WrapStatsSlide extends WrapSlideBase {
-  type: "stats";
-  title: string;
-  metrics: Array<WrapStatMetric>;
+/** Frame 2-1: Unlocked badges count (`null` hides the slide; `0` displays 0). */
+export interface WrapBadgesSlide extends WrapSlideBase {
+  type: "badges";
+  count: number | null;
+  headline?: string;
+  subline?: string;
 }
 
-export interface WrapHighlightSlide extends WrapSlideBase {
-  type: "highlight";
-  title: string;
-  quote: string;
-  authorLabel: string | null;
-  imageUrl: string | null;
+/** Frame 3-1: House total game score (`null` hides the slide; `0` displays 0). */
+export interface WrapGameScoreSlide extends WrapSlideBase {
+  type: "game_score";
+  points: number | null;
+  headline?: string;
+  subline?: string;
 }
 
-export interface WrapContributorItem {
-  displayName: string;
-  avatarKey: string | null;
-  count: number;
-  label?: string | null;
+/** Frame 4-1: Messages/letters left on the house board (`null` hides; `0` displays 0). */
+export interface WrapHouseMessagesSlide extends WrapSlideBase {
+  type: "house_messages";
+  count: number | null;
+  label?: string;
+  unit?: string;
 }
 
-export interface WrapTopContributorsSlide extends WrapSlideBase {
-  type: "top_contributors";
-  title: string;
-  items: Array<WrapContributorItem>;
+/** Frames 5-1 & 5-2: Interactive staff envelope and thank-you letter. */
+export interface WrapStaffLetterSlide extends WrapSlideBase {
+  type: "staff_letter";
+  teaser?: string;
+  tapHint?: string;
+  text: string;
+  signoff: string;
 }
 
-export interface WrapAwardSlide extends WrapSlideBase {
-  type: "award";
-  awardTitle: string;
-  recipientLabel: string;
-  description: string | null;
-  badgeImageUrl: string | null;
-}
-
-export interface WrapGalleryItem {
-  imageUrl: string;
-  caption: string | null;
-}
-
-export interface WrapGallerySlide extends WrapSlideBase {
-  type: "gallery";
-  title: string;
-  images: Array<WrapGalleryItem>;
-}
-
-export interface WrapOutroSlide extends WrapSlideBase {
-  type: "outro";
-  title: string;
-  message: string;
-  shareImageUrl: string | null;
+/** Frame 6-1: Constellation closing slide with replay and home buttons. */
+export interface WrapClosingSlide extends WrapSlideBase {
+  type: "closing";
+  title?: string;
+  subtitle?: string;
+  message?: string;
 }
 
 export type KnownWrapSlide =
-  | WrapIntroSlide
-  | WrapStatsSlide
-  | WrapHighlightSlide
-  | WrapTopContributorsSlide
-  | WrapAwardSlide
-  | WrapGallerySlide
-  | WrapOutroSlide;
+  | WrapCoverSlide
+  | WrapCampIntroSlide
+  | WrapBadgesSlide
+  | WrapGameScoreSlide
+  | WrapHouseMessagesSlide
+  | WrapStaffLetterSlide
+  | WrapClosingSlide;
 
 /** Fallback shape for slide types not yet supported by this client version. */
 export interface UnknownWrapSlide extends WrapSlideBase {
@@ -109,6 +100,27 @@ export interface UnknownWrapSlide extends WrapSlideBase {
 }
 
 export type WrapSlide = KnownWrapSlide | UnknownWrapSlide;
+
+export interface HouseTheme {
+  /** Theme key (e.g. "basil", "baboon", "house-3".."house-8", or "default"). */
+  key: string;
+  /** Display name of the house. */
+  houseName: string;
+  /** Shared dark navy background (#081738). */
+  background: string;
+  /** Shared elevated card surface. */
+  surface: string;
+  /** Shared cream foreground text (#FEFFED). */
+  text: string;
+  /** Primary per-house accent (e.g. pink for Basil, mint for Baboon). */
+  accentPrimary: string;
+  /** Secondary per-house accent (e.g. lavender). */
+  accentSecondary: string;
+  /** Gradient start color for cover arc, ribbons, and badges. */
+  gradientFrom: string;
+  /** Gradient end color. */
+  gradientTo: string;
+}
 
 export type WrapSnapshotStatus = "draft" | "published" | "archived";
 
@@ -128,6 +140,7 @@ export interface WrapHouseSummary {
   id: string;
   name: string;
   color: string | null;
+  themeKey: string | null;
 }
 
 export type WrapCamperStatus =
@@ -157,7 +170,6 @@ export interface AdminWrapHouseSummary {
     WrapSnapshot,
     "id" | "version" | "publishedAt" | "publishedBy"
   > | null;
-  hasManualInputs: boolean;
 }
 
 /** `GET /api/admin/wrap` response */
@@ -166,22 +178,11 @@ export interface AdminListWrapResponse {
   houses: Array<AdminWrapHouseSummary>;
 }
 
-export interface AdminManualWrapInputs {
-  highlightQuote?: string | null;
-  highlightAuthor?: string | null;
-  awardTitle?: string | null;
-  awardRecipient?: string | null;
-  awardDescription?: string | null;
-  outroMessage?: string | null;
-  galleryImages?: Array<WrapGalleryItem>;
-}
-
 /** `GET /api/admin/wrap/:houseId` response */
 export interface AdminHouseWrapDetail {
   house: WrapHouseSummary;
   draft: WrapSnapshot | null;
   published: WrapSnapshot | null;
-  manualInputs: AdminManualWrapInputs;
 }
 
 export interface AdminGenerateWrapRequest {
@@ -249,8 +250,20 @@ export function isKnownWrapSlide(slide: WrapSlide): slide is KnownWrapSlide {
 }
 
 /**
- * Returns visible slides whose `type` is supported by this client.
- * Hidden slides and unrecognized future slide types are safely skipped.
+ * Returns `true` when a stat slide has a `null` value and must be skipped
+ * per UXUI-01 rules (`0` is valid and shown as `0`).
+ */
+export function isNullStatSlide(slide: KnownWrapSlide): boolean {
+  if (slide.type === "badges") return slide.count === null;
+  if (slide.type === "game_score") return slide.points === null;
+  if (slide.type === "house_messages") return slide.count === null;
+  return false;
+}
+
+/**
+ * Returns visible slides whose `type` is supported by this client and whose
+ * required stat value is not `null`. Hidden slides, null-stat slides, and
+ * unrecognized future slide types are safely skipped.
  */
 export function filterRenderableSlides(
   slides: ReadonlyArray<WrapSlide>,
@@ -258,9 +271,9 @@ export function filterRenderableSlides(
   const result: Array<KnownWrapSlide> = [];
   for (const slide of slides) {
     if (slide.hidden) continue;
-    if (isKnownWrapSlide(slide)) {
-      result.push(slide);
-    }
+    if (!isKnownWrapSlide(slide)) continue;
+    if (isNullStatSlide(slide)) continue;
+    result.push(slide);
   }
   return result;
 }

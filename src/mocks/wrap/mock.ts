@@ -4,7 +4,6 @@ import {
   type AdminGenerateWrapResponse,
   type AdminHouseWrapDetail,
   type AdminListWrapResponse,
-  type AdminManualWrapInputs,
   type AdminUpdateSnapshotRequest,
   type AdminWrapSettings,
   type MyWrapResponse,
@@ -19,18 +18,20 @@ import {
 
 /**
  * Mock Wrap backend controlled by `NEXT_PUBLIC_WRAP_MOCK` (never active in production):
- *   "true" | "house-1" .. "house-8" -> full published Wrap for that house
- *   "missing_data"                  -> snapshot with sparse slides + unknown slide type
- *   "not_open"                      -> Wrap is not open yet
- *   "not_published"                 -> Wrap open, no published snapshot for house
- *   "no_house"                      -> Camper has no house assigned
- *   "error"                         -> Simulates a 500 API error
+ *   "true" | "basil" | "baboon" | "house-1".."house-8" -> published Wrap for that house
+ *   "missing_data"                                     -> null/0/hidden/unknown slides
+ *   "not_open"                                         -> Wrap is not open yet
+ *   "not_published"                                    -> Wrap open, no published snapshot
+ *   "no_house"                                         -> Camper has no house assigned
+ *   "error"                                            -> Simulates a 500 API error
  */
 const MOCK_FLAG = process.env.NEXT_PUBLIC_WRAP_MOCK;
 const LATENCY_MS = 150;
 
 const VALID_MOCK_MODES = new Set([
   "true",
+  "basil",
+  "baboon",
   "house-1",
   "house-2",
   "house-3",
@@ -71,6 +72,8 @@ export function resetMockWrapState(): void {
 }
 
 function resolveHouseIndexFromFlag(flag: string | undefined): number {
+  if (flag === "basil") return 0;
+  if (flag === "baboon") return 1;
   const match = flag?.match(/^house-([1-8])$/i);
   if (match) return Number(match[1]) - 1;
   return 0;
@@ -145,7 +148,7 @@ function findSnapshotLocation(snapshotId: string): {
 export const mockWrapApi = {
   async getMyWrap(): Promise<MyWrapResponse> {
     await delay();
-    return getMockMyWrapForMode(MOCK_FLAG ?? "house-1");
+    return getMockMyWrapForMode(MOCK_FLAG ?? "basil");
   },
 
   async adminListWrap(): Promise<AdminListWrapResponse> {
@@ -170,7 +173,6 @@ export const mockWrapApi = {
               publishedBy: d.published.publishedBy,
             }
           : null,
-        hasManualInputs: Object.keys(d.manualInputs).length > 0,
       })),
     };
   },
@@ -242,19 +244,6 @@ export const mockWrapApi = {
       updatedAt: new Date().toISOString(),
     };
     return structuredClone(found.detail.draft);
-  },
-
-  async adminSaveManualInputs(
-    houseId: string,
-    inputs: AdminManualWrapInputs,
-  ): Promise<AdminManualWrapInputs> {
-    await delay();
-    const detail = mockState.detailsByHouseId.get(houseId);
-    if (!detail) {
-      throw new WrapApiError("NOT_FOUND", 404, `House "${houseId}" not found`);
-    }
-    detail.manualInputs = { ...detail.manualInputs, ...inputs };
-    return structuredClone(detail.manualInputs);
   },
 
   async adminPublish(snapshotId: string): Promise<WrapSnapshot> {
