@@ -12,164 +12,142 @@ export const MOCK_WRAP_HOUSES: ReadonlyArray<WrapHouseSummary> = [
   {
     id: "00000000-0000-4000-8000-000000000001",
     name: "บาซิล",
-    color: "#FCACC9",
+    color: "#009440",
     themeKey: "basil",
   },
   {
     id: "00000000-0000-4000-8000-000000000002",
-    name: "บาบูน",
-    color: "#CBF4EC",
-    themeKey: "baboon",
+    name: "บาซูก้า",
+    color: "#FE2510",
+    themeKey: "bazooka",
   },
   {
     id: "00000000-0000-4000-8000-000000000003",
-    name: "บ้าน 3",
-    color: "#FFD8AF",
-    themeKey: "house-3",
+    name: "บาหมี่",
+    color: "#FFCC33",
+    themeKey: "bamee",
   },
   {
     id: "00000000-0000-4000-8000-000000000004",
-    name: "บ้าน 4",
-    color: "#F9EB4C",
-    themeKey: "house-4",
+    name: "บานาน่า",
+    color: "#FFFF66",
+    themeKey: "banana",
   },
   {
     id: "00000000-0000-4000-8000-000000000005",
-    name: "บ้าน 5",
-    color: "#B3CEE9",
-    themeKey: "house-5",
+    name: "บาบิโลน",
+    color: "#27548A",
+    themeKey: "babylon",
   },
   {
     id: "00000000-0000-4000-8000-000000000006",
-    name: "บ้าน 6",
-    color: "#E27EB4",
-    themeKey: "house-6",
+    name: "บาเทนเดอร์",
+    color: "#B22222",
+    themeKey: "bartender",
   },
   {
     id: "00000000-0000-4000-8000-000000000007",
-    name: "บ้าน 7",
-    color: "#8EFDEA",
-    themeKey: "house-7",
+    name: "บารูเก้",
+    color: "#33CCFF",
+    themeKey: "baroque",
   },
   {
     id: "00000000-0000-4000-8000-000000000008",
-    name: "บ้าน 8",
-    color: "#FFA54A",
-    themeKey: "house-8",
+    name: "บาบูน",
+    color: "#FCCDEB",
+    themeKey: "baboon",
   },
 ];
 
+const HOUSE_THEME_BASE = {
+  background: "#081738",
+  surface: "#132965",
+  text: "#FEFFED",
+  accentSecondary: "#DBBCF5",
+  gradientTo: "#DBBCF5",
+} as const;
+
+const BASIL_THEME: HouseTheme = {
+  ...HOUSE_THEME_BASE,
+  key: "basil",
+  houseName: "บาซิล",
+  accentPrimary: "#009440",
+  gradientFrom: "#009440",
+};
+
+const BAZOOKA_THEME: HouseTheme = {
+  ...HOUSE_THEME_BASE,
+  key: "bazooka",
+  houseName: "บาซูก้า",
+  accentPrimary: "#FE2510",
+  gradientFrom: "#FE2510",
+};
+
+const BAMEE_THEME: HouseTheme = {
+  ...HOUSE_THEME_BASE,
+  key: "bamee",
+  houseName: "บาหมี่",
+  accentPrimary: "#FFCC33",
+  gradientFrom: "#FFCC33",
+};
+
+const BANANA_THEME: HouseTheme = {
+  ...HOUSE_THEME_BASE,
+  key: "banana",
+  houseName: "บานาน่า",
+  accentPrimary: "#FFFF66",
+  gradientFrom: "#FFFF66",
+};
+
+const BABYLON_THEME: HouseTheme = {
+  ...HOUSE_THEME_BASE,
+  key: "babylon",
+  houseName: "บาบิโลน",
+  accentPrimary: "#27548A",
+  gradientFrom: "#27548A",
+};
+
+const BARTENDER_THEME: HouseTheme = {
+  ...HOUSE_THEME_BASE,
+  key: "bartender",
+  houseName: "บาเทนเดอร์",
+  accentPrimary: "#B22222",
+  gradientFrom: "#B22222",
+};
+
+const BAROQUE_THEME: HouseTheme = {
+  ...HOUSE_THEME_BASE,
+  key: "baroque",
+  houseName: "บารูเก้",
+  accentPrimary: "#33CCFF",
+  gradientFrom: "#33CCFF",
+};
+
+const BABOON_THEME: HouseTheme = {
+  ...HOUSE_THEME_BASE,
+  key: "baboon",
+  houseName: "บาบูน",
+  accentPrimary: "#FCCDEB",
+  gradientFrom: "#FCCDEB",
+};
+
 export const WRAP_HOUSE_THEMES: Readonly<Record<string, HouseTheme>> = {
-  basil: {
-    key: "basil",
-    houseName: "บาซิล",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#FCACC9",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#FDD3EB",
-    gradientTo: "#DBBCF5",
-  },
-  baboon: {
-    key: "baboon",
-    houseName: "บาบูน",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#CBF4EC",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#CBF4EC",
-    gradientTo: "#DBBCF5",
-  },
-  "house-1": {
-    key: "house-1",
-    houseName: "บาซิล",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#FCACC9",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#FDD3EB",
-    gradientTo: "#DBBCF5",
-  },
-  "house-2": {
-    key: "house-2",
-    houseName: "บาบูน",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#CBF4EC",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#CBF4EC",
-    gradientTo: "#DBBCF5",
-  },
-  "house-3": {
-    key: "house-3",
-    houseName: "บ้าน 3",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#FFD8AF",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#FFD8AF",
-    gradientTo: "#DBBCF5",
-  },
-  "house-4": {
-    key: "house-4",
-    houseName: "บ้าน 4",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#F9EB4C",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#F9EB4C",
-    gradientTo: "#DBBCF5",
-  },
-  "house-5": {
-    key: "house-5",
-    houseName: "บ้าน 5",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#B3CEE9",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#B3CEE9",
-    gradientTo: "#DBBCF5",
-  },
-  "house-6": {
-    key: "house-6",
-    houseName: "บ้าน 6",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#E27EB4",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#E27EB4",
-    gradientTo: "#DBBCF5",
-  },
-  "house-7": {
-    key: "house-7",
-    houseName: "บ้าน 7",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#8EFDEA",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#8EFDEA",
-    gradientTo: "#DBBCF5",
-  },
-  "house-8": {
-    key: "house-8",
-    houseName: "บ้าน 8",
-    background: "#081738",
-    surface: "#132965",
-    text: "#FEFFED",
-    accentPrimary: "#FFA54A",
-    accentSecondary: "#DBBCF5",
-    gradientFrom: "#FFA54A",
-    gradientTo: "#DBBCF5",
-  },
+  basil: BASIL_THEME,
+  bazooka: BAZOOKA_THEME,
+  bamee: BAMEE_THEME,
+  banana: BANANA_THEME,
+  babylon: BABYLON_THEME,
+  bartender: BARTENDER_THEME,
+  baroque: BAROQUE_THEME,
+  baboon: BABOON_THEME,
+  "house-1": BASIL_THEME,
+  "house-2": BAZOOKA_THEME,
+  "house-3": BAMEE_THEME,
+  "house-4": BANANA_THEME,
+  "house-5": BABYLON_THEME,
+  "house-6": BARTENDER_THEME,
+  "house-7": BAROQUE_THEME,
+  "house-8": BABOON_THEME,
 };
 
 export function resolveWrapHouseTheme(
@@ -186,15 +164,15 @@ const HOUSE_STATS_SEED: ReadonlyArray<{
   points: number;
   messages: number;
 }> = [
-  // Basil & Baboon match exact Figma values
+  // House 1 (Basil) & House 8 (Baboon) match exact Figma values
   { badges: 56, points: 7890, messages: 128 },
-  { badges: 62, points: 7890, messages: 141 },
   { badges: 48, points: 6420, messages: 95 },
   { badges: 51, points: 7150, messages: 112 },
   { badges: 44, points: 5980, messages: 89 },
   { badges: 59, points: 8120, messages: 134 },
   { badges: 53, points: 6890, messages: 106 },
   { badges: 60, points: 7540, messages: 121 },
+  { badges: 62, points: 7890, messages: 141 },
 ];
 
 const DEFAULT_STAFF_LETTER_TEXT =
@@ -396,11 +374,11 @@ export function createInitialMockAdminState(): MockWrapAdminStore {
     detailsByHouseId.set(house.id, {
       house,
       published:
-        index < 6
+        index < 5 || index === 7
           ? createMockHouseSnapshot(house, index, "published", 1)
           : null,
       draft:
-        index === 6 ? createMockHouseSnapshot(house, index, "draft", 1) : null,
+        index === 5 ? createMockHouseSnapshot(house, index, "draft", 1) : null,
     });
   }
 

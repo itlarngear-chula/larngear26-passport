@@ -31,6 +31,12 @@ const LATENCY_MS = 150;
 const VALID_MOCK_MODES = new Set([
   "true",
   "basil",
+  "bazooka",
+  "bamee",
+  "banana",
+  "babylon",
+  "bartender",
+  "baroque",
   "baboon",
   "house-1",
   "house-2",
@@ -71,10 +77,23 @@ export function resetMockWrapState(): void {
   mockState = createInitialMockAdminState();
 }
 
+const HOUSE_KEY_INDEX: Readonly<Record<string, number>> = {
+  basil: 0,
+  bazooka: 1,
+  bamee: 2,
+  banana: 3,
+  babylon: 4,
+  bartender: 5,
+  baroque: 6,
+  baboon: 7,
+};
+
 function resolveHouseIndexFromFlag(flag: string | undefined): number {
-  if (flag === "basil") return 0;
-  if (flag === "baboon") return 1;
-  const match = flag?.match(/^house-([1-8])$/i);
+  const normalized = flag?.trim().toLowerCase() ?? "";
+  if (normalized in HOUSE_KEY_INDEX) {
+    return HOUSE_KEY_INDEX[normalized];
+  }
+  const match = normalized.match(/^house-([1-8])$/);
   if (match) return Number(match[1]) - 1;
   return 0;
 }
