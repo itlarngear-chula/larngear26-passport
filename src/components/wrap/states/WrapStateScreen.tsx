@@ -85,10 +85,7 @@ export function WrapStateScreen({
       style={{ backgroundColor: theme.background, color: theme.text }}
     >
       <div className="relative z-10 flex w-full max-w-sm flex-col items-center">
-        <ConstellationSvg
-          theme={theme}
-          className="mb-6 w-full max-w-[260px] opacity-85"
-        />
+        <ConstellationSvg className="mb-6 w-full max-w-[260px] opacity-85" />
 
         <h1 className="text-th-h1 font-bold">{title}</h1>
         <p className="text-body-lg mt-3 leading-relaxed opacity-80">
@@ -96,19 +93,22 @@ export function WrapStateScreen({
         </p>
 
         <div className="mt-8 flex w-full flex-col gap-3">
-          {kind === "error" && onRetry && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="text-button-lg w-full rounded-full px-6 py-3 font-semibold transition hover:opacity-90"
-              style={{
-                backgroundColor: theme.accentPrimary,
-                color: theme.background,
-              }}
-            >
-              ลองใหม่อีกครั้ง
-            </button>
-          )}
+          {(kind === "error" ||
+            kind === "not_open" ||
+            kind === "not_published") &&
+            onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="text-button-lg w-full rounded-full px-6 py-3 font-semibold transition hover:opacity-90"
+                style={{
+                  backgroundColor: theme.accentPrimary,
+                  color: theme.background,
+                }}
+              >
+                {kind === "error" ? "ลองใหม่อีกครั้ง" : "ลองรีเฟรช"}
+              </button>
+            )}
 
           <Link
             href="/"
