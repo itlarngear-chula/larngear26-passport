@@ -143,7 +143,7 @@ test("invalid FAQ input reports every bad field", async () => {
     request("POST", {
       categoryId: "nope",
       question: "x".repeat(FAQ_RULES.questionMax + 1),
-      answer: "<b> </b>",
+      answer: " \r\n ",
       isPublished: "yes",
       sortOrder: 3,
     }),
@@ -175,13 +175,13 @@ test("invalid FAQ input reports every bad field", async () => {
   assert.equal(calls.length, 0);
 });
 
-test("creating a FAQ sanitizes the answer, appends it, and records the admin", async () => {
+test("creating a FAQ keeps the answer text, appends it, and records the admin", async () => {
   replies = [{ body: [{ sort_order: 4 }] }, { status: 201, body: faqRow }];
   const response = await faqs.POST(
     request("POST", {
       categoryId: CATEGORY_ID,
       question: "  Q ",
-      answer: "<script>alert(1)</script>A",
+      answer: " 1 < 2 and <b>B</b>\r\nC ",
     }),
   );
   assert.equal(response.status, 201);
@@ -189,7 +189,7 @@ test("creating a FAQ sanitizes the answer, appends it, and records the admin", a
   assert.deepEqual(calls[1].body, {
     category_id: CATEGORY_ID,
     question: "Q",
-    answer: "A",
+    answer: "1 < 2 and <b>B</b>\nC",
     sort_order: 5,
     updated_by: ADMIN_ID,
   });

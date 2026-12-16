@@ -117,7 +117,7 @@ Cursors are opaque. Keep the other filters unchanged between pages, and start ag
 ### Writing FAQs
 
 - New FAQs are hidden unless `isPublished` is `true`. Publish or hide with `PATCH { "isPublished": true | false }`.
-- Answers go through `sanitizeFaqAnswer`, and the length limit applies to the result. Questions and category names are stored as plain text, so render them as text.
+- Answers are trimmed and their line breaks normalized to `\n` before the length check. Nothing else is removed, so render answers, questions, and category names as text, never as HTML.
 - A `categoryId` that is missing or deleted returns `VALIDATION_ERROR` on `categoryId`.
 - New, moved, and restored FAQs go to the end of their category. Change positions only with `PUT /api/admin/faq/order`; `sortOrder` in a body is rejected.
 - Restoring keeps the previous `isPublished` value. If the FAQ's category has been deleted since, send another `categoryId`.
