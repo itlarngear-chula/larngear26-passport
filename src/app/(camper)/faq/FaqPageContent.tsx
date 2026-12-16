@@ -164,7 +164,8 @@ function FaqBrowser({
             <h2
               id={`faq-${category.id}`}
               className={cn(
-                "text-th-h4 bg-house-soft text-house-on-soft mb-2 w-fit max-w-full rounded-full px-4 py-1 wrap-break-word",
+                // Fallbacks: the house theme (IT-128) may not be loaded.
+                "text-th-h4 mb-2 w-fit max-w-full rounded-full bg-[var(--house-soft,--alpha(var(--color-plain-cream)/15%))] px-4 py-1 wrap-break-word text-[color:var(--house-on-soft,var(--color-plain-cream))]",
                 categoryId && "sr-only",
               )}
             >
