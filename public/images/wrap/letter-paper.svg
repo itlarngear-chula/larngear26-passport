@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="336.65" height="353.289" viewBox="0 0 336.65 353.289" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Letter-paper">
+<path id="Vector" opacity="0.12" d="M321.95 9.3H18.15C10.0314 9.3 3.45 16.7321 3.45 25.9V336.689C3.45 345.857 10.0314 353.289 18.15 353.289H321.95C330.069 353.289 336.65 345.857 336.65 336.689V25.9C336.65 16.7321 330.069 9.3 321.95 9.3Z" fill="#7663B8"/>
+<path id="Vector_2" d="M319.5 1H15.7C7.58141 1 1 8.43207 1 17.6V328.389C1 337.557 7.58141 344.989 15.7 344.989H319.5C327.619 344.989 334.2 337.557 334.2 328.389V17.6C334.2 8.43207 327.619 1 319.5 1Z" fill="url(#paint0_linear_0_38)" stroke-width="2" stroke="#E8D9F6"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_38" x1="167.6" y1="2.84444" x2="167.6" y2="360.667" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFF8E9"/>
+<stop offset="1" stop-color="#FFF1D4"/>
+</linearGradient>
+</defs>
+</svg>
