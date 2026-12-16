@@ -19,6 +19,16 @@ test("sanitizeFaqAnswer strips scripts, styles, HTML tags, and unsafe schemes wh
   assert.equal(clean.includes("<b>"), false);
   assert.equal(clean.includes("javascript:"), false);
   assert.equal(clean, "สวัสดีครับ\nกรุณานำบัตรประชาชน\nคลิก alert(1) ได้เลย");
+
+  // Preserves normal < / > comparisons and angle-bracketed email addresses
+  assert.equal(
+    sanitizeFaqAnswer("ส่วนสูง < 150 ซม. หรือ > 190 ซม."),
+    "ส่วนสูง < 150 ซม. หรือ > 190 ซม.",
+  );
+  assert.equal(
+    sanitizeFaqAnswer("ติดต่อ <camp@example.com> ได้เลย"),
+    "ติดต่อ <camp@example.com> ได้เลย",
+  );
 });
 
 test("validateFaqSearchQuery handles blank, valid, and over-length queries", () => {
@@ -99,8 +109,10 @@ test("groupPublishedFaqs groups in admin sort order, computes latest updatedAt, 
   assert.deepEqual(empty, { categories: [], updatedAt: null });
 });
 
-test("fetchPublishedFaqs queries faqs_public with deterministic ordering", async () => {
+test("fetchPublishedFaqs queries published active faqs joined with active faq_categories", async () => {
   let tableQueried = "";
+  const eqFilters: Array<[string, unknown]> = [];
+  const isFilters: Array<[string, unknown]> = [];
   const orders: Array<string> = [];
   const fakeDb = {
     from(table: string) {
@@ -108,10 +120,31 @@ test("fetchPublishedFaqs queries faqs_public with deterministic ordering", async
       return {
         select() {
           const chain = {
+            eq(col: string, val: unknown) {
+              eqFilters.push([col, val]);
+              return chain;
+            },
+            is(col: string, val: unknown) {
+              isFilters.push([col, val]);
+              return chain;
+            },
             order(column: string) {
               orders.push(column);
-              if (orders.length === 4) {
-                return Promise.resolve({ data: [], error: null });
+              if (orders.length === 2) {
+                return Promise.resolve({
+                  data: [
+                    {
+                      id: "faq-1",
+                      category_id: "cat-1",
+                      question: "Q1",
+                      answer: "ส่วนสูง < 150 ซม. หรือ > 190 ซม.",
+                      sort_order: 0,
+                      updated_at: "2026-12-12T10:00:00.000Z",
+                      category: { id: "cat-1", name: "ทั่วไป", sort_order: 0 },
+                    },
+                  ],
+                  error: null,
+                });
               }
               return chain;
             },
@@ -123,12 +156,16 @@ test("fetchPublishedFaqs queries faqs_public with deterministic ordering", async
   };
 
   const result = await fetchPublishedFaqs(null, fakeDb as never);
-  assert.equal(tableQueried, "faqs_public");
-  assert.deepEqual(orders, [
-    "category_sort_order",
-    "category_id",
-    "sort_order",
-    "id",
+  assert.equal(tableQueried, "faqs");
+  assert.deepEqual(eqFilters, [["is_published", true]]);
+  assert.deepEqual(isFilters, [
+    ["deleted_at", null],
+    ["faq_categories.deleted_at", null],
   ]);
-  assert.deepEqual(result, { categories: [], updatedAt: null });
+  assert.deepEqual(orders, ["sort_order", "id"]);
+  assert.equal(result.categories.length, 1);
+  assert.equal(
+    result.categories[0].faqs[0].answer,
+    "ส่วนสูง < 150 ซม. หรือ > 190 ซม.",
+  );
 });
