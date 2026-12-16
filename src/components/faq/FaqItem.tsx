@@ -50,7 +50,7 @@ export function FaqItem({
           <span
             aria-hidden
             className={`relative mt-0.5 h-10 w-10 shrink-0 overflow-hidden transition-transform duration-300 motion-reduce:transition-none ${
-              isOpen ? "-scale-y-100 rotate-180" : ""
+              isOpen ? "rotate-180" : ""
             }`}
           >
             <img

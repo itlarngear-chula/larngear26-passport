@@ -47,9 +47,22 @@ test("parseFaqAnswer keeps script/HTML tags as inert text and never linkifies un
   );
 });
 
-test("tokenizeFaqInline preserves plain text with < and > comparisons", () => {
+test("tokenizeFaqInline preserves plain text with < and > comparisons and stops URLs before Thai text", () => {
   const tokens = tokenizeFaqInline("ส่วนสูง < 150 ซม. หรือ > 190 ซม.");
   assert.deepEqual(tokens, [
     { type: "text", value: "ส่วนสูง < 150 ซม. หรือ > 190 ซม." },
+  ]);
+
+  const thaiAfterUrl = tokenizeFaqInline(
+    "สมัครที่ https://larngear.org/registerได้เลย",
+  );
+  assert.deepEqual(thaiAfterUrl, [
+    { type: "text", value: "สมัครที่ " },
+    {
+      type: "link",
+      href: "https://larngear.org/register",
+      label: "https://larngear.org/register",
+    },
+    { type: "text", value: "ได้เลย" },
   ]);
 });
