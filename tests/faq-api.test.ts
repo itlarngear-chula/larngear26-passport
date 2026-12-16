@@ -9,18 +9,16 @@ import {
   type FaqPublicRow,
 } from "@/lib/faq/faq";
 
-test("sanitizeFaqAnswer strips scripts, styles, HTML tags, and unsafe schemes while preserving Thai text and newlines", () => {
-  const dirty =
-    'สวัสดีครับ\r\n<script>alert("xss")</script><b>กรุณานำบัตรประชาชน</b><style>body{display:none}</style>\nคลิก javascript:alert(1) ได้เลย';
-  const clean = sanitizeFaqAnswer(dirty);
-
-  assert.equal(clean.includes("<script"), false);
-  assert.equal(clean.includes("<style"), false);
-  assert.equal(clean.includes("<b>"), false);
-  assert.equal(clean.includes("javascript:"), false);
-  assert.equal(clean, "สวัสดีครับ\nกรุณานำบัตรประชาชน\nคลิก alert(1) ได้เลย");
-
-  // Preserves normal < / > comparisons and angle-bracketed email addresses
+test("sanitizeFaqAnswer normalizes line breaks and preserves normal text verbatim for plain-text rendering", () => {
+  assert.equal(
+    sanitizeFaqAnswer("  สวัสดีครับ\r\nกรุณานำบัตรประชาชน\rขอบคุณครับ  "),
+    "สวัสดีครับ\nกรุณานำบัตรประชาชน\nขอบคุณครับ",
+  );
+  assert.equal(
+    sanitizeFaqAnswer("ค่ายสอนภาษา JavaScript: พื้นฐานถึงทำเว็บ"),
+    "ค่ายสอนภาษา JavaScript: พื้นฐานถึงทำเว็บ",
+  );
+  assert.equal(sanitizeFaqAnswer("ถ้า a<b และ c>d"), "ถ้า a<b และ c>d");
   assert.equal(
     sanitizeFaqAnswer("ส่วนสูง < 150 ซม. หรือ > 190 ซม."),
     "ส่วนสูง < 150 ซม. หรือ > 190 ซม.",
@@ -90,7 +88,10 @@ test("groupPublishedFaqs groups in admin sort order, computes latest updatedAt, 
     all.categories[0].faqs.map((f) => f.id).join(","),
     "faq-1,faq-3",
   );
-  assert.equal(all.categories[0].faqs[0].answer, "ลงทะเบียน 08:00 น.");
+  assert.equal(
+    all.categories[0].faqs[0].answer,
+    "ลงทะเบียน 08:00 น. <img src=x onerror=alert(1)>",
+  );
   assert.equal(all.updatedAt, "2026-12-12T12:30:00.000Z");
 
   // Case-insensitive Latin filter omits non-matching category
