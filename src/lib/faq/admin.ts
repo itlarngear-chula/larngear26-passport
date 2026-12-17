@@ -1,11 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { FAQ_RULES } from "@/config/faq-rules";
-import {
-  AUTH_NO_STORE,
-  authError,
-  requireAdmin,
-  requireSameOrigin,
-} from "@/lib/auth/guards";
+import { requireAdminPermission } from "@/lib/admin/permissions";
+import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
 import { authDatabase } from "@/lib/auth/session";
 import type { ApiErrorCode } from "@/lib/auth/types";
 import {
@@ -100,12 +96,12 @@ function notFound(): never {
   throw new RequestError("NOT_FOUND", 404);
 }
 
-/** Runs an Admin FAQ handler behind the role and same-origin checks. */
+/** Runs an Admin FAQ handler behind the permission and same-origin checks. */
 export async function withAdminFaq(
   request: NextRequest,
   run: (context: Context) => Promise<NextResponse>,
 ) {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminPermission(request, "faq.manage");
   if (!auth.ok) return auth.response;
   if (request.method !== "GET") {
     const origin = requireSameOrigin(request);
