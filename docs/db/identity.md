@@ -70,7 +70,7 @@ Admin and staff accounts linked to Supabase Auth.
 
 ### Local Migrations + 8 Houses Seed
 
-`supabase/seed.sql` inserts 8 placeholder house rows (`House 1` – `House 8`) with deterministic UUIDs using `ON CONFLICT DO NOTHING`, so it is safe to re-run.
+`supabase/seed.sql` inserts the 8 house rows (id and name) with deterministic UUIDs using `ON CONFLICT DO NOTHING`, so it is safe to re-run.
 
 ```bash
 pnpm supabase start
