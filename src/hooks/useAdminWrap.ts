@@ -86,6 +86,16 @@ export function useAdminUpdateSnapshot() {
       patch: AdminUpdateSnapshotRequest;
     }) => adminUpdateSnapshot(snapshotId, patch),
     onSuccess: (snapshot) => {
+      queryClient.setQueryData<AdminHouseWrapDetail>(
+        wrapQueryKeys.adminHouse(snapshot.houseId),
+        (prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            draft: prev.draft?.id === snapshot.id ? snapshot : prev.draft,
+          };
+        },
+      );
       void queryClient.invalidateQueries({
         queryKey: wrapQueryKeys.adminHouse(snapshot.houseId),
       });
