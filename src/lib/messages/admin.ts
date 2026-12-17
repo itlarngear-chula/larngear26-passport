@@ -58,8 +58,11 @@ function json(value: unknown, status = 200) {
 }
 
 class RequestError extends Error {
-  constructor(readonly code: "VALIDATION_ERROR" | "NOT_FOUND") {
+  readonly code: "VALIDATION_ERROR" | "NOT_FOUND";
+
+  constructor(code: RequestError["code"]) {
     super(code);
+    this.code = code;
   }
 }
 
