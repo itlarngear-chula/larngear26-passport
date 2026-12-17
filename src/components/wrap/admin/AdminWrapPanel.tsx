@@ -150,9 +150,15 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
     setEditedBySnapshotId((prev) => ({ ...prev, [activeDraft.id]: next }));
   };
 
-  const clearEditedSnapshot = (snapshotId: string) => {
+  const clearEditedSnapshot = (
+    snapshotId: string,
+    expectedSlides?: Array<WrapSlide>,
+  ) => {
     setEditedBySnapshotId((prev) => {
       if (!(snapshotId in prev)) return prev;
+      if (expectedSlides && prev[snapshotId] !== expectedSlides) {
+        return prev;
+      }
       const next = { ...prev };
       delete next[snapshotId];
       return next;
@@ -161,7 +167,8 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
   const handleSaveDraft = async () => {
     if (!activeDraft) return;
-    const errors = validateAdminSlides(currentSlides);
+    const slidesToSave = currentSlides;
+    const errors = validateAdminSlides(slidesToSave);
     setValidationErrors(errors);
     if (Object.keys(errors).length > 0) {
       notify("error", "กรุณาตรวจสอบค่าที่กรอกให้ถูกต้องก่อนบันทึก");
@@ -171,9 +178,9 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
     try {
       const saved = await updateSnapshotMutation.mutateAsync({
         snapshotId: activeDraft.id,
-        patch: { slides: currentSlides },
+        patch: { slides: slidesToSave },
       });
-      clearEditedSnapshot(saved.id);
+      clearEditedSnapshot(saved.id, slidesToSave);
       notify("success", `บันทึก Draft v${saved.version} เรียบร้อยแล้ว`);
     } catch (err) {
       notify("error", getWrapErrorMessage(err));
@@ -299,7 +306,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
             snapshotId: confirmAction.snapshotId,
             patch: { slides: unsavedSlides },
           });
-          clearEditedSnapshot(confirmAction.snapshotId);
+          clearEditedSnapshot(confirmAction.snapshotId, unsavedSlides);
         }
 
         await publishMutation.mutateAsync(confirmAction.snapshotId);
@@ -336,7 +343,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
               snapshotId: target.snapshotId,
               patch: { slides: unsavedSlides },
             });
-            clearEditedSnapshot(target.snapshotId);
+            clearEditedSnapshot(target.snapshotId, unsavedSlides);
           }
           await publishMutation.mutateAsync(target.snapshotId);
           clearEditedSnapshot(target.snapshotId);
@@ -520,7 +527,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
         <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0d193b] p-5">
           {detailQuery.isLoading ? (
             <p className="text-body opacity-75">กำลังโหลดข้อมูลบ้าน…</p>
-          ) : detailQuery.error || (activeHouseId && !detailQuery.data) ? (
+          ) : activeHouseId && !detailQuery.data ? (
             <div className="rounded-xl border border-rose-500/30 bg-rose-950/30 p-5 text-[#FEFFED]">
               <p className="text-th-h3 font-semibold">
                 โหลดข้อมูลบ้าน{activeHouseSummary?.name ?? ""}ไม่สำเร็จ
