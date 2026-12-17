@@ -2,7 +2,6 @@ import { afterEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { validateMessage } from "@/components/messages/message-form";
 import { announcementsApi } from "@/lib/api/announcements";
-import { thaiDay } from "@/lib/thai-day";
 import { createAnnouncementsMock } from "@/mocks/messages/announcements";
 
 afterEach(() => mock.restoreAll());
@@ -28,11 +27,6 @@ test("mock: announcements follow the scenario, newest first", async () => {
   assert.deepEqual(dates, [...dates].sort().reverse());
   assert.deepEqual(await load("empty"), { announcements: [] });
   await assert.rejects(load("error"), { code: "INTERNAL_ERROR" });
-});
-
-test("thaiDay changes at midnight in Bangkok, not UTC", () => {
-  assert.equal(thaiDay(new Date("2026-12-15T16:59:59Z")), "2026-12-15");
-  assert.equal(thaiDay(new Date("2026-12-15T17:00:00Z")), "2026-12-16");
 });
 
 test("text the API cannot store is rejected, whole emoji are not", () => {

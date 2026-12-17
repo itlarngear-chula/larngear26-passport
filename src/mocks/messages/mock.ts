@@ -42,6 +42,7 @@ function pickRandom<T>(items: Array<T>, count: number): Array<T> {
 export function createMessagesMock(scenario: MockScenario, latencyMs = 300) {
   const { others, ownMessage: initialOwnMessage } = getFixture(scenario);
   let ownMessage: TreeMessage | null = initialOwnMessage;
+  let hasPostedToday = ownMessage !== null || scenario === "hidden-post";
 
   async function start() {
     await new Promise((resolve) => setTimeout(resolve, latencyMs));
@@ -52,16 +53,20 @@ export function createMessagesMock(scenario: MockScenario, latencyMs = 300) {
     async getTree(): Promise<TreeResponse> {
       await start();
       if (!ownMessage)
-        return { messages: pickRandom(others, TREE_MAX_MESSAGES) };
+        return {
+          messages: pickRandom(others, TREE_MAX_MESSAGES),
+          hasPostedToday,
+        };
       return {
         messages: [ownMessage, ...pickRandom(others, TREE_MAX_MESSAGES - 1)],
+        hasPostedToday,
       };
     },
 
     async postMessage(body: PostMessageRequest): Promise<PostMessageResponse> {
       await start();
-      if (ownMessage || scenario === "rate-limited")
-        throw new ApiError("RATE_LIMITED", 429);
+      if (scenario === "rate-limited") hasPostedToday = true;
+      if (hasPostedToday) throw new ApiError("RATE_LIMITED", 429);
 
       const trimmed = {
         decoration: body.decoration,
@@ -76,6 +81,7 @@ export function createMessagesMock(scenario: MockScenario, latencyMs = 300) {
         throw new ApiError("VALIDATION_ERROR", 400, { details });
 
       ownMessage = { ...trimmed, id: "mock-posted", isOwn: true };
+      hasPostedToday = true;
       return { message: ownMessage };
     },
   };

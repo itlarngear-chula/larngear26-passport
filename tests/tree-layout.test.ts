@@ -55,7 +55,7 @@ test("no two messages share a slot", () => {
 
 test("posting never moves the other decorations", () => {
   for (let count = 0; count <= TREE_MAX_MESSAGES; count++) {
-    const before = { messages: others(count) };
+    const before = { messages: others(count), hasPostedToday: false };
     const after = withOwnMessage(before, message("own", true));
     const slotsBefore = slotsById(before.messages);
     const slotsAfter = slotsById(after.messages);

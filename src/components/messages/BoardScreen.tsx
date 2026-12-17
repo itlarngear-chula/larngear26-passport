@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { useAuth } from "@/hooks/useAuth";
 import { useAnnouncements } from "@/hooks/useAnnouncements";
-import { useKnownPostedToday, useTree } from "@/hooks/useMessages";
+import { useTree } from "@/hooks/useMessages";
 import { cn } from "@/lib/cn";
 import { Announcements } from "./Announcements";
 import { ChristmasTreeBoard } from "./ChristmasTreeBoard";
@@ -29,13 +29,12 @@ export function BoardScreen() {
   const { status } = useAuth();
   const { data, isFetching, isError, refetch } = useTree();
   const { refetch: refetchAnnouncements } = useAnnouncements();
-  const isKnownPosted = useKnownPostedToday();
   const [isComposing, setIsComposing] = useState(false);
 
   const messages = data?.messages ?? [];
   const isLoading = status === "loading" || (isFetching && !data);
   const isEmpty = data !== undefined && messages.length === 0;
-  const hasPostedToday = isKnownPosted || data?.hasPostedToday === true;
+  const hasPostedToday = data?.hasPostedToday === true;
   const isRefreshing = isFetching && data !== undefined;
 
   async function handleRefresh() {
