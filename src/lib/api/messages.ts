@@ -36,17 +36,20 @@ export type TreeData = {
   /** The camper's own message always comes first, so it never changes place. */
   messages: Array<TreeMessage>;
   ownMessage: TreeMessage | null;
-  /** The tree resets every day, so having an own message means "posted today". */
+  /** Also true when an Admin has hidden the camper's message. */
   hasPostedToday: boolean;
 };
 
-export function toTreeData({ messages }: TreeResponse): TreeData {
+export function toTreeData({
+  messages,
+  hasPostedToday,
+}: TreeResponse): TreeData {
   const ownMessage = messages.find((m) => m.isOwn) ?? null;
   const others = messages.filter((m) => !m.isOwn);
   return {
     messages: ownMessage ? [ownMessage, ...others] : others,
     ownMessage,
-    hasPostedToday: ownMessage !== null,
+    hasPostedToday: hasPostedToday || ownMessage !== null,
   };
 }
 
@@ -56,7 +59,10 @@ export function withOwnMessage(
   ownMessage: TreeMessage,
 ): TreeResponse {
   const others = tree.messages.filter((m) => !m.isOwn);
-  return { messages: [ownMessage, ...others.slice(0, TREE_MAX_MESSAGES - 1)] };
+  return {
+    messages: [ownMessage, ...others.slice(0, TREE_MAX_MESSAGES - 1)],
+    hasPostedToday: true,
+  };
 }
 
 export function trimMessage(body: PostMessageRequest): PostMessageRequest {

@@ -39,9 +39,10 @@ function mockFetch(status: number, body: unknown) {
 
 afterEach(() => mock.restoreAll());
 
-test("toTreeData puts the own message first and reports it as posted today", () => {
+test("toTreeData puts the own message first", () => {
   const data = toTreeData({
     messages: [message("a"), message("me", true), message("b")],
+    hasPostedToday: true,
   });
   assert.deepEqual(
     data.messages.map((m) => m.id),
@@ -49,7 +50,17 @@ test("toTreeData puts the own message first and reports it as posted today", () 
   );
   assert.equal(data.ownMessage?.id, "me");
   assert.equal(data.hasPostedToday, true);
-  assert.equal(toTreeData({ messages: [message("a")] }).hasPostedToday, false);
+});
+
+test("toTreeData trusts the API on whether today's post is used", () => {
+  const messages = [message("a")];
+  const hidden = toTreeData({ messages, hasPostedToday: true });
+  assert.equal(hidden.ownMessage, null);
+  assert.equal(hidden.hasPostedToday, true);
+  assert.equal(
+    toTreeData({ messages, hasPostedToday: false }).hasPostedToday,
+    false,
+  );
 });
 
 test("withOwnMessage keeps a full tree at its limit and replaces an older own message", () => {
@@ -57,10 +68,12 @@ test("withOwnMessage keeps a full tree at its limit and replaces an older own me
     messages: Array.from({ length: TREE_MAX_MESSAGES }, (_, i) =>
       message(`${i}`),
     ),
+    hasPostedToday: false,
   };
   const pending = withOwnMessage(full, message("pending", true));
   assert.equal(pending.messages.length, TREE_MAX_MESSAGES);
   assert.equal(pending.messages[0].id, "pending");
+  assert.equal(pending.hasPostedToday, true);
 
   const saved = withOwnMessage(pending, message("saved", true));
   assert.deepEqual(
@@ -70,6 +83,7 @@ test("withOwnMessage keeps a full tree at its limit and replaces an older own me
   // The input is the rollback copy, so it must not change.
   assert.equal(full.messages.length, TREE_MAX_MESSAGES);
   assert.equal(full.messages[0].id, "0");
+  assert.equal(full.hasPostedToday, false);
 });
 
 test("trimMessage trims both texts", () => {
@@ -80,8 +94,9 @@ test("trimMessage trims both texts", () => {
 });
 
 test("the real client calls /api/messages with the session cookie", async () => {
-  const fetchMock = mockFetch(200, { messages: [] });
-  assert.deepEqual(await messagesApi.getTree(), { messages: [] });
+  const tree = { messages: [], hasPostedToday: false };
+  const fetchMock = mockFetch(200, tree);
+  assert.deepEqual(await messagesApi.getTree(), tree);
   const [getPath, getInit] = fetchMock.mock.calls[0].arguments;
   assert.equal(getPath, "/api/messages");
   assert.equal(getInit?.credentials, "include");
@@ -183,6 +198,10 @@ test("mock: each scenario returns the tree it is named after", async () => {
   assert.equal(notPosted.messages.length, TREE_MAX_MESSAGES);
   assert.equal(notPosted.hasPostedToday, false);
 
+  const hiddenPost = await load("hidden-post");
+  assert.equal(hiddenPost.ownMessage, null);
+  assert.equal(hiddenPost.hasPostedToday, true);
+
   for (const m of (await load("max-length")).messages) {
     assert.equal(m.name.length, MESSAGE_NAME_MAX_LENGTH);
     assert.equal(m.content.length, MESSAGE_CONTENT_MAX_LENGTH);
@@ -202,13 +221,15 @@ test("mock: a camper can post once, and the message stays on the tree", async ()
 });
 
 test("mock: a failed post adds nothing to the tree", async () => {
-  for (const [scenario, code] of [
-    ["rate-limited", "RATE_LIMITED"],
-    ["validation-error", "VALIDATION_ERROR"],
+  for (const [scenario, code, hasPostedToday] of [
+    ["rate-limited", "RATE_LIMITED", true],
+    ["validation-error", "VALIDATION_ERROR", false],
   ] as const) {
     const api = noLatency(scenario);
     await assert.rejects(api.postMessage(BODY), { code });
-    assert.equal(toTreeData(await api.getTree()).hasPostedToday, false);
+    const tree = toTreeData(await api.getTree());
+    assert.equal(tree.ownMessage, null);
+    assert.equal(tree.hasPostedToday, hasPostedToday);
   }
 });
 

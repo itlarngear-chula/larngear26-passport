@@ -21,6 +21,7 @@ function treeOf(scenario: MockScenario): Array<TreeMessage> {
   const { ownMessage, others } = getFixture(scenario);
   return toTreeData({
     messages: ownMessage ? [ownMessage, ...others] : others,
+    hasPostedToday: ownMessage !== null,
   }).messages;
 }
 

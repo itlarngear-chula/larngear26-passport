@@ -38,7 +38,14 @@ export type TreeMessage = {
  * 200 from GET /api/messages. Only today's messages (Thai time): the camper's
  * own one, if posted, plus a random pick of other campers'.
  */
-export type TreeResponse = { messages: Array<TreeMessage> };
+export type TreeResponse = {
+  messages: Array<TreeMessage>;
+  /**
+   * Whether the camper has used today's post. Can be true with no own message:
+   * one that an Admin has hidden still counts.
+   */
+  hasPostedToday: boolean;
+};
 
 /** POST /api/messages. Both texts are required. One post per camper per day. */
 export type PostMessageRequest = {
