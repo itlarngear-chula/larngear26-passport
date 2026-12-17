@@ -490,6 +490,7 @@ assert.deepEqual(
   visitorFeed.messages.filter((row) => row.isOwn).map((row) => row.id),
   [nextDayMessage.id],
 );
+// Camper edit and delete routes are absent for every caller.
 for (const method of ["PATCH", "DELETE"]) {
   const response = await fetch(api + "/api/messages/" + created.id, {
     method,
@@ -592,6 +593,7 @@ assert.equal(
   audit.deleted_at,
 );
 const camperFeed = await expectJson(await request(ownCookie), 200);
+assert.equal(camperFeed.hasPostedToday, true);
 assert.ok(
   camperFeed.messages.every((row) => row.id !== created.id && !row.isOwn),
 );
