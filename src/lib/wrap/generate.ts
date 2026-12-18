@@ -77,12 +77,32 @@ export async function generateWrapDrafts(
   const stats = data as Array<WrapHouseStats>;
   if (stats.length === 0) return [];
 
+  const { data: badgeTotals, error: badgeError } = await database
+    .from("badge_house_totals")
+    .select("house_id,unique_scans")
+    .in(
+      "house_id",
+      stats.map((house) => house.house_id),
+    );
+
+  // IT-220 can be deployed separately. Other errors must stop generation
+  // before any existing drafts are replaced.
+  if (badgeError && !["PGRST205", "42P01"].includes(badgeError.code)) {
+    throw new Error("Could not read Wrap badge totals", { cause: badgeError });
+  }
+  const badgesByHouse = new Map(
+    (badgeTotals ?? []).map(({ house_id, unique_scans }) => [
+      house_id,
+      unique_scans,
+    ]),
+  );
+
   const drafts = stats.map((house) => ({
     house_id: house.house_id,
-    // These sources are not present in the current schema.
     slides: buildWrapDraftSlides({
       ...house,
-      badgeCount: null,
+      badgeCount: badgesByHouse.get(house.house_id) ?? null,
+      // The Wordle source is still pending.
       wordlePoints: null,
     }),
   }));
