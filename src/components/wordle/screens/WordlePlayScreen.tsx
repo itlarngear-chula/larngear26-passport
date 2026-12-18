@@ -99,32 +99,71 @@ export function WordlePlayScreen({
       }
       className="relative z-10 flex flex-1 flex-col items-center justify-between gap-4 px-4 pt-1 pb-5"
     >
-      {/* Top day + bonus selector strip */}
-      <div className="bg-background-900/65 flex w-full max-w-[368px] items-center justify-between gap-1 rounded-full border border-white/20 p-1 backdrop-blur-md">
+      {/* Top day + bonus pastel ribbon selector matching Wordle Figma CI */}
+      <div className="relative flex w-full max-w-[368px] items-center justify-between gap-1 overflow-hidden rounded-full border-2 border-[#dfc0ff] bg-gradient-to-r from-[#fef2fc]/92 via-[#feffed]/92 to-[#dff4ff]/92 p-1.5 shadow-[0_6px_18px_rgba(127,38,186,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md">
+        {/* Subtle CI sparkle accents along the ribbon */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 368 44"
+          fill="none"
+          className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+          preserveAspectRatio="none"
+        >
+          <path
+            d="M8 22 H360"
+            stroke="#d8b4fe"
+            strokeOpacity="0.45"
+            strokeWidth="1"
+            strokeDasharray="3 5"
+          />
+          <path
+            d="M12 8 L13.5 11.5 L17 13 L13.5 14.5 L12 18 L10.5 14.5 L7 13 L10.5 11.5 Z"
+            fill="#f9eb4c"
+          />
+          <path
+            d="M356 26 L357.2 29 L360.2 30.2 L357.2 31.4 L356 34.4 L354.8 31.4 L351.8 30.2 L354.8 29 Z"
+            fill="#c084fc"
+          />
+        </svg>
+
         {status.days.map((d) => {
           const active = !isBonus && d.day === selectedDay;
+          const statusDotClass =
+            d.state === "answered"
+              ? d.submission?.isCorrect
+                ? "bg-status-success"
+                : "bg-amber-400"
+              : d.state === "open"
+                ? "bg-[#f660bf]"
+                : "bg-[#b89fd4]";
+
           return (
             <button
               key={d.day}
               type="button"
               onClick={() => onSelectDay(d.day)}
-              className={`flex-1 rounded-full px-2 py-1.5 text-xs font-semibold transition ${
+              className={`relative z-10 inline-flex flex-1 items-center justify-center gap-1 rounded-full px-2 py-1.5 text-xs font-bold transition active:scale-95 ${
                 active
-                  ? "bg-plain-lavender text-background-900 shadow-xs"
-                  : "text-plain-cream/85 hover:bg-white/10"
+                  ? "border border-white/80 bg-gradient-to-b from-[#ffa9e0] to-[#f660bf] text-white shadow-[0_3px_10px_rgba(246,96,191,0.4)]"
+                  : "text-[#7f26ba] hover:bg-[#e8d5ff]/55"
               }`}
             >
-              D{d.day}
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${active ? "bg-[#fff6a8]" : statusDotClass}`}
+              />
+              <span>D{d.day}</span>
             </button>
           );
         })}
+
         <button
           type="button"
           onClick={onSelectBonus}
-          className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+          className={`relative z-10 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold transition active:scale-95 ${
             isBonus
-              ? "from-plain-mint to-plain-sky text-background-900 bg-gradient-to-b shadow-xs"
-              : "text-plain-mint hover:bg-white/10"
+              ? "border border-white/80 bg-gradient-to-b from-[#aef2e5] to-[#7ec4e8] text-[#083852] shadow-[0_3px_10px_rgba(126,196,232,0.45)]"
+              : "border border-[#b8e5f5] bg-[#d8f3fc]/70 text-[#265f82] hover:bg-[#c5ecfa]"
           }`}
         >
           {status.bonus.state === "locked" ? (
