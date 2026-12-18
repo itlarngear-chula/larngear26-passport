@@ -38,6 +38,7 @@ const MESSAGES: Record<AuthErrorCode, string> = {
   INTERNAL_ERROR: "Something went wrong on our side. Please try again.",
   VALIDATION_ERROR: "Please check the information you entered.",
   ATTEMPT_LIMIT_REACHED: "You've used all three attempts.",
+  WASTE_SORTING_CLOSED: "Waste Sorting is closed.",
   ATTEMPT_NOT_FOUND: "We couldn't find this game attempt.",
   ATTEMPT_IN_PROGRESS: "Wait until the game ends before submitting your score.",
   RESULT_CONFLICT: "A different score has already been saved for this attempt.",

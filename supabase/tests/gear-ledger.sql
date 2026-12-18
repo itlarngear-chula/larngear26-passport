@@ -22,8 +22,8 @@ BEGIN
             AND rounding_step = 100
             AND waste_sorting_cap = 35000
             AND wordle_daily_cap = 10000
-            AND mini_game_total_cap = 90000
-            AND gear_days = ARRAY[1, 2]
+            AND mini_game_total_cap = 135000
+            AND gear_days = ARRAY[1, 2, 3]
         FROM public.gear_config
     );
     original := public.apply_gear_transaction(house_a, operation, 100, 'base_activity', 'base-1', actor);

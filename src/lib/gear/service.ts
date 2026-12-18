@@ -39,7 +39,7 @@ export async function setGearTarget(input: {
     !gameSources.includes(input.source) ||
     !UUID.test(input.houseId) ||
     !UUID.test(input.operationId) ||
-    !/^day-[12]$/.test(input.sourceRef) ||
+    !/^day-[123]$/.test(input.sourceRef) ||
     !Number.isSafeInteger(input.targetGear) ||
     input.targetGear < 0
   )
