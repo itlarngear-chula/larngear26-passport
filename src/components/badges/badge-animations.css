@@ -1,0 +1,87 @@
+@keyframes badgeStampPop {
+  0% {
+    opacity: 0;
+    transform: scale(1.38) rotate(-10deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94) rotate(2deg);
+  }
+  80% {
+    transform: scale(1.04) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes badgeStarBurst {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-35deg);
+    filter: drop-shadow(0 0 0 rgba(255, 214, 102, 0));
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.55) rotate(12deg);
+    filter: drop-shadow(0 0 12px rgba(255, 214, 102, 0.95));
+  }
+  78% {
+    transform: scale(0.9) rotate(-4deg);
+    filter: drop-shadow(0 0 8px rgba(255, 214, 102, 0.8));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.15) rotate(0deg);
+    filter: drop-shadow(0 0 6px rgba(255, 214, 102, 0.85));
+  }
+}
+
+@keyframes badgeStarRing {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+@keyframes badgeSparkleTwinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.85) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(12deg);
+  }
+}
+
+.badge-stamp-pop {
+  animation: badgeStampPop 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.badge-star-burst {
+  animation: badgeStarBurst 720ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both;
+}
+
+.badge-star-ring {
+  animation: badgeStarRing 760ms ease-out 280ms both;
+}
+
+.badge-sparkle-twinkle {
+  animation: badgeSparkleTwinkle 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-stamp-pop,
+  .badge-star-burst,
+  .badge-star-ring,
+  .badge-sparkle-twinkle {
+    animation: none !important;
+  }
+}
