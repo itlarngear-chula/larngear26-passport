@@ -17,7 +17,15 @@ DECLARE
 BEGIN
     INSERT INTO public.houses (id, name) VALUES (house_a, 'Gear test A'), (house_b, 'Gear test B');
     ASSERT (SELECT balance = 0 FROM public.gear_accounts WHERE house_id = house_a);
-    ASSERT (SELECT waste_sorting_reference_score = 200 AND rounding_step = 10 FROM public.gear_config);
+    ASSERT (
+        SELECT waste_sorting_reference_score = 2000
+            AND rounding_step = 100
+            AND waste_sorting_cap = 35000
+            AND wordle_daily_cap = 10000
+            AND mini_game_total_cap = 90000
+            AND gear_days = ARRAY[1, 2]
+        FROM public.gear_config
+    );
     original := public.apply_gear_transaction(house_a, operation, 100, 'base_activity', 'base-1', actor);
     ASSERT original.balance_after = 100 AND original.admin_id = actor;
     PERFORM public.apply_gear_transaction(house_a, gen_random_uuid(), -40, 'manual', 'correct-entry', actor, 'Correction');
@@ -41,7 +49,7 @@ BEGIN
 
     FOREACH blank_value IN ARRAY ARRAY['', '   ', E'\t', E'\r\n', E' \t\n '] LOOP
         BEGIN
-            PERFORM public.apply_gear_transaction(house_a, gen_random_uuid(), 5, 'badge', blank_value);
+            PERFORM public.apply_gear_transaction(house_a, gen_random_uuid(), 5, 'base_activity', blank_value, actor);
             RAISE EXCEPTION 'Expected blank source reference to be rejected';
         EXCEPTION WHEN check_violation THEN NULL;
         END;
@@ -51,7 +59,7 @@ BEGIN
         EXCEPTION WHEN check_violation THEN NULL;
         END;
         BEGIN
-            PERFORM public.apply_gear_transaction(house_a, gen_random_uuid(), 5, 'badge', 'optional-reason', NULL, blank_value);
+            PERFORM public.apply_gear_transaction(house_a, gen_random_uuid(), 5, 'base_activity', 'optional-reason', actor, blank_value);
             RAISE EXCEPTION 'Expected supplied blank reason to be rejected';
         EXCEPTION WHEN check_violation THEN NULL;
         END;
@@ -64,9 +72,9 @@ BEGIN
     END;
 
     BEGIN
-        PERFORM public.apply_gear_transaction(house_a, gen_random_uuid(), 5, 'badge', 'rollback');
-        RAISE EXCEPTION 'Force transaction rollback';
-    EXCEPTION WHEN raise_exception THEN NULL;
+        PERFORM public.apply_gear_transaction(house_a, gen_random_uuid(), 5, 'base_activity', 'rollback', actor);
+        RAISE EXCEPTION 'Force transaction rollback' USING ERRCODE = 'T5701';
+    EXCEPTION WHEN SQLSTATE 'T5701' THEN NULL;
     END;
 
     PERFORM public.apply_gear_transaction(house_a, gen_random_uuid(), -60, 'manual', 'clear', actor, 'Correction');
