@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type CameraErrorReason = "denied" | "unavailable";
 
@@ -33,6 +33,7 @@ export function QrCameraView({
   const pausedRef = useRef(paused);
   const onDetectRef = useRef(onDetect);
   const onErrorRef = useRef(onCameraError);
+  const [resumeTick, setResumeTick] = useState(0);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -53,6 +54,7 @@ export function QrCameraView({
     let stream: MediaStream | null = null;
     let timerId: number | null = null;
     let detected = false;
+    let stoppedOnHide = false;
 
     const cleanup = () => {
       cancelled = true;
@@ -69,7 +71,11 @@ export function QrCameraView({
 
     const handleVisibilityOrHide = () => {
       if (document.hidden) {
+        stoppedOnHide = true;
         cleanup();
+      } else if (stoppedOnHide) {
+        stoppedOnHide = false;
+        setResumeTick((n) => n + 1);
       }
     };
 
@@ -175,7 +181,7 @@ export function QrCameraView({
         ctx.drawImage(v, 0, 0, targetW, targetH);
         const imageData = ctx.getImageData(0, 0, targetW, targetH);
         const result = jsQR(imageData.data, targetW, targetH, {
-          inversionAttempts: "dontInvert",
+          inversionAttempts: "attemptBoth",
         });
 
         const raw = result?.data?.trim();
@@ -193,7 +199,7 @@ export function QrCameraView({
       window.removeEventListener("pagehide", cleanup);
       cleanup();
     };
-  }, [active]);
+  }, [active, resumeTick]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#11142a]">
