@@ -40,6 +40,7 @@ export const ROUTE_GROUPS: Record<RouteGroup, ReadonlyArray<string>> = {
     "/letters",
     "/faq",
     "/badges",
+    "/games/wordle",
   ],
 
   /** Routes requiring an authenticated Admin session. */
