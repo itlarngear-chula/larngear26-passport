@@ -11,6 +11,29 @@ import { authDatabase } from "@/lib/auth/session";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export async function GET(request: NextRequest) {
+  const auth = await requireCamper(request);
+  if (!auth.ok) return auth.response;
+
+  try {
+    const { data: status, error } = await authDatabase()
+      .rpc("get_waste_sorting_attempt_status", { p_camper_id: auth.user.id })
+      .single<{ attempts_used: number; remaining_attempts: number }>();
+    if (error) throw error;
+
+    return NextResponse.json(
+      {
+        attemptsUsed: status.attempts_used,
+        remainingAttempts: status.remaining_attempts,
+      },
+      { headers: AUTH_NO_STORE },
+    );
+  } catch (error) {
+    console.error("Could not read Waste Sorting attempts", error);
+    return authError("INTERNAL_ERROR", 500).response;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const origin = requireSameOrigin(request);
   if (!origin.ok) return origin.response;
