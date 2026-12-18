@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  extractBadgeQrToken,
   formatBadgeThaiDate,
   formatBadgeThaiDateTime,
   getPreviewBadges,
@@ -65,4 +66,23 @@ test("getPreviewBadges returns 6 badges with earned first then unearned", () => 
 test("normalizeTypedBoothCode strips spaces/hyphens and uppercases", () => {
   assert.equal(normalizeTypedBoothCode(" ice - 7k2q "), "ICE7K2Q");
   assert.equal(normalizeTypedBoothCode("cp2k 7m9x"), "CP2K7M9X");
+});
+
+test("extractBadgeQrToken parses deep-link scan URLs and preserves raw tokens", () => {
+  assert.equal(
+    extractBadgeQrToken(
+      "https://passport.larngear.org/badges/scan?token=tok_abc%2B123",
+    ),
+    "tok_abc+123",
+  );
+  assert.equal(
+    extractBadgeQrToken("http://localhost:3000/badges/scan/?token=tok_local"),
+    "tok_local",
+  );
+  assert.equal(extractBadgeQrToken("  raw_qr_token_01  "), "raw_qr_token_01");
+  assert.equal(
+    extractBadgeQrToken("https://example.com/other?token=ignore"),
+    "https://example.com/other?token=ignore",
+  );
+  assert.equal(extractBadgeQrToken("   "), "");
 });
