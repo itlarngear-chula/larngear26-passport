@@ -250,7 +250,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
     try {
       const updated = await settingsMutation.mutateAsync({
         isOpen: !currentSettings.isOpen,
-        opensAt: opensAtDraft ?? currentSettings.opensAt,
+        opensAt: currentSettings.opensAt,
       });
       notify(
         "success",
@@ -269,7 +269,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
     try {
       await settingsMutation.mutateAsync({
         isOpen: currentSettings.isOpen,
-        opensAt: opensAtDraft?.trim() ? opensAtDraft.trim() : null,
+        opensAt:
+          opensAtDraft === null
+            ? currentSettings.opensAt
+            : opensAtDraft.trim() || null,
       });
       notify("success", "บันทึกเวลาเปิด Wrap เรียบร้อยแล้ว");
     } catch (err) {
