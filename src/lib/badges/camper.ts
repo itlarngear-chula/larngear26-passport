@@ -396,8 +396,12 @@ export async function processCamperBadgeScan(
     };
   }
 
+  const normalizedManual = normalizeManualCode(input.code);
+  const enforcesManualLockout =
+    input.method === "manual" || isValidManualCodeFormat(normalizedManual);
   const manualWrongBucket = `badge:manual-wrong:${input.camperId}`;
-  if (input.method === "manual") {
+
+  if (enforcesManualLockout) {
     const lockout = await repo.getActiveLockoutSeconds(
       manualWrongBucket,
       BADGE_SCAN_LIMITS.manualWrongMaxAttempts,
@@ -417,7 +421,7 @@ export async function processCamperBadgeScan(
 
   const booth = await resolveBoothByCode(repo, input.code, input.method);
   if (!booth) {
-    if (input.method === "manual") {
+    if (enforcesManualLockout) {
       const manualRetry = await repo.consumeRateLimit(
         manualWrongBucket,
         BADGE_SCAN_LIMITS.manualWrongMaxAttempts,
