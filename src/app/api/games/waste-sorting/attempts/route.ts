@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
       })
       .maybeSingle<{
         attempt_id: string;
-        attempt_number: number;
+        attempt_number: number | null;
         remaining_attempts: number;
         started_at: string;
         ends_at: string;

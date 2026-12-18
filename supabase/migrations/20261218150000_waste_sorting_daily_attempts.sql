@@ -93,7 +93,9 @@ begin
 
     return query select
         existing_attempt.id,
-        existing_attempt.attempt_number,
+        -- The displayed attempt number and remaining quota both refer to today.
+        case when existing_attempt.play_date = play_day
+             then existing_attempt.attempt_number end,
         3 - attempts_used,
         existing_attempt.started_at,
         existing_attempt.started_at + interval '30 seconds',
