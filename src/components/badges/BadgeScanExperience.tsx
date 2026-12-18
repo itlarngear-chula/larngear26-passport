@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -31,6 +31,7 @@ import {
 } from "@/types/badges";
 import "./badge-animations.css";
 import {
+  extractBadgeQrToken,
   formatBadgeThaiDate,
   formatBadgeThaiDateTime,
   normalizeTypedBoothCode,
@@ -44,13 +45,15 @@ type ScanScreenPhase =
   | { kind: "scanning" } // A2
   | { kind: "manual_sheet"; inlineError: string | null } // A3 / A4
   | { kind: "camera_denied"; reason: CameraErrorReason } // A5
-  | { kind: "verifying" } // A6
+  | { kind: "verifying"; viaCamera: boolean } // A6
   | { kind: "result"; response: BadgeScanResponse } // B1 - B4 & no_house
   | { kind: "error"; message: string }; // B5
 
 export interface BadgeScanExperienceProps {
   /** Back link target (defaults to `/profile?tab=badges`). */
   backHref?: string;
+  /** Optional QR token from `/badges/scan?token=...` (native phone camera deep link). */
+  initialQrToken?: string;
 }
 
 function formatCountdownClock(seconds: number): string {
@@ -65,19 +68,68 @@ function formatCountdownClock(seconds: number): string {
  */
 export function BadgeScanExperience({
   backHref = "/profile?tab=badges",
+  initialQrToken,
 }: BadgeScanExperienceProps) {
   const { data: collection } = useMyBadges();
   const scanMutation = useScanBadge();
+  const initialDeepLinkCode = initialQrToken
+    ? extractBadgeQrToken(initialQrToken)
+    : "";
 
-  const [phase, setPhase] = useState<ScanScreenPhase>({
-    kind: "permission_prompt",
-  });
+  const [phase, setPhase] = useState<ScanScreenPhase>(() =>
+    initialDeepLinkCode
+      ? { kind: "verifying", viaCamera: false }
+      : { kind: "permission_prompt" },
+  );
   const [manualInput, setManualInput] = useState("");
   const [lastAttempt, setLastAttempt] = useState<{
     code: string;
     method: BadgeScanMethod;
-  } | null>(null);
+  } | null>(() =>
+    initialDeepLinkCode
+      ? { code: initialDeepLinkCode, method: "qr" }
+      : null,
+  );
   const [countdownSec, setCountdownSec] = useState(0);
+  const handledInitialTokenRef = useRef<string | null>(null);
+  const isMountedRef = useRef(true);
+  const scanMutateAsyncRef = useRef(scanMutation.mutateAsync);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    scanMutateAsyncRef.current = scanMutation.mutateAsync;
+  }, [scanMutation.mutateAsync]);
+
+  // Auto-submit deep-link ?token=... scanned from a native phone camera
+  useEffect(() => {
+    if (!initialDeepLinkCode) return;
+    if (handledInitialTokenRef.current === initialDeepLinkCode) return;
+    handledInitialTokenRef.current = initialDeepLinkCode;
+
+    if (typeof window !== "undefined" && window.location.search) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+
+    void scanMutateAsyncRef
+      .current({ code: initialDeepLinkCode, method: "qr" })
+      .then((response) => {
+        if (!isMountedRef.current) return;
+        if (response.status === "rate_limited") {
+          setCountdownSec(response.retryAfter ?? 60);
+        }
+        setPhase({ kind: "result", response });
+      })
+      .catch((err: unknown) => {
+        if (!isMountedRef.current) return;
+        setPhase({ kind: "error", message: getBadgeErrorMessage(err) });
+      });
+  }, [initialDeepLinkCode]);
 
   // Live countdown ticker for B4 (rate_limited)
   useEffect(() => {
@@ -91,7 +143,11 @@ export function BadgeScanExperience({
   const earnedCount = collection?.earnedCount ?? 0;
   const totalCount = collection?.totalCount ?? 18;
 
-  const submitCode = async (rawCode: string, method: BadgeScanMethod) => {
+  const submitCode = async (
+    rawCode: string,
+    method: BadgeScanMethod,
+    options?: { viaCamera?: boolean },
+  ) => {
     const trimmed = rawCode.trim();
     if (!trimmed) {
       if (phase.kind === "manual_sheet") {
@@ -104,9 +160,11 @@ export function BadgeScanExperience({
     }
 
     const codeToSend =
-      method === "manual" ? normalizeTypedBoothCode(trimmed) : trimmed;
+      method === "manual"
+        ? normalizeTypedBoothCode(trimmed)
+        : extractBadgeQrToken(trimmed);
     setLastAttempt({ code: codeToSend, method });
-    setPhase({ kind: "verifying" });
+    setPhase({ kind: "verifying", viaCamera: options?.viaCamera ?? true });
 
     try {
       const response = await scanMutation.mutateAsync({
@@ -150,7 +208,7 @@ export function BadgeScanExperience({
   const isCameraActive =
     phase.kind === "scanning" ||
     phase.kind === "manual_sheet" ||
-    phase.kind === "verifying";
+    (phase.kind === "verifying" && phase.viaCamera);
 
   return (
     <div className="flex min-h-dvh w-full items-center justify-center bg-[#040a1d] sm:p-4">
@@ -855,7 +913,9 @@ export function BadgeScanExperience({
                   <button
                     type="button"
                     onClick={() =>
-                      void submitCode(lastAttempt.code, lastAttempt.method)
+                      void submitCode(lastAttempt.code, lastAttempt.method, {
+                        viaCamera: false,
+                      })
                     }
                     className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[12px] bg-[#dbbcf5] text-[15px] font-semibold text-[#07274d] transition hover:opacity-90"
                   >

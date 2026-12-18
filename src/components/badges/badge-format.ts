@@ -97,3 +97,27 @@ export function getPreviewBadges(
 export function normalizeTypedBoothCode(raw: string): string {
   return raw.replace(/[\s-]+/g, "").toUpperCase();
 }
+
+/**
+ * Extracts a badge QR token from either a deep-link scan URL
+ * (e.g. "https://passport.larngear.org/badges/scan?token=XYZ") or a raw token.
+ */
+export function extractBadgeQrToken(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      const normalizedPath = parsed.pathname.replace(/\/+$/, "");
+      if (normalizedPath.endsWith("/badges/scan")) {
+        const token = parsed.searchParams.get("token")?.trim();
+        if (token) return token;
+      }
+    }
+  } catch {
+    // Not a URL — treat as raw QR token
+  }
+
+  return trimmed;
+}
