@@ -7,7 +7,7 @@ import {
   trimMessage,
   withOwnMessage,
 } from "@/lib/api/messages";
-import { ApiError, shouldRetry } from "@/lib/api/messages.request";
+import { ApiError, shouldRetry } from "@/lib/api/request";
 import { createMessagesMock } from "@/mocks/messages/mock";
 import {
   DECORATIONS,

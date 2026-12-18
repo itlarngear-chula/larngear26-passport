@@ -1,4 +1,4 @@
-import { ApiError, type ValidationDetails } from "@/lib/api/messages.request";
+import { ApiError, type ValidationDetails } from "@/lib/api/request";
 import { isMockAuth } from "@/lib/auth/mock";
 import {
   DECORATIONS,

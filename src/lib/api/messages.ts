@@ -6,7 +6,7 @@ import {
   type TreeMessage,
   type TreeResponse,
 } from "@/types/message";
-import { ApiError, apiRequest, getApiErrorMessage } from "./messages.request";
+import { ApiError, apiRequest, getApiErrorMessage } from "./request";
 
 const MESSAGES_PATH = "/api/messages";
 
