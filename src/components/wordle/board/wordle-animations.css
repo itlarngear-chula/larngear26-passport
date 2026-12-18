@@ -1,0 +1,41 @@
+@keyframes wordle-tile-reveal {
+  0% {
+    transform: perspective(400px) rotateX(0deg);
+  }
+  49% {
+    transform: perspective(400px) rotateX(90deg);
+  }
+  51% {
+    transform: perspective(400px) rotateX(90deg);
+  }
+  100% {
+    transform: perspective(400px) rotateX(0deg);
+  }
+}
+
+@keyframes wordle-tile-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.wordle-tile-reveal {
+  animation: wordle-tile-reveal 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.wordle-tile-pop {
+  animation: wordle-tile-pop 140ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordle-tile-reveal,
+  .wordle-tile-pop {
+    animation: none;
+  }
+}
