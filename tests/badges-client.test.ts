@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { shouldRetryBadgeQuery } from "@/hooks/useBadges";
 import { getMyBadges, resolveBadgesApiUrl, scanBadge } from "@/lib/api/badges";
-import { subscribeSessionExpired } from "@/lib/auth/session-expiry";
 import {
   MOCK_ADMIN_BADGE_SUMMARY,
   MOCK_ADMIN_BOOTHS,
@@ -30,6 +29,8 @@ test("isBadgesMockFlag and resolveBadgesApiUrl handle env values safely", () => 
   assert.equal(isBadgesMockFlag("false"), false);
   assert.equal(isBadgesMockFlag("0"), false);
   assert.equal(isBadgesMockFlag(undefined), false);
+  assert.equal(isBadgesMockFlag("true", "production"), false);
+  assert.equal(isBadgesMockFlag("1", "production"), false);
 
   const prevApiUrl = process.env.NEXT_PUBLIC_API_URL;
   try {
@@ -153,10 +154,10 @@ test("real fetch client handles domain scan statuses, unknown codes, Retry-After
     assert.equal(rateLimited.status, "rate_limited");
     assert.equal(rateLimited.retryAfter, 30);
 
-    // Unknown status code from future server maps safely to "unknown"
+    // Unknown status code from future server on 2xx maps safely to "unknown"
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ status: "future_state", badge: null }), {
-        status: 400,
+        status: 200,
         headers: { "content-type": "application/json" },
       })) as typeof fetch;
 
@@ -164,11 +165,45 @@ test("real fetch client handles domain scan statuses, unknown codes, Retry-After
     assert.equal(unknownRes.status, "unknown");
     assert.ok(getBadgeScanStatusMessage(unknownRes.status).length > 0);
 
-    // 401 SESSION_EXPIRED throws BadgeApiError and notifies global expiry listeners
-    let expiredEvents = 0;
-    const unsubscribe = subscribeSessionExpired(() => {
-      expiredEvents += 1;
-    });
+    // Non-domain 401/500 responses with a generic `{ status: "error" }` throw BadgeApiError
+    for (const [httpStatus, expectedCode] of [
+      [401, "UNAUTHORIZED"],
+      [500, "INTERNAL_ERROR"],
+    ] as const) {
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({ status: "error", message: "gateway error" }),
+          {
+            status: httpStatus,
+            headers: { "content-type": "application/json" },
+          },
+        )) as typeof fetch;
+
+      await assert.rejects(
+        () => scanBadge({ code: "CP2K7M9X", method: "manual" }),
+        (err: unknown) =>
+          err instanceof BadgeApiError &&
+          err.code === expectedCode &&
+          err.status === httpStatus,
+      );
+    }
+
+    // Non-JSON 200 response throws typed BadgeApiError instead of returning null
+    globalThis.fetch = (async () =>
+      new Response("<html>proxy error</html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      })) as typeof fetch;
+
+    await assert.rejects(
+      () => getMyBadges(),
+      (err: unknown) =>
+        err instanceof BadgeApiError &&
+        err.code === "UNKNOWN_ERROR" &&
+        err.status === 200,
+    );
+
+    // 401 SESSION_EXPIRED throws BadgeApiError for Providers.tsx QueryCache/MutationCache
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ error: { code: "SESSION_EXPIRED" } }), {
         status: 401,
@@ -182,8 +217,6 @@ test("real fetch client handles domain scan statuses, unknown codes, Retry-After
         err.code === "SESSION_EXPIRED" &&
         err.status === 401,
     );
-    unsubscribe();
-    assert.equal(expiredEvents, 1);
 
     // Retry policy skips 4xx and retries 5xx/network once
     assert.equal(
