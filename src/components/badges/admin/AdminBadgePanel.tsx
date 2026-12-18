@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   BarChart3,
   Check,
@@ -23,8 +23,10 @@ import {
 } from "@/hooks/useAdminBadges";
 import { getBadgeErrorMessage, type AdminBadgeBoothItem } from "@/types/badges";
 import {
+  buildBadgeScanQrUrl,
   formatManualCodeDisplay,
   isSafeBadgeImageInput,
+  normalizeQrBaseOrigin,
   validateAdminBoothDraft,
   type AdminBoothDraft,
   type AdminBoothValidationErrors,
@@ -43,6 +45,17 @@ export interface AdminBadgePanelProps {
 }
 
 type AdminTab = "manage" | "summary" | "print";
+
+const subscribeNoop = () => () => {};
+const configuredQrOrigin = normalizeQrBaseOrigin(
+  process.env.NEXT_PUBLIC_APP_URL,
+);
+const getClientQrOrigin = () =>
+  configuredQrOrigin ??
+  normalizeQrBaseOrigin(
+    typeof window !== "undefined" ? window.location.origin : null,
+  );
+const getServerQrOrigin = () => configuredQrOrigin;
 type BoothStatusFilter = "all" | "active" | "inactive";
 
 function toDraft(booth: AdminBadgeBoothItem): AdminBoothDraft {
@@ -130,6 +143,12 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [regenTarget, regenerateQrMutation.isPending]);
+
+  const qrBaseOrigin = useSyncExternalStore(
+    subscribeNoop,
+    getClientQrOrigin,
+    getServerQrOrigin,
+  );
 
   const booths = boothsQuery.data?.booths ?? [];
   const activeBooth = booths.find((b) => b.id === drawerBoothId) ?? null;
@@ -262,7 +281,8 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
   const handleDownloadBoothQr = async (booth: AdminBadgeBoothItem) => {
     setDownloadingBoothId(booth.id);
     try {
-      const dataUrl = await generateBoothQrPngDataUrl(booth.qrToken, 600);
+      const qrValue = buildBadgeScanQrUrl(booth.qrToken, qrBaseOrigin);
+      const dataUrl = await generateBoothQrPngDataUrl(qrValue, 600);
       const safeSlug =
         booth.abbreviation.replace(/[^a-zA-Z0-9_-]+/g, "-") || "booth";
       const num = String(booth.number).padStart(2, "0");
@@ -887,7 +907,7 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
 
       {/* ===== TAB 3: Printable 18-QR A4 Sheet ===== */}
       {activeTab === "print" && booths.length > 0 && (
-        <BadgeQrPrintSheet booths={booths} />
+        <BadgeQrPrintSheet booths={booths} baseOrigin={qrBaseOrigin} />
       )}
 
       {/* ===== Right Slide-Over Booth Edit Drawer (Image 3) ===== */}
@@ -932,7 +952,10 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
               <div className="flex items-center gap-4 rounded-2xl border border-[#e5e3d8] bg-[#faf9f2] p-4">
                 <div className="flex shrink-0 flex-col items-center">
                   <BoothQrCode
-                    value={activeBooth.qrToken}
+                    value={buildBadgeScanQrUrl(
+                      activeBooth.qrToken,
+                      qrBaseOrigin,
+                    )}
                     label={`บูธ ${activeBooth.number} ${activeBooth.abbreviation}`}
                     size={104}
                     className="border border-[#e5e3d8]"
