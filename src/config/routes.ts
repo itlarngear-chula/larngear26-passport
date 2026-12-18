@@ -44,7 +44,16 @@ export const ROUTE_GROUPS: Record<RouteGroup, ReadonlyArray<string>> = {
   ],
 
   /** Routes requiring an authenticated Admin session. */
-  admin: ["/admin"],
+  admin: [
+    "/admin",
+    "/admin/campers",
+    "/admin/houses",
+    "/admin/messages",
+    "/admin/wrap",
+    "/admin/letters",
+    "/admin/faq",
+    "/admin/audit",
+  ],
 };
 
 const NON_RETURNABLE_PREFIXES: ReadonlyArray<string> = [
