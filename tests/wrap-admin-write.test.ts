@@ -55,10 +55,40 @@ mock.module("@/lib/auth/guards", {
   },
 });
 
+const secondHouseId = "00000000-0000-4000-8000-000000000003";
+const readStats = mock.fn(async (args: Record<string, unknown>) => ({
+  error: null,
+  data: [snapshotId, secondHouseId]
+    .filter((id) => args.p_house_id === null || id === args.p_house_id)
+    .map((id) => ({
+      house_id: id,
+      house_name: "Sample house",
+      waste_sorting_points: 25,
+      message_count: 0,
+    })),
+}));
+const saveDrafts = mock.fn(async (args: Record<string, unknown>) => ({
+  error: null,
+  data: (
+    args.p_drafts as Array<{ house_id: string; slides: Array<unknown> }>
+  ).map((draft) => ({
+    ...draft,
+    id: draft.house_id,
+    version: 2,
+    status: "draft",
+    generated_at: timestamp,
+    updated_at: timestamp,
+  })),
+}));
+
 mock.module("@/lib/auth/session", {
   namedExports: {
     authDatabase: () => ({
-      rpc: mutateSnapshot,
+      rpc: (name: string, args: Record<string, unknown>) => {
+        if (name === "read_wrap_house_stats") return readStats(args);
+        if (name === "save_wrap_drafts") return saveDrafts(args);
+        return mutateSnapshot(name, args);
+      },
       from: (table: string) => {
         assert.equal(table, "wrap_settings");
         return {
@@ -173,5 +203,69 @@ test("Admin Wrap settings accept explicit timezones and null", async () => {
     const response = await updateSettings(request("settings", settings));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), settings);
+  }
+});
+
+const { POST: generate } = await import("@/app/api/admin/wrap/generate/route");
+
+test("Generate Wrap drafts enforces authorization and accepts one house or all houses", async () => {
+  function generateRequest(body?: unknown, origin = "https://camp.example") {
+    return new NextRequest("https://camp.example/api/admin/wrap/generate", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  allowed = false;
+  assert.equal((await generate(generateRequest())).status, 403);
+  allowed = true;
+  assert.equal(
+    (await generate(generateRequest({}, "https://other.example"))).status,
+    403,
+  );
+  assert.equal(
+    (await generate(generateRequest({ houseId: null }))).status,
+    400,
+  );
+  assert.equal(
+    (await generate(generateRequest({ houseId: "invalid" }))).status,
+    400,
+  );
+  assert.equal(
+    (await generate(generateRequest({ target: "all" }))).status,
+    400,
+  );
+  assert.equal(readStats.mock.callCount(), 0);
+
+  const missing = await generate(generateRequest({ houseId: adminId }));
+  assert.equal(missing.status, 404);
+  assert.equal(saveDrafts.mock.callCount(), 0);
+
+  const single = await generate(generateRequest({ houseId: snapshotId }));
+  assert.equal(single.status, 200);
+  assert.equal(single.headers.get("cache-control"), "no-store");
+  const { snapshots } = await single.json();
+  assert.equal(snapshots.length, 1);
+  assert.equal(snapshots[0].houseId, snapshotId);
+  assert.equal(snapshots[0].status, "draft");
+  assert.equal(snapshots[0].slides.length, 7);
+  assert.equal(
+    snapshots[0].slides.find(
+      (slide: { id: string }) => slide.id === "game-score",
+    ).points,
+    null,
+  );
+  assert.equal(
+    snapshots[0].slides.find(
+      (slide: { id: string }) => slide.id === "house-messages",
+    ).count,
+    0,
+  );
+
+  for (const body of [{ houseId: "all" }, {}, undefined]) {
+    const all = await generate(generateRequest(body));
+    assert.equal(all.status, 200);
+    assert.equal((await all.json()).snapshots.length, 2);
   }
 });

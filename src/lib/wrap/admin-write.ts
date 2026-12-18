@@ -7,8 +7,13 @@ import {
   requireSameOrigin,
 } from "@/lib/auth/guards";
 import { authDatabase } from "@/lib/auth/session";
-import type { AdminWrapSettings, WrapSlide } from "@/types/wrap";
+import type {
+  AdminGenerateWrapResponse,
+  AdminWrapSettings,
+  WrapSlide,
+} from "@/types/wrap";
 import { mapSnapshot } from "./admin-read";
+import { generateWrapDrafts } from "./generate";
 
 type Action = "edit" | "publish" | "unpublish";
 type Database = ReturnType<typeof authDatabase>;
@@ -179,6 +184,36 @@ export function writeWrapSettings(request: NextRequest) {
     if (error) throw new Error("Could not update Wrap settings");
     return NextResponse.json(
       { isOpen: data.is_open, opensAt: data.opens_at },
+      {
+        headers: AUTH_NO_STORE,
+      },
+    );
+  });
+}
+
+export function generateAdminWrap(request: NextRequest) {
+  return withAdminWrite(request, async (database) => {
+    const body = request.body === null ? {} : await readBody(request);
+    if (!isRecord(body) || Object.keys(body).some((key) => key !== "houseId")) {
+      return invalid({ houseId: 'Expected a house UUID or "all".' });
+    }
+
+    const target = body.houseId;
+    if (
+      target !== undefined &&
+      target !== "all" &&
+      (typeof target !== "string" || !UUID.test(target))
+    ) {
+      return invalid({ houseId: 'Expected a house UUID or "all".' });
+    }
+
+    const houseId = target === undefined || target === "all" ? null : target;
+    const snapshots = await generateWrapDrafts(houseId, database);
+    if (houseId !== null && snapshots.length === 0) {
+      return authError("NOT_FOUND", 404).response;
+    }
+    return NextResponse.json(
+      { snapshots } satisfies AdminGenerateWrapResponse,
       {
         headers: AUTH_NO_STORE,
       },
