@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   BarChart3,
   Check,
@@ -14,11 +14,9 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { useDialogFocusTrap } from "@/components/auth/useDialogFocusTrap";
 import {
   useAdminBadgeBooths,
   useAdminBadgeSummary,
-  useAdminRegenerateQr,
   useAdminUpdateBooth,
 } from "@/hooks/useAdminBadges";
 import { getBadgeErrorMessage, type AdminBadgeBoothItem } from "@/types/badges";
@@ -107,7 +105,6 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
   const boothsQuery = useAdminBadgeBooths();
   const summaryQuery = useAdminBadgeSummary();
   const updateBoothMutation = useAdminUpdateBooth();
-  const regenerateQrMutation = useAdminRegenerateQr();
 
   const [activeTab, setActiveTab] = useState<AdminTab>("manage");
   const [searchQuery, setSearchQuery] = useState("");
@@ -118,31 +115,11 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
   >({});
   const [validationErrors, setValidationErrors] =
     useState<AdminBoothValidationErrors>({});
-  const [regenTarget, setRegenTarget] = useState<AdminBadgeBoothItem | null>(
-    null,
-  );
-  const [regenConfirmText, setRegenConfirmText] = useState("");
   const [copiedBoothId, setCopiedBoothId] = useState<string | null>(null);
   const [failedPreviewSrc, setFailedPreviewSrc] = useState<string | null>(null);
   const [downloadingBoothId, setDownloadingBoothId] = useState<string | null>(
     null,
   );
-
-  const regenDialogRef = useRef<HTMLDivElement | null>(null);
-  useDialogFocusTrap(regenDialogRef, regenTarget !== null);
-
-  useEffect(() => {
-    if (!regenTarget) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !regenerateQrMutation.isPending) {
-        event.preventDefault();
-        setRegenTarget(null);
-        setRegenConfirmText("");
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [regenTarget, regenerateQrMutation.isPending]);
 
   const qrBaseOrigin = useSyncExternalStore(
     subscribeNoop,
@@ -260,24 +237,6 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
     }
   };
 
-  const handleConfirmRegenerate = async () => {
-    if (!regenTarget) return;
-    try {
-      const res = await regenerateQrMutation.mutateAsync(regenTarget.id);
-      setRegenTarget(null);
-      setRegenConfirmText("");
-      onNotify?.({
-        type: "success",
-        message: `สร้าง QR และรหัสใหม่สำหรับบูธ #${res.number} แล้ว (${formatManualCodeDisplay(res.manualCode)}) — กรุณาพิมพ์ป้ายใหม่ไปติดแทนใบเดิม`,
-      });
-    } catch (err) {
-      onNotify?.({
-        type: "error",
-        message: getBadgeErrorMessage(err),
-      });
-    }
-  };
-
   const handleDownloadBoothQr = async (booth: AdminBadgeBoothItem) => {
     setDownloadingBoothId(booth.id);
     try {
@@ -359,11 +318,6 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
       message: "ส่งออกไฟล์ CSV เรียบร้อยแล้ว",
     });
   };
-
-  const regenConfirmMatches =
-    regenTarget !== null &&
-    regenConfirmText.trim().toLowerCase() ===
-      regenTarget.abbreviation.trim().toLowerCase();
 
   // Compute max matrix cell for heatmap color scaling
   const maxMatrixCell = Math.max(
@@ -1195,18 +1149,9 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
 
             {/* Drawer Footer */}
             <div className="flex items-center justify-between gap-3 border-t border-[#efede4] px-6 py-4">
-              <button
-                type="button"
-                disabled={regenerateQrMutation.isPending}
-                onClick={() => {
-                  setRegenConfirmText("");
-                  setRegenTarget(activeBooth);
-                }}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3.5 text-xs font-semibold text-[#dc2645] transition hover:bg-rose-50 disabled:opacity-50"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span>สร้าง QR ใหม่</span>
-              </button>
+              <p className="text-xs text-[#94a3b8]">
+                QR และรหัสสั้นของบูธถูกล็อกคงที่
+              </p>
 
               <div className="flex items-center gap-2">
                 <button
@@ -1230,116 +1175,6 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
               </div>
             </div>
           </aside>
-        </div>
-      )}
-
-      {/* ===== Regenerate QR Confirmation Dialog with Typed Confirmation (Image 5) ===== */}
-      {regenTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#081738]/55 p-4 backdrop-blur-[1px] print:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="regen-qr-title"
-          aria-describedby="regen-qr-desc"
-        >
-          <div
-            ref={regenDialogRef}
-            tabIndex={-1}
-            className="w-full max-w-md rounded-2xl bg-white p-6 text-[#081738] shadow-2xl focus:outline-none"
-          >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-[#dc2645]">
-              <RefreshCw className="h-5 w-5" aria-hidden="true" />
-            </span>
-
-            <h3 id="regen-qr-title" className="mt-4 text-lg font-extrabold">
-              สร้าง QR ใหม่ให้บูธ {regenTarget.abbreviation}?
-            </h3>
-
-            <ul
-              id="regen-qr-desc"
-              className="mt-3 space-y-2 text-sm text-[#475569]"
-            >
-              <li className="flex items-start gap-2.5">
-                <X
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#dc2645]"
-                  aria-hidden="true"
-                />
-                <span>
-                  QR และรหัส{" "}
-                  <strong className="font-mono text-[#081738]">
-                    {formatManualCodeDisplay(regenTarget.manualCode)}
-                  </strong>{" "}
-                  ใช้ไม่ได้ทันที น้องที่สแกนป้ายเดิมจะไม่สามารถรับเหรียญได้
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Check
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]"
-                  aria-hidden="true"
-                />
-                <span>
-                  เหรียญที่น้อง {regenTarget.scanCount.toLocaleString()}{" "}
-                  คนเก็บไปแล้ว อยู่ครบ ไม่ถูกลบ
-                </span>
-              </li>
-              <li className="flex items-start gap-2.5">
-                <Printer
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#444594]"
-                  aria-hidden="true"
-                />
-                <span>
-                  ต้องพิมพ์ป้ายใหม่ไปเปลี่ยนที่บูธ ปุ่มพิมพ์และดาวน์โหลด PNG
-                  จะพร้อมใช้งานทันทีหลังสร้างเสร็จ
-                </span>
-              </li>
-            </ul>
-
-            <label className="mt-4 flex flex-col gap-1.5">
-              <span className="text-xs font-semibold text-[#475569]">
-                พิมพ์{" "}
-                <strong className="font-mono text-[#081738]">
-                  {regenTarget.abbreviation}
-                </strong>{" "}
-                เพื่อยืนยัน
-              </span>
-              <input
-                type="text"
-                value={regenConfirmText}
-                onChange={(e) => setRegenConfirmText(e.target.value)}
-                placeholder={regenTarget.abbreviation}
-                className="h-10 rounded-xl border border-[#444594]/50 px-3.5 text-sm font-medium text-[#081738] focus:border-[#444594] focus:outline-none"
-              />
-            </label>
-
-            <div className="mt-5 flex justify-end gap-2.5">
-              <button
-                type="button"
-                disabled={regenerateQrMutation.isPending}
-                onClick={() => {
-                  setRegenTarget(null);
-                  setRegenConfirmText("");
-                }}
-                className="h-10 rounded-xl border border-[#dcdad0] bg-white px-4 text-sm font-semibold text-[#475569] hover:bg-[#faf9f2] disabled:opacity-50"
-              >
-                ยกเลิก
-              </button>
-              <button
-                type="button"
-                disabled={
-                  !regenConfirmMatches || regenerateQrMutation.isPending
-                }
-                onClick={() => void handleConfirmRegenerate()}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#dc2645] px-4 text-sm font-semibold text-white transition hover:bg-[#be1d39] disabled:cursor-not-allowed disabled:opacity-45"
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {regenerateQrMutation.isPending
-                    ? "กำลังสร้างใหม่…"
-                    : "สร้าง QR ใหม่"}
-                </span>
-              </button>
-            </div>
-          </div>
         </div>
       )}
     </section>
