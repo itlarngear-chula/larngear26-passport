@@ -10,17 +10,18 @@ A camper must finish setup before seeing any other camper page, and can't return
 
 ## The gate
 
-Every page under `app/(camper)/` (including `/`) renders inside `OnboardingGate`:
+Every page under `app/(camper)/` (including the public landing page at `/`) renders inside `OnboardingGate`:
 
-| Who                                 | On `/setup`    | Elsewhere in `(camper)` |
-| ----------------------------------- | -------------- | ----------------------- |
-| Auth or profile still loading       | loading screen | loading screen          |
-| Camper, profile failed to load      | error + retry  | error + retry           |
-| Camper, `onboardingCompleted=false` | setup flow     | → `/setup`              |
-| Camper, `onboardingCompleted=true`  | → `/`          | page                    |
-| Guest or admin                      | → `/`          | page (proxy decides)    |
+| Who                                 | On `/setup`             | On `/`         | Elsewhere in `(camper)` |
+| ----------------------------------- | ----------------------- | -------------- | ----------------------- |
+| Auth or profile still loading       | loading screen          | loading screen | loading screen          |
+| Camper, profile failed to load      | error + retry           | error + retry  | error + retry           |
+| Camper, `onboardingCompleted=false` | setup flow              | → `/setup`     | → `/setup`              |
+| Camper, `onboardingCompleted=true`  | → `/`                   | page           | page                    |
+| Guest                               | → `/login?returnTo=...` | landing page   | → `/login?returnTo=...` |
+| Admin                               | → `/403`                | landing page   | → `/403`                |
 
-Redirects use `router.replace`, so Back never lands on a page the camper would be bounced from. The gate fails closed: no camper page renders until the profile says setup is done. Signed-out access is the proxy's job (IT-01-FE-04), not the gate's.
+Redirects use `router.replace`, so Back never lands on a page the camper would be bounced from. The gate fails closed: no camper page renders until the profile says setup is done. The public `/` page renders for visitors; protected camper paths redirect to login in mock mode, while the route proxy protects real sessions.
 
 New camper pages go in `app/(camper)/` to be gated automatically.
 

@@ -1,8 +1,14 @@
 import { authDatabase } from "@/lib/auth/session";
+import {
+  AVATAR_BUCKET,
+  DEFAULT_AVATAR_URL,
+  PRESET_AVATAR_URLS,
+  resolveAvatarUrl as resolveAvatarUrlFromKey,
+} from "./avatar-url";
 
-export const AVATAR_BUCKET = "avatars";
+export { AVATAR_BUCKET, DEFAULT_AVATAR_URL, PRESET_AVATAR_URLS };
+
 export const AVATAR_UPLOAD_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
-export const DEFAULT_AVATAR_URL = "/images/login-mascot.png";
 
 export const ALLOWED_AVATAR_MIMES = [
   "image/jpeg",
@@ -11,17 +17,6 @@ export const ALLOWED_AVATAR_MIMES = [
 ] as const;
 
 export type AllowedAvatarMime = (typeof ALLOWED_AVATAR_MIMES)[number];
-
-/**
- * Maps preset avatar keys to local static assets.
- * Any missing or null avatarKey falls back to `DEFAULT_AVATAR_URL` (dog mascot).
- */
-export const PRESET_AVATAR_URLS: Readonly<Record<string, string>> = {
-  "preset:dog-1": DEFAULT_AVATAR_URL,
-  "preset:dog-2": "/images/avatars/dog-2.png",
-  "preset:dog-3": "/images/avatars/dog-3.png",
-  "preset:dog-4": "/images/avatars/dog-4.png",
-};
 
 export interface CamperAvatarUploadResult {
   avatarKey: string;
@@ -125,8 +120,6 @@ export function buildStorageAvatarKey(
   return `storage:${buildCamperAvatarObjectPath(camperId)}?v=${version}`;
 }
 
-const SAFE_STORAGE_KEY_RE = /^campers\/[0-9a-f-]+(?:\?v=\d+)?$/i;
-
 /**
  * Resolves a stored `avatar_key` into an image URL safe for `<img src>`.
  * - `null` / empty / unrecognized -> default dog mascot (`DEFAULT_AVATAR_URL`)
@@ -138,26 +131,7 @@ export function resolveAvatarUrl(
   supabaseUrl: string | undefined = process.env.NEXT_PUBLIC_SUPABASE_URL ??
     process.env.SUPABASE_URL,
 ): string {
-  if (!avatarKey) return DEFAULT_AVATAR_URL;
-
-  const trimmed = avatarKey.trim();
-  if (!trimmed) return DEFAULT_AVATAR_URL;
-
-  if (trimmed.startsWith("preset:")) {
-    return PRESET_AVATAR_URLS[trimmed] ?? DEFAULT_AVATAR_URL;
-  }
-
-  if (trimmed.startsWith("storage:")) {
-    const rest = trimmed.slice("storage:".length);
-    if (!SAFE_STORAGE_KEY_RE.test(rest) || rest.includes("..")) {
-      return DEFAULT_AVATAR_URL;
-    }
-    const base = supabaseUrl?.replace(/\/+$/, "");
-    if (!base) return DEFAULT_AVATAR_URL;
-    return `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${rest}`;
-  }
-
-  return DEFAULT_AVATAR_URL;
+  return resolveAvatarUrlFromKey(avatarKey, supabaseUrl);
 }
 
 export async function uploadCamperAvatar(

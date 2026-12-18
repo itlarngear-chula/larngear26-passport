@@ -7,13 +7,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { TextField } from "../ui/TextField";
-import { sanitizeReturnTo } from "@/config/routes";
+import { AUTH_ROUTES, sanitizeReturnTo } from "@/config/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthError, getErrorMessage } from "@/lib/auth/errors";
 
 // Everyone lands on home. The first-time redirect to /setup is IT-129's
 // OnboardingGate, not this page.
-const HOME_PATH = "/";
+const HOME_PATH = AUTH_ROUTES.camperHome;
 
 const LG_ID_PATTERN = /^[A-Za-z0-9_-]{2,32}$/;
 // BE-02 verify-camper: the password is exactly eight digits (DDMMYYYY).

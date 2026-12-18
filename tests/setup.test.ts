@@ -52,6 +52,9 @@ test("gate sends a finished camper away from /setup", () => {
       type: "redirect",
       to: "/",
     });
+  assert.deepEqual(decideOnboardingGate(camper("/", complete)), {
+    type: "render",
+  });
   assert.deepEqual(decideOnboardingGate(camper("/profile", complete)), {
     type: "render",
   });
@@ -75,7 +78,7 @@ test("gate never renders a page before it knows (fail closed)", () => {
   });
 });
 
-test("gate leaves guests and admins to the proxy, but not on /setup", () => {
+test("gate keeps guests on landing and sends protected routes through login", () => {
   const guest = (pathname: string): GateInput => ({
     pathname,
     authStatus: "unauthenticated",
@@ -85,8 +88,28 @@ test("gate leaves guests and admins to the proxy, but not on /setup", () => {
   assert.deepEqual(decideOnboardingGate(guest("/")), { type: "render" });
   assert.deepEqual(decideOnboardingGate(guest("/setup")), {
     type: "redirect",
-    to: "/",
+    to: "/login?returnTo=%2Fsetup",
   });
+  assert.deepEqual(decideOnboardingGate(guest("/profile")), {
+    type: "redirect",
+    to: "/login?returnTo=%2Fprofile",
+  });
+  assert.deepEqual(
+    decideOnboardingGate({
+      ...guest("/profile"),
+      authError: true,
+    }),
+    { type: "error" },
+  );
+  assert.deepEqual(
+    decideOnboardingGate({
+      pathname: "/profile",
+      authStatus: "authenticated",
+      isCamper: false,
+      profile: { status: "pending" },
+    }),
+    { type: "redirect", to: "/403" },
+  );
   assert.equal(isSetupPath("/setup/x"), true);
   assert.equal(isSetupPath("/setups"), false);
 });

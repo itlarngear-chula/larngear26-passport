@@ -1,15 +1,18 @@
+import { AUTH_ROUTES, buildLoginRedirectPath } from "@/config/routes";
+
 /**
  * OnboardingGate's decision, without React, so it can be unit tested.
- * Signed-out users are the route proxy's job (IT-01-FE-04); this only
- * decides between /setup and the rest of the camper app.
+ * The proxy handles real sessions; these decisions also cover mock auth.
  */
 
+export const LANDING_PATH = "/";
 export const SETUP_PATH = "/setup";
-export const HOME_PATH = "/";
+export const HOME_PATH = AUTH_ROUTES.camperHome;
 
 export type GateInput = {
   pathname: string;
   authStatus: "loading" | "authenticated" | "unauthenticated";
+  authError?: boolean;
   isCamper: boolean;
   /** The camper's profile query; ignored when not a camper. */
   profile:
@@ -35,10 +38,19 @@ export function decideOnboardingGate(input: GateInput): GateDecision {
 
   if (input.authStatus === "loading") return { type: "wait" };
 
-  // Guests and admins have no onboarding: leave other pages to the proxy,
-  // but /setup only makes sense for a camper.
-  if (!input.isCamper)
-    return onSetup ? { type: "redirect", to: HOME_PATH } : { type: "render" };
+  if (input.authStatus === "unauthenticated") {
+    if (input.authError) return { type: "error" };
+    if (input.pathname === LANDING_PATH) return { type: "render" };
+    return {
+      type: "redirect",
+      to: buildLoginRedirectPath("camper", input.pathname),
+    };
+  }
+
+  if (!input.isCamper) {
+    if (input.pathname === LANDING_PATH) return { type: "render" };
+    return { type: "redirect", to: AUTH_ROUTES.forbidden };
+  }
 
   // Fail closed: never show a camper page before we know setup is done.
   if (input.profile.status === "pending") return { type: "wait" };
@@ -46,6 +58,8 @@ export function decideOnboardingGate(input: GateInput): GateDecision {
 
   const done = input.profile.onboardingCompleted;
   if (!done && !onSetup) return { type: "redirect", to: SETUP_PATH };
-  if (done && onSetup) return { type: "redirect", to: HOME_PATH };
+  if (done && onSetup) {
+    return { type: "redirect", to: HOME_PATH };
+  }
   return { type: "render" };
 }

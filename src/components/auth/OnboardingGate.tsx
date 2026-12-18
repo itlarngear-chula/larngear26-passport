@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { useIsCamper, useProfile } from "@/hooks/useProfile";
 import { useAuth } from "@/hooks/useAuth";
 import { getApiErrorMessage } from "@/lib/api/request";
+import { getErrorMessage } from "@/lib/auth/errors";
 import { decideOnboardingGate, type GateInput } from "./OnboardingGate.rules";
 
 /** Full-height placeholder while the gate decides (no flash of the page). */
@@ -25,7 +26,8 @@ export function GateStatus({ children }: { children: ReactNode }) {
 export function OnboardingGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { status } = useAuth();
+  const auth = useAuth();
+  const { status } = auth;
   const isCamper = useIsCamper();
   const profile = useProfile();
 
@@ -41,6 +43,7 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   const decision = decideOnboardingGate({
     pathname,
     authStatus: status,
+    authError: Boolean(auth.error),
     isCamper,
     profile: profileState,
   });
@@ -54,15 +57,20 @@ export function OnboardingGate({ children }: { children: ReactNode }) {
   if (decision.type === "render") return children;
 
   if (decision.type === "error") {
+    const authError = status === "unauthenticated" ? auth.error : null;
     return (
       <GateStatus>
-        <p role="alert">{getApiErrorMessage(profile.error)}</p>
+        <p role="alert">
+          {authError
+            ? getErrorMessage(authError)
+            : getApiErrorMessage(profile.error)}
+        </p>
         <Button
           size="sm"
-          onClick={() => void profile.refetch()}
-          disabled={profile.isFetching}
+          onClick={() => void (authError ? auth.refresh() : profile.refetch())}
+          disabled={!authError && profile.isFetching}
         >
-          {profile.isFetching ? "กำลังโหลด…" : "ลองอีกครั้ง"}
+          {!authError && profile.isFetching ? "กำลังโหลด…" : "ลองอีกครั้ง"}
         </Button>
       </GateStatus>
     );
