@@ -118,3 +118,19 @@ After applying the migrations locally, run
 `psql "$LOCAL_WRAP_DB_URL" -v ON_ERROR_STOP=1 -f tests/rls/wrap.sql`.
 The tests check client access denials, server grants, and any installed Wrap
 functions. The test transaction rolls back.
+
+## Draft generation
+
+IT-149 reads results without changing the source tables. Waste Sorting totals
+sum each Camper's best submitted score for their current house. The shared
+Christmas tree groups non-deleted decoration posts by the author's current
+house. A house with no visible posts has a count of zero.
+
+Until the Badge and Wordle sources are connected, generated drafts use
+`null` for badge count and combined game score. The draft never displays
+Waste Sorting alone as the combined game score. The four-day intro and
+Staff letter use placeholder copy.
+
+Generating a new draft archives earlier drafts for the same house, assigns
+the next version, and leaves published snapshots available. Generating
+drafts for multiple houses writes them in one transaction.
