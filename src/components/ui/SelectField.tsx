@@ -10,6 +10,11 @@ import {
   type Ref,
 } from "react";
 import { cn } from "@/lib/cn";
+import {
+  FIELD_ERROR_STYLES,
+  FIELD_LABEL_STYLES,
+  type FieldTone,
+} from "./TextField";
 
 export type SelectOption = { value: string; label: string };
 
@@ -19,6 +24,8 @@ export type SelectOption = { value: string; label: string };
 // arrow keys move through the list.
 export type SelectFieldProps = {
   label: string;
+  /** "dark" for navy backgrounds. */
+  tone?: FieldTone;
   options: ReadonlyArray<SelectOption>;
   value: string;
   onChange: (value: string) => void;
@@ -35,6 +42,7 @@ export type SelectFieldProps = {
 
 export function SelectField({
   label,
+  tone = "light",
   options,
   value,
   onChange,
@@ -53,6 +61,7 @@ export function SelectField({
   const messageId = `${fieldId}-message`;
   const optionId = (i: number) => `${fieldId}-option-${i}`;
   const message = error ?? hint;
+  const isDark = tone === "dark";
 
   const selectedIndex = options.findIndex((o) => o.value === value);
   const [openState, setOpen] = useState(false);
@@ -82,6 +91,11 @@ export function SelectField({
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [open]);
+
+  // Show the whole list when it opens, e.g. past the end of a short dialog.
+  useEffect(() => {
+    if (open) listRef.current?.scrollIntoView({ block: "nearest" });
   }, [open]);
 
   // Keep the active option in view while moving with the keyboard.
@@ -139,7 +153,7 @@ export function SelectField({
       {/* A <label> can't point at a div; clicking it focuses the field. */}
       <span
         id={labelId}
-        className="text-th-h3 text-background-900"
+        className={FIELD_LABEL_STYLES[tone]}
         onClick={() => document.getElementById(fieldId)?.focus()}
       >
         {label}
@@ -165,6 +179,7 @@ export function SelectField({
             className={cn(
               "bg-base-white focus-visible:outline-neon-cyan flex h-12 cursor-pointer items-center gap-2 rounded-lg border px-4 outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2",
               selected ? "border-neon-navy" : "border-plain-sky",
+              isDark && "border-background-400 bg-background-900",
               error && "border-status-error",
               disabled && "cursor-default opacity-50",
             )}
@@ -173,6 +188,7 @@ export function SelectField({
               className={cn(
                 "text-input min-w-0 flex-1 truncate",
                 selected ? "text-base-black" : "text-base-muted",
+                isDark && selected && "text-base-white",
               )}
             >
               {selected?.label ?? placeholder}
@@ -180,12 +196,18 @@ export function SelectField({
             {open ? (
               <ChevronUp
                 aria-hidden
-                className="text-neon-navy size-6 shrink-0"
+                className={cn(
+                  "text-neon-navy size-6 shrink-0",
+                  isDark && "text-plain-sky",
+                )}
               />
             ) : (
               <ChevronDown
                 aria-hidden
-                className="text-neon-navy size-6 shrink-0"
+                className={cn(
+                  "text-neon-navy size-6 shrink-0",
+                  isDark && "text-plain-sky",
+                )}
               />
             )}
           </div>
@@ -197,7 +219,10 @@ export function SelectField({
             aria-labelledby={labelId}
             hidden={!open}
             // Above what follows the field (e.g. a submit button).
-            className="border-neon-navy bg-base-white absolute inset-x-0 top-full z-20 mt-2 max-h-60 overflow-y-auto rounded-lg border shadow-lg"
+            className={cn(
+              "border-neon-navy bg-base-white absolute inset-x-0 top-full z-20 mt-2 max-h-60 overflow-y-auto rounded-lg border shadow-lg",
+              isDark && "border-background-400 bg-background-900",
+            )}
           >
             {options.map((option, i) => {
               const isSelected = i === selectedIndex;
@@ -216,9 +241,14 @@ export function SelectField({
                     isSelected
                       ? "bg-background-700 text-base-white"
                       : "text-base-black",
+                    isDark && !isSelected && "text-base-white",
                     i === active &&
                       !isSelected &&
                       "bg-plain-sky/40 outline-neon-navy outline-1 -outline-offset-1",
+                    isDark &&
+                      i === active &&
+                      !isSelected &&
+                      "bg-plain-sky/20 outline-plain-sky",
                     i === active &&
                       isSelected &&
                       "underline underline-offset-4",
@@ -236,7 +266,9 @@ export function SelectField({
             id={messageId}
             className={cn(
               "text-button",
-              error ? "text-status-error" : "text-background-900/60",
+              error ? FIELD_ERROR_STYLES[tone] : "text-background-900/60",
+              isDark && "text-caption",
+              isDark && !error && "text-plain-blush",
             )}
           >
             {message}

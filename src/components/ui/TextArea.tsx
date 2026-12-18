@@ -2,17 +2,22 @@
 
 import { useId, type Ref, type TextareaHTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
-import { FieldMessage, type TextFieldProps } from "./TextField";
+import {
+  FIELD_LABEL_STYLES,
+  FieldMessage,
+  type TextFieldProps,
+} from "./TextField";
 
 export type TextAreaProps = {
   /** Forwarded to the <textarea> (React 19 ref-as-prop). */
   ref?: Ref<HTMLTextAreaElement>;
-} & Pick<TextFieldProps, "label" | "hint" | "error" | "counter"> &
+} & Pick<TextFieldProps, "label" | "hint" | "error" | "counter" | "tone"> &
   Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className">;
 
 // Figma message field (UI page, 707:3423): a TextField with several lines.
 export function TextArea({
   label,
+  tone = "light",
   hint,
   error,
   counter,
@@ -26,7 +31,7 @@ export function TextArea({
 
   return (
     <div className="flex w-full flex-col gap-2">
-      <label htmlFor={textAreaId} className="text-th-h3 text-background-900">
+      <label htmlFor={textAreaId} className={FIELD_LABEL_STYLES[tone]}>
         {label}
       </label>
       <div className="flex flex-col gap-1">
@@ -38,6 +43,9 @@ export function TextArea({
           aria-describedby={error || hint ? messageId : undefined}
           className={cn(
             "border-neon-navy bg-base-white text-input text-base-black placeholder:text-base-muted placeholder-shown:border-plain-sky focus:outline-neon-cyan h-33 w-full resize-none rounded-lg border px-4 py-3 outline-none focus:outline-2 focus:outline-offset-2",
+            // Figma "Edit Popup" (UI page, 1076:2492): 88px high.
+            tone === "dark" &&
+              "border-background-400 bg-background-900 text-base-white placeholder-shown:border-background-400 h-22 py-2",
             error &&
               "border-status-error placeholder-shown:border-status-error",
           )}
@@ -48,6 +56,7 @@ export function TextArea({
           hint={hint}
           error={error}
           counter={counter}
+          tone={tone}
         />
       </div>
     </div>

@@ -90,6 +90,18 @@ function validatePatch(
     else patch.department = raw.trim();
   }
 
+  // Not in the real API yet: these are the rules proposed for it.
+  if ("bio" in input) {
+    const raw = input.bio;
+    if (raw === null) patch.bio = null;
+    else if (typeof raw !== "string")
+      details.bio = "Bio must be a string or null.";
+    else if (blank(raw.trim())) patch.bio = null;
+    else if (raw.trim().length > PROFILE_LIMITS.bioMax)
+      details.bio = `Bio must be at most ${PROFILE_LIMITS.bioMax} characters.`;
+    else patch.bio = raw.trim();
+  }
+
   if (Object.keys(details).length > 0) return { ok: false, details };
   if (Object.keys(patch).length === 0)
     return {
