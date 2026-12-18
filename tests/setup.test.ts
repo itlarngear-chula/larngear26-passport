@@ -17,6 +17,11 @@ import {
   validateStep,
   type SetupValues,
 } from "../src/components/setup/setup-form.ts";
+import {
+  DEPARTMENTS,
+  DEPARTMENT_OPTIONS,
+  UNKNOWN_DEPARTMENT,
+} from "../src/config/departments.ts";
 import { toProfileFormErrors } from "../src/lib/api/camper.ts";
 import { ApiError } from "../src/lib/api/request.ts";
 import { createCamperMock } from "../src/mocks/camper/mock-api.ts";
@@ -119,44 +124,81 @@ test("gate keeps guests on landing and sends protected routes through login", ()
 
 // ---- Step validation ----
 
-const VALID: SetupValues = { displayName: "  ลานเกียร์  " };
+const CP = "วิศวกรรมคอมพิวเตอร์ (CP)";
+const VALID: SetupValues = { displayName: "  ลานเกียร์  ", department: CP };
 
 test("the name step validates with the API's rules", () => {
-  assert.deepEqual(validateStep("name", { displayName: " \u200B " }), {
+  const name = (displayName: string) => ({ ...VALID, displayName });
+  assert.deepEqual(validateStep("name", name(" \u200B ")), {
     displayName: MESSAGES.displayNameRequired,
   });
-  assert.deepEqual(validateStep("name", { displayName: "ก".repeat(51) }), {
+  assert.deepEqual(validateStep("name", name("ก".repeat(51))), {
     displayName: MESSAGES.displayNameTooLong,
   });
   // 50 after trimming is fine, like the API.
-  assert.deepEqual(
-    validateStep("name", { displayName: ` ${"ก".repeat(50)} ` }),
-    {},
-  );
-  assert.deepEqual(validateStep("review", { displayName: "" }), {});
+  assert.deepEqual(validateStep("name", name(` ${"ก".repeat(50)} `)), {});
+  assert.deepEqual(validateStep("review", { ...name(""), department: "" }), {});
   assert.equal(firstInvalidStep(VALID), null);
-  assert.equal(firstInvalidStep({ displayName: "" }), "name");
+  assert.equal(firstInvalidStep(name("")), "name");
 });
 
-test("toOnboardingInput sends only the trimmed display name", () => {
-  // No avatar or department step: the API leaves those fields as they are.
-  assert.deepEqual(toOnboardingInput(VALID), { displayName: "ลานเกียร์" });
+test("a department, or ยังไม่ทราบ, must be chosen", () => {
+  assert.deepEqual(validateStep("department", { ...VALID, department: "" }), {
+    department: MESSAGES.departmentRequired,
+  });
+  assert.equal(firstInvalidStep({ ...VALID, department: "" }), "department");
+  assert.deepEqual(
+    validateStep("department", { ...VALID, department: UNKNOWN_DEPARTMENT }),
+    {},
+  );
+});
+
+test("the dropdown lists ยังไม่ทราบ then 14 departments the API accepts", () => {
+  assert.equal(DEPARTMENT_OPTIONS.length, 15);
+  assert.deepEqual(DEPARTMENT_OPTIONS[0], {
+    value: UNKNOWN_DEPARTMENT,
+    label: "ยังไม่ทราบ",
+  });
+  assert.equal(new Set(DEPARTMENTS).size, 14);
+  for (const d of DEPARTMENTS) assert.ok(d.length <= 100 && d === d.trim(), d);
+});
+
+test("toOnboardingInput trims the name and maps ยังไม่ทราบ to null", () => {
+  // No avatar step: the API leaves avatarKey as it is.
+  assert.deepEqual(toOnboardingInput(VALID), {
+    displayName: "ลานเกียร์",
+    department: CP,
+  });
+  assert.deepEqual(
+    toOnboardingInput({ ...VALID, department: UNKNOWN_DEPARTMENT }),
+    { displayName: "ลานเกียร์", department: null },
+  );
+  assert.throws(() => toOnboardingInput({ ...VALID, department: "" }));
 });
 
 // ---- Resume ----
 
-const PROFILE = { displayName: null, nickname: "Mocky" };
+const PROFILE = { displayName: null, nickname: "Mocky", department: null };
 
 test("a fresh start begins at step 1 with the nickname prefilled", () => {
   assert.deepEqual(initialSetupState(PROFILE, null), {
     step: "name",
-    values: { displayName: "Mocky" },
+    values: { displayName: "Mocky", department: "" },
   });
   assert.equal(
-    initialSetupState({ displayName: "Set", nickname: "Mocky" }, null).values
+    initialSetupState({ ...PROFILE, displayName: "Set" }, null).values
       .displayName,
     "Set",
   );
+});
+
+test("only a listed department is prefilled from the server", () => {
+  const start = (department: string | null) =>
+    initialSetupState({ ...PROFILE, department }, null).values.department;
+  assert.equal(start(CP), CP);
+  // null can't tell ยังไม่ทราบ from never answered; old free text isn't listed.
+  for (const department of [null, "คอมพิวเตอร์", UNKNOWN_DEPARTMENT])
+    assert.equal(start(department), "", String(department));
 });
 
 test("a saved draft resumes at its step with its values", () => {
@@ -169,9 +211,25 @@ test("a saved draft resumes at its step with its values", () => {
 
 test("resuming never skips an invalid step", () => {
   const draft = parseDraft(
-    JSON.stringify({ step: "review", values: { displayName: " " } }),
+    JSON.stringify({ step: "review", values: { ...VALID, displayName: " " } }),
   );
   assert.equal(initialSetupState(PROFILE, draft).step, "name");
+});
+
+test("a draft without a listed department asks for it again", () => {
+  for (const department of [undefined, "คอมพิวเตอร์", 3]) {
+    const draft = parseDraft(
+      JSON.stringify({
+        step: "review",
+        values: { displayName: "ลานเกียร์", department },
+      }),
+    );
+    assert.deepEqual(draft?.values, {
+      displayName: "ลานเกียร์",
+      department: "",
+    });
+    assert.equal(initialSetupState(PROFILE, draft).step, "department");
+  }
 });
 
 test("malformed drafts are ignored", () => {
@@ -185,7 +243,6 @@ test("malformed drafts are ignored", () => {
     JSON.stringify({ step: "name" }),
     // Saved by earlier versions of the flow.
     JSON.stringify({ step: "avatar", values: VALID }),
-    JSON.stringify({ step: "department", values: VALID }),
   ])
     assert.equal(parseDraft(raw), null, String(raw));
 });
@@ -212,16 +269,22 @@ test("API validation errors land on the right field and step", async () => {
     ),
     MESSAGES.displayNameTooLong,
   );
+  assert.equal(stepForErrors({ department: "x" }), "department");
+  assert.equal(stepForErrors({ department: "x", displayName: "y" }), "name");
   assert.equal(stepForErrors({}), null);
 });
 
 test("fields without an input here, and non-field errors, pass through", () => {
   assert.equal(isSetupField("displayName"), true);
-  for (const field of ["avatarKey", "department"])
-    assert.equal(isSetupField(field), false, field);
+  assert.equal(isSetupField("department"), true);
+  assert.equal(isSetupField("avatarKey"), false);
+  assert.equal(
+    localizeFieldError("avatarKey", "Something new."),
+    "Something new.",
+  );
   assert.equal(
     localizeFieldError("department", "Something new."),
-    "Something new.",
+    MESSAGES.departmentInvalid,
   );
   const { fieldErrors, formError } = toProfileFormErrors(
     new ApiError("VALIDATION_ERROR", 400, {
@@ -237,4 +300,5 @@ test("completing in mock mode marks onboarding done", async () => {
   const res = await mock.camperApi.completeOnboarding(toOnboardingInput(VALID));
   assert.equal(res.profile.onboardingCompleted, true);
   assert.equal(res.profile.displayName, "ลานเกียร์");
+  assert.equal(res.profile.department, CP);
 });
