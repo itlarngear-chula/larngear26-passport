@@ -875,46 +875,40 @@ export function BadgeScanExperience({
           </div>
         )}
 
-        {/* ===== 5-Item Floating Bottom Navigation Bar (Figma 1:1190) ===== */}
+        {/* ===== 4-Item Floating Bottom Navigation Bar (Profile active) ===== */}
         <nav
           aria-label="เมนูหลัก"
-          className="absolute right-4 bottom-6 left-4 z-20 flex h-16 items-center justify-between rounded-full border-[3px] border-[#3f3f95] bg-[#feffed]/85 px-1.5 backdrop-blur-md"
+          className="absolute right-4 bottom-6 left-4 z-20 flex h-16 items-center justify-between gap-1 rounded-full border-[3px] border-[#3f3f95] bg-[#feffed]/85 px-1.5 backdrop-blur-md"
         >
           <Link
             href="/games"
-            className="flex h-[52px] w-[66px] flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
+            className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
           >
             <Gamepad2 className="h-5 w-5" />
             <span className="text-[11px] font-semibold">Game</span>
           </Link>
           <Link
             href="/"
-            className="flex h-[52px] w-[66px] flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
+            className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
           >
             <Home className="h-5 w-5" />
             <span className="text-[11px] font-semibold">Home</span>
           </Link>
           <Link
             href="/board"
-            className="flex h-[52px] w-[66px] flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
+            className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
           >
             <Star className="h-5 w-5" />
             <span className="text-[11px] font-semibold">Board</span>
           </Link>
           <Link
             href="/profile"
-            className="flex h-[52px] w-[66px] flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
+            aria-current="page"
+            className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] bg-[#3f3f95] text-[#feffed] transition hover:opacity-95"
           >
             <User className="h-5 w-5" />
             <span className="text-[11px] font-semibold">Profile</span>
           </Link>
-          <span
-            aria-current="page"
-            className="flex h-[52px] w-[66px] flex-col items-center justify-center gap-0.5 rounded-[26px] bg-[#3f3f95] text-[#feffed]"
-          >
-            <QrCode className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">Scan</span>
-          </span>
         </nav>
       </main>
     </div>
