@@ -591,7 +591,9 @@ export function WrapViewer({
     reducedMotion,
   );
   const progressPercent =
-    currentSlide.type === "closing" || reducedMotion
+    currentSlide.type === "closing" ||
+    (currentSlide.type === "staff_letter" && !isNavigationLocked) ||
+    reducedMotion
       ? 100
       : currentSlide.type === "cover"
         ? 0

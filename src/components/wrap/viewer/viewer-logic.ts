@@ -31,6 +31,7 @@ export function resolveViewerSlides(
 /**
  * Determines whether the auto-advance timer should run on the current slide.
  * - `cover` waits for the user's swipe-up / tap to begin.
+ * - `staff_letter` waits so campers can read long letters at their own pace.
  * - `closing` stays open so the user can choose Replay or Back to Home.
  * - `reducedMotion`, `isPaused`, and `isNavigationLocked` (closed envelope)
  *   all stop auto-advance cleanly.
@@ -44,7 +45,13 @@ export function shouldAutoAdvanceSlide(
   },
 ): boolean {
   if (!slide) return false;
-  if (slide.type === "cover" || slide.type === "closing") return false;
+  if (
+    slide.type === "cover" ||
+    slide.type === "staff_letter" ||
+    slide.type === "closing"
+  ) {
+    return false;
+  }
   if (options.reducedMotion || options.isPaused || options.isNavigationLocked) {
     return false;
   }
