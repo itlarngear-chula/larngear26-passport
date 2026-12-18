@@ -2,6 +2,7 @@ import { ApiError, type ValidationDetails } from "@/lib/api/request";
 import {
   EDITABLE_PROFILE_FIELDS,
   PROFILE_LIMITS,
+  type AvatarUploadResponse,
   type CamperProfile,
   type CamperProfileResponse,
   type OnboardingInput,
@@ -17,6 +18,12 @@ import {
   type HouseMembersResponse,
 } from "@/types/house";
 import { isMockAuth } from "@/lib/auth/mock";
+import {
+  ALLOWED_AVATAR_MIMES,
+  AVATAR_UPLOAD_MAX_BYTES,
+  buildStorageAvatarKey,
+  resolveAvatarUrl,
+} from "@/lib/camper/avatar-keys";
 import { getFixture, isMockScenario, type MockScenario } from "./fixtures";
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem">;
@@ -213,6 +220,31 @@ export function createCamperMock({
           profile.onboardingCompletedAt ?? new Date().toISOString(),
       });
       return response();
+    },
+
+    /**
+     * Same checks as the real endpoint, by declared type rather than magic
+     * bytes. No storage here, so the returned URL won't load: the setup
+     * flow shows its local preview instead.
+     */
+    async uploadAvatar(image: Blob): Promise<AvatarUploadResponse> {
+      await start();
+      if (image.size === 0)
+        throw new ApiError("VALIDATION_ERROR", 400, {
+          message: "Avatar image file is empty.",
+        });
+      if (image.size > AVATAR_UPLOAD_MAX_BYTES)
+        throw new ApiError("PAYLOAD_TOO_LARGE", 413);
+      if (!(ALLOWED_AVATAR_MIMES as ReadonlyArray<string>).includes(image.type))
+        throw new ApiError("VALIDATION_ERROR", 400, {
+          message: "Avatar must be a valid JPEG, PNG, or WebP image.",
+        });
+      const avatarKey = buildStorageAvatarKey(profile.id);
+      saveProfile({ ...profile, avatarKey });
+      return {
+        avatarKey,
+        avatarUrl: resolveAvatarUrl(avatarKey, "https://mock.supabase.test"),
+      };
     },
   };
 

@@ -1,22 +1,25 @@
 import { authDatabase } from "@/lib/auth/session";
+
 import {
   AVATAR_BUCKET,
+  AVATAR_UPLOAD_MAX_BYTES,
+  buildCamperAvatarObjectPath,
+  buildStorageAvatarKey,
+  resolveAvatarUrl,
+  type AllowedAvatarMime,
+} from "./avatar-keys";
+
+export {
+  ALLOWED_AVATAR_MIMES,
+  AVATAR_BUCKET,
+  AVATAR_UPLOAD_MAX_BYTES,
   DEFAULT_AVATAR_URL,
   PRESET_AVATAR_URLS,
-  resolveAvatarUrl as resolveAvatarUrlFromKey,
-} from "./avatar-url";
-
-export { AVATAR_BUCKET, DEFAULT_AVATAR_URL, PRESET_AVATAR_URLS };
-
-export const AVATAR_UPLOAD_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
-
-export const ALLOWED_AVATAR_MIMES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-] as const;
-
-export type AllowedAvatarMime = (typeof ALLOWED_AVATAR_MIMES)[number];
+  buildCamperAvatarObjectPath,
+  buildStorageAvatarKey,
+  resolveAvatarUrl,
+  type AllowedAvatarMime,
+} from "./avatar-keys";
 
 export interface CamperAvatarUploadResult {
   avatarKey: string;
@@ -107,31 +110,6 @@ export function validateAvatarBytes(bytes: Uint8Array): AvatarValidationResult {
   }
 
   return { ok: true, mimeType };
-}
-
-export function buildCamperAvatarObjectPath(camperId: string): string {
-  return `campers/${camperId}`;
-}
-
-export function buildStorageAvatarKey(
-  camperId: string,
-  version: number = Date.now(),
-): string {
-  return `storage:${buildCamperAvatarObjectPath(camperId)}?v=${version}`;
-}
-
-/**
- * Resolves a stored `avatar_key` into an image URL safe for `<img src>`.
- * - `null` / empty / unrecognized -> default dog mascot (`DEFAULT_AVATAR_URL`)
- * - `preset:*` -> mapped static asset
- * - `storage:campers/<id>?v=<ts>` -> Supabase public storage URL
- */
-export function resolveAvatarUrl(
-  avatarKey: string | null | undefined,
-  supabaseUrl: string | undefined = process.env.NEXT_PUBLIC_SUPABASE_URL ??
-    process.env.SUPABASE_URL,
-): string {
-  return resolveAvatarUrlFromKey(avatarKey, supabaseUrl);
 }
 
 export async function uploadCamperAvatar(

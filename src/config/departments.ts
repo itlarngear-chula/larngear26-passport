@@ -8,20 +8,25 @@
  */
 
 export const DEPARTMENTS = [
-  "วิศวกรรมคอมพิวเตอร์ (CP)",
-  "วิศวกรรมคอมพิวเตอร์และเทคโนโลยีดิจิทัล (CEDT)",
-  "วิศวกรรมนิวเคลียร์",
-  "วิศวกรรมเคมี",
-  "วิศวกรรมเครื่องกล",
-  "วิศวกรรมไฟฟ้า",
-  "วิศวกรรมโยธา",
-  "วิศวกรรมโลหการ",
-  "วิศวกรรมสำรวจ",
-  "วิศวกรรมสิ่งแวดล้อมและความยั่งยืน",
-  "วิศวกรรมเหมืองแร่และปิโตรเลียม",
-  "วิศวกรรมแหล่งน้ำ",
-  "วิศวกรรมอุตสาหการ",
-  "หลักสูตรวิศวกรรมนานาชาติ (ISE)",
+  "วิศวกรรมคอมพิวเตอร์ (CP&CEDT)",
+  "วิศวกรรมนิวเคลียร์ (NE)",
+  "วิศวกรรมเคมี (Che&ChPE)",
+  "วิศวกรรมเครื่องกลและยานยนต์ (ME&AE)",
+  "วิศวกรรมไฟฟ้า (EE)",
+  "วิศวกรรมโยธา (CE)",
+  "วิศวกรรมโลหการ (Metal)",
+  "วิศวกรรมสำรวจ (SV)",
+  "วิศวกรรมสิ่งแวดล้อมและความยั่งยืน (Envi)",
+  "วิศวกรรมปิโตรเลียม (PE)",
+  "วิศวกรรมทรัพยากรธรณี (GE)",
+  "วิศวกรรมอุตสาหการ (IE)",
+  "Nano (ISE)",
+  "ICE (ISE)",
+  "Semi (ISE)",
+  "ADME (ISE)",
+  "Aero (ISE)",
+  "ROBOT (ISE)",
+  "กำลังค้นหาตัวเอง",
 ] as const;
 
 export type Department = (typeof DEPARTMENTS)[number];
@@ -33,7 +38,7 @@ export const UNKNOWN_DEPARTMENT_LABEL = "ยังไม่ทราบ";
 /** A dropdown choice: "ยังไม่ทราบ" or a department. */
 export type DepartmentChoice = typeof UNKNOWN_DEPARTMENT | Department;
 
-/** All 15 dropdown options, "ยังไม่ทราบ" first. */
+/** All 20 dropdown options, "ยังไม่ทราบ" first. */
 export const DEPARTMENT_OPTIONS: ReadonlyArray<{
   value: DepartmentChoice;
   label: string;

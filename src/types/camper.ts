@@ -64,6 +64,13 @@ export type ProfileUpdate = {
   department?: string | null;
 };
 
+/** 200 from POST /api/camper/avatar (docs/api/avatar.md). */
+export type AvatarUploadResponse = {
+  /** Already saved as the camper's avatar_key. */
+  avatarKey: string;
+  avatarUrl: string;
+};
+
 /** POST /api/camper/onboarding/complete body. displayName is required. */
 export type OnboardingInput = {
   displayName: string;

@@ -71,9 +71,10 @@ export async function apiRequest<T>(
     res = await fetch(`${BASE_URL}${path}`, {
       ...init,
       credentials: "include",
-      // Only with a body: on a cross-origin API it would force a preflight.
+      // Only with a JSON body: on a cross-origin API it would force a
+      // preflight. FormData sets its own multipart Content-Type.
       headers: {
-        ...(init?.body !== undefined && {
+        ...(typeof init?.body === "string" && {
           "Content-Type": "application/json",
         }),
         ...init?.headers,

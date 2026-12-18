@@ -1,53 +1,38 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
-import { IconButton } from "@/components/ui/IconButton";
 import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
-import { DEPARTMENT_OPTIONS, departmentLabel } from "@/config/departments";
-import { useCompleteOnboarding, useProfile } from "@/hooks/useProfile";
-import { toProfileFormErrors } from "@/lib/api/camper";
-import { cn } from "@/lib/cn";
-import { PROFILE_LIMITS, type CamperProfileResponse } from "@/types/camper";
+import { DEPARTMENT_OPTIONS, isDepartmentChoice } from "@/config/departments";
 import {
-  SETUP_STEPS,
+  useCompleteOnboarding,
+  useProfile,
+  useUploadAvatar,
+} from "@/hooks/useProfile";
+import { toProfileFormErrors } from "@/lib/api/camper";
+import { ApiError } from "@/lib/api/request";
+import {
+  AvatarImageError,
+  prepareAvatarImage,
+} from "@/lib/camper/avatar-image";
+import { PROFILE_LIMITS, type CamperProfileResponse } from "@/types/camper";
+import { AvatarPicker } from "./AvatarPicker";
+import {
+  MESSAGES,
   draftStorageKey,
-  firstInvalidStep,
-  initialSetupState,
+  initialSetupValues,
   isSetupField,
   localizeFieldError,
   parseDraft,
-  stepForErrors,
+  serializeDraft,
+  skipOnboardingInput,
   toOnboardingInput,
-  validateStep,
+  validateSetup,
   type SetupFieldErrors,
-  type SetupStep,
   type SetupValues,
 } from "./setup-form";
-
-const STEP_COPY: Record<SetupStep, { title: string; description: string }> = {
-  name: {
-    title: "ตั้งชื่อที่จะแสดง",
-    description: "ชื่อนี้จะแสดงให้เพื่อนในบ้านเห็น",
-  },
-  department: {
-    title: "ภาคที่อยากเข้า",
-    description: "ยังไม่แน่ใจก็เลือก “ยังไม่ทราบ” ได้",
-  },
-  review: {
-    title: "ตรวจสอบข้อมูล",
-    description: "ตรวจสอบให้เรียบร้อยก่อนเริ่มใช้งานพาสปอร์ต",
-  },
-};
 
 function readDraft(camperId: string) {
   try {
@@ -57,81 +42,102 @@ function readDraft(camperId: string) {
   }
 }
 
-function writeDraft(camperId: string, value: unknown) {
+function writeDraft(camperId: string, values: SetupValues | null) {
   try {
     const key = draftStorageKey(camperId);
-    if (value === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
+    if (values === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, serializeDraft(values));
   } catch {
     // Resume is best effort.
   }
 }
 
-/** /setup: the first-time setup steps. OnboardingGate loads the profile. */
+function uploadErrorMessage(error: unknown) {
+  if (error instanceof AvatarImageError) {
+    if (error.code === "NOT_AN_IMAGE") return MESSAGES.avatarNotImage;
+    if (error.code === "UNREADABLE") return MESSAGES.avatarUnreadable;
+    return MESSAGES.avatarTooLarge;
+  }
+  if (error instanceof ApiError) {
+    if (error.code === "PAYLOAD_TOO_LARGE") return MESSAGES.avatarTooLarge;
+    if (error.code === "VALIDATION_ERROR") return MESSAGES.avatarUnreadable;
+  }
+  return MESSAGES.avatarUploadFailed;
+}
+
+/** /setup: create the profile. OnboardingGate loads the profile first. */
 export function SetupFlow() {
   const { data } = useProfile();
   if (!data) return null;
-  return <SetupSteps data={data} />;
+  return <SetupForm data={data} />;
 }
 
-function SetupSteps({ data }: { data: CamperProfileResponse }) {
+function SetupForm({ data }: { data: CamperProfileResponse }) {
   const camperId = data.profile.id;
-  const [initial] = useState(() =>
-    initialSetupState(data.profile, readDraft(camperId)),
+  const [values, setValues] = useState<SetupValues>(() =>
+    initialSetupValues(data.profile, readDraft(camperId)),
   );
-  const [step, setStep] = useState<SetupStep>(initial.step);
-  const [values, setValues] = useState<SetupValues>(initial.values);
   const [errors, setErrors] = useState<SetupFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const complete = useCompleteOnboarding();
-  // Pending, or done and waiting for OnboardingGate to leave /setup.
-  const busy = complete.isPending || complete.isSuccess;
+  const [uploadPreview, setUploadPreview] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
 
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const isFirstRender = useRef(true);
-  const stepIndex = SETUP_STEPS.indexOf(step);
+  const complete = useCompleteOnboarding();
+  const upload = useUploadAvatar();
+  const uploading = preparing || upload.isPending;
+  // Saving, or done and waiting for OnboardingGate to leave /setup.
+  const busy = complete.isPending || complete.isSuccess;
 
   // Resume: keep the draft in step with what's on screen.
   useEffect(() => {
-    if (!complete.isSuccess) writeDraft(camperId, { step, values });
-  }, [camperId, step, values, complete.isSuccess]);
+    if (!complete.isSuccess) writeDraft(camperId, values);
+  }, [camperId, values, complete.isSuccess]);
 
-  // New step: move focus to its heading so screen readers announce it.
-  useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    headingRef.current?.focus();
-  }, [step]);
+  // Free the previous local preview when it's replaced or on leaving.
+  useEffect(
+    () => () => {
+      if (uploadPreview) URL.revokeObjectURL(uploadPreview);
+    },
+    [uploadPreview],
+  );
 
   function update<K extends keyof SetupValues>(key: K, value: SetupValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
   }
 
-  function goTo(next: SetupStep) {
-    setStep(next);
-    window.scrollTo({ top: 0 });
+  async function pickFile(file: File) {
+    setUploadError(null);
+    setPreparing(true);
+    let image: Blob;
+    try {
+      image = await prepareAvatarImage(file);
+    } catch (err) {
+      setUploadError(uploadErrorMessage(err));
+      return;
+    } finally {
+      setPreparing(false);
+    }
+    try {
+      const { avatarKey } = await upload.mutateAsync(image);
+      setUploadPreview(URL.createObjectURL(image));
+      update("avatarKey", avatarKey);
+    } catch (err) {
+      setUploadError(uploadErrorMessage(err));
+    }
   }
 
-  async function submit() {
-    // Should not happen from the UI, but a resumed draft could be stale.
-    const invalid = firstInvalidStep(values);
-    if (invalid) {
-      setErrors(validateStep(invalid, values));
-      return goTo(invalid);
-    }
-
+  async function save(body: Parameters<typeof complete.mutateAsync>[0]) {
+    setFormError(null);
     try {
-      await complete.mutateAsync(toOnboardingInput(values));
+      await complete.mutateAsync(body);
       writeDraft(camperId, null);
-      toast.success("ตั้งค่าโปรไฟล์เรียบร้อย ยินดีต้อนรับ!");
+      toast.success("สร้างโปรไฟล์เรียบร้อย ยินดีต้อนรับ!");
       // OnboardingGate sees onboardingCompleted and leaves /setup.
     } catch (err) {
       const result = toProfileFormErrors(err);
       const fieldErrors: SetupFieldErrors = {};
-      // An error on a field this flow has no input for goes above the button.
       let otherError: string | null = null;
       for (const [field, message] of Object.entries(result.fieldErrors)) {
         if (!message) continue;
@@ -140,111 +146,100 @@ function SetupSteps({ data }: { data: CamperProfileResponse }) {
         else otherError ??= message;
       }
       setErrors(fieldErrors);
+      if (fieldErrors.avatarKey) setUploadError(fieldErrors.avatarKey);
       setFormError(result.formError ?? otherError);
-      const target = stepForErrors(fieldErrors);
-      if (target) goTo(target);
+      focusFirstError(fieldErrors);
     }
+  }
+
+  function focusFirstError(fieldErrors: SetupFieldErrors) {
+    const field = (["displayName", "department"] as const).find(
+      (f) => fieldErrors[f],
+    );
+    if (field)
+      document.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus();
   }
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setFormError(null);
-    if (busy) return;
-
-    if (step === "review") return void submit();
-
-    const stepErrors = validateStep(step, values);
-    setErrors(stepErrors);
-    if (Object.keys(stepErrors).length > 0) {
-      // Focus the invalid input so its message is read out.
-      const field = Object.keys(stepErrors)[0];
-      document.querySelector<HTMLElement>(`[data-field="${field}"]`)?.focus();
-      return;
-    }
-    goTo(SETUP_STEPS[stepIndex + 1]);
+    if (busy || uploading) return;
+    const found = validateSetup(values);
+    setErrors(found);
+    if (Object.keys(found).length > 0) return focusFirstError(found);
+    void save(toOnboardingInput(values));
   }
 
-  const copy = STEP_COPY[step];
+  function skip() {
+    if (busy || uploading) return;
+    setErrors({});
+    void save(skipOnboardingInput(data.profile));
+  }
 
   return (
     <form
       noValidate
       onSubmit={handleSubmit}
       aria-busy={busy}
-      className="relative mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-6 pb-16 md:flex-none md:py-16"
+      className="relative mx-auto flex w-full max-w-md flex-1 flex-col overflow-x-clip px-6 pt-6 pb-10 md:flex-none md:py-16"
     >
-      <div className="flex items-center gap-2">
-        <IconButton
-          label="ย้อนกลับ"
-          icon={<ChevronLeft />}
-          onClick={() => {
-            setFormError(null);
-            goTo(SETUP_STEPS[stepIndex - 1]);
-          }}
-          disabled={busy}
-          // Keep the header height on step 1, where there is no back.
-          className={cn(stepIndex === 0 && "invisible")}
-        />
-        <StepProgress current={stepIndex} />
-      </div>
-
-      <div className="mt-6 flex flex-col gap-2">
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-th-h1 text-background-900 outline-none"
+      {/* Back is hidden until there's a page before this one. */}
+      <div className="flex h-12 items-center justify-end">
+        <button
+          type="button"
+          onClick={skip}
+          disabled={busy || uploading}
+          className="text-button text-neon-blue focus-visible:outline-neon-cyan rounded px-2 py-1 underline-offset-2 hover:underline focus-visible:outline-2 disabled:opacity-50"
         >
-          {copy.title}
-        </h1>
-        <p className="text-body-lg text-background-900/70">
-          {copy.description}
-        </p>
+          ข้าม
+        </button>
       </div>
 
-      <div className="mt-8 flex flex-col gap-4">
-        {step === "name" && (
-          <TextField
-            data-field="displayName"
-            label="ชื่อที่จะแสดง"
-            placeholder={data.profile.nickname ?? "เช่น น้องลานเกียร์"}
-            hint={`ไม่เกิน ${PROFILE_LIMITS.displayNameMax} ตัวอักษร`}
-            name="displayName"
-            autoComplete="nickname"
-            maxLength={PROFILE_LIMITS.displayNameMax}
-            autoFocus
-            value={values.displayName}
-            onChange={(e) => update("displayName", e.target.value)}
-            onClear={() => update("displayName", "")}
-            error={errors.displayName}
-            disabled={busy}
-          />
-        )}
+      <h1 className="text-th-h1 text-background-900 mt-4 text-center">
+        สร้างโปรไฟล์กันสักหน่อย
+      </h1>
 
-        {step === "department" && (
-          <SelectField
-            data-field="department"
-            label="ภาคที่อยากเข้า"
-            placeholder="เลือกภาค"
-            name="department"
-            options={DEPARTMENT_OPTIONS}
-            autoFocus
-            value={values.department}
-            onChange={(e) =>
-              update("department", e.target.value as SetupValues["department"])
-            }
-            error={errors.department}
-            disabled={busy}
-          />
-        )}
+      <div className="mt-8">
+        <AvatarPicker
+          value={values.avatarKey}
+          onChange={(key) => {
+            setUploadError(null);
+            update("avatarKey", key);
+          }}
+          uploadPreview={uploadPreview}
+          onPickFile={(file) => void pickFile(file)}
+          uploading={uploading}
+          error={uploadError}
+          disabled={busy}
+        />
+      </div>
 
-        {step === "review" && (
-          <Review
-            values={values}
-            houseName={data.house?.name ?? null}
-            onEdit={goTo}
-            disabled={busy}
-          />
-        )}
+      <div className="mt-6 mb-10 flex flex-col gap-6">
+        <TextField
+          data-field="displayName"
+          label="ชื่อที่แสดง"
+          placeholder={data.profile.nickname ?? "เช่น น้องลานเกียร์"}
+          hint={`รบกวนไม่ใช้คำหยาบคาย ยาวไม่เกิน ${PROFILE_LIMITS.displayNameMax} ตัวอักษร`}
+          name="displayName"
+          autoComplete="nickname"
+          maxLength={PROFILE_LIMITS.displayNameMax}
+          value={values.displayName}
+          onChange={(e) => update("displayName", e.target.value)}
+          onClear={() => update("displayName", "")}
+          error={errors.displayName}
+          disabled={busy}
+        />
+
+        <SelectField
+          data-field="department"
+          label="ภาควิชาที่อยากเข้า"
+          options={DEPARTMENT_OPTIONS}
+          value={values.department}
+          onChange={(v) => {
+            if (isDepartmentChoice(v)) update("department", v);
+          }}
+          error={errors.department}
+          disabled={busy}
+        />
 
         {formError && (
           <p role="alert" className="text-body-sm text-status-error">
@@ -255,107 +250,12 @@ function SetupSteps({ data }: { data: CamperProfileResponse }) {
 
       <Button
         type="submit"
-        disabled={busy}
-        className="mt-auto w-full md:mt-10"
-        variant={step === "review" ? "ctaNavy" : "navy"}
+        disabled={busy || uploading}
+        className="mt-auto w-full"
+        size="lg"
       >
-        {step !== "review"
-          ? "ถัดไป"
-          : busy
-            ? "กำลังบันทึก…"
-            : "ยืนยันและเริ่มใช้งาน"}
+        {busy ? "กำลังบันทึก…" : "เสร็จสิ้น"}
       </Button>
     </form>
-  );
-}
-
-function StepProgress({ current }: { current: number }) {
-  const total = SETUP_STEPS.length;
-  return (
-    <div className="flex flex-1 flex-col gap-1">
-      <p className="text-caption text-background-900/70">
-        ขั้นตอนที่ {current + 1} จาก {total}
-      </p>
-      <div aria-hidden className="flex gap-1.5">
-        {SETUP_STEPS.map((s, i) => (
-          <span
-            key={s}
-            className={cn(
-              "h-1.5 flex-1 rounded-full transition-colors",
-              i <= current ? "bg-neon-navy" : "bg-plain-sky/60",
-            )}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Review({
-  values,
-  houseName,
-  onEdit,
-  disabled,
-}: {
-  values: SetupValues;
-  houseName: string | null;
-  onEdit: (step: SetupStep) => void;
-  disabled: boolean;
-}) {
-  return (
-    <div className="flex flex-col gap-4">
-      {houseName && (
-        <p className="bg-house-soft text-house-on-soft text-caption self-start rounded-full px-3 py-1">
-          บ้าน {houseName}
-        </p>
-      )}
-
-      <dl className="bg-base-white border-plain-sky divide-plain-sky flex flex-col divide-y rounded-lg border">
-        <ReviewRow
-          label="ชื่อที่จะแสดง"
-          onEdit={() => onEdit("name")}
-          disabled={disabled}
-        >
-          {values.displayName.trim()}
-        </ReviewRow>
-        <ReviewRow
-          label="ภาคที่อยากเข้า"
-          onEdit={() => onEdit("department")}
-          disabled={disabled}
-        >
-          {values.department === "" ? "—" : departmentLabel(values.department)}
-        </ReviewRow>
-      </dl>
-    </div>
-  );
-}
-
-function ReviewRow({
-  label,
-  children,
-  onEdit,
-  disabled,
-}: {
-  label: string;
-  children: ReactNode;
-  onEdit: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-3 px-4 py-3">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <dt className="text-caption text-background-900/60">{label}</dt>
-        <dd className="text-input text-base-black break-words">{children}</dd>
-      </div>
-      <button
-        type="button"
-        onClick={onEdit}
-        disabled={disabled}
-        aria-label={`แก้ไข${label}`}
-        className="text-button text-neon-blue focus-visible:outline-neon-cyan shrink-0 rounded px-2 py-1 underline-offset-2 hover:underline focus-visible:outline-2 disabled:opacity-50"
-      >
-        แก้ไข
-      </button>
-    </div>
   );
 }
