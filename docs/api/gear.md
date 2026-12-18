@@ -21,7 +21,7 @@ When a score is corrected in the Sheet, download it again and preview a new batc
 
 ## Trusted game code
 
-Call `setGearTarget({houseId, source, sourceRef, targetGear, operationId})` from server code with source wordle_daily, wordle_bonus, waste_sorting or badge. Use a stable sourceRef per scoring period. Supply the full target and a new operationId per logical correction. Matching targets consume the operation ID and return a null transactionId. A replay returns 409 and cannot restore an old target. IT-204 owns the scoring formulas.
+Call `setGearTarget({houseId, source, sourceRef, targetGear, operationId})` from server code with source wordle_daily or waste_sorting and sourceRef day-1 or day-2. Supply the full target and a new operationId per logical correction. Matching targets consume the operation ID and return a null transactionId. A replay returns 409 and cannot restore an old target. IT-204 owns the scoring formulas.
 
 ## Errors
 
