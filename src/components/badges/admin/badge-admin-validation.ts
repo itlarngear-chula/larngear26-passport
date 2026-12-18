@@ -24,7 +24,7 @@ export function formatManualCodeDisplay(code: string): string {
   return cleaned;
 }
 
-function isSafeBadgeImageInput(value: string): boolean {
+export function isSafeBadgeImageInput(value: string): boolean {
   if (value.length > MAX_BADGE_IMAGE) return false;
   if (/\s/.test(value) || value.includes("\0") || value.includes("..")) {
     return false;

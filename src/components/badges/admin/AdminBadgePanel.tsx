@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   BarChart3,
@@ -14,6 +14,7 @@ import {
   RefreshCw,
   Save,
 } from "lucide-react";
+import { useDialogFocusTrap } from "@/components/auth/useDialogFocusTrap";
 import {
   useAdminBadgeBooths,
   useAdminBadgeSummary,
@@ -23,6 +24,7 @@ import {
 import { getBadgeErrorMessage, type AdminBadgeBoothItem } from "@/types/badges";
 import {
   formatManualCodeDisplay,
+  isSafeBadgeImageInput,
   validateAdminBoothDraft,
   type AdminBoothDraft,
   type AdminBoothValidationErrors,
@@ -76,6 +78,21 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
   const [downloadingBoothId, setDownloadingBoothId] = useState<string | null>(
     null,
   );
+  const regenDialogRef = useRef<HTMLDivElement | null>(null);
+
+  useDialogFocusTrap(regenDialogRef, regenTarget !== null);
+
+  useEffect(() => {
+    if (!regenTarget) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !regenerateQrMutation.isPending) {
+        event.preventDefault();
+        setRegenTarget(null);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [regenTarget, regenerateQrMutation.isPending]);
 
   const notify = (type: "success" | "error", message: string) => {
     onNotify?.({ type, message });
@@ -459,29 +476,30 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
                     )}
                   </label>
 
-                  {activeDraft.badgeImage.trim() && (
-                    <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                      {failedPreviewSrc === activeDraft.badgeImage.trim() ? (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300/40 bg-amber-500/15 text-amber-200">
-                          <ImageOff className="h-5 w-5" />
-                        </div>
-                      ) : (
-                        <img
-                          src={activeDraft.badgeImage.trim()}
-                          alt={activeDraft.abbreviation}
-                          onError={() =>
-                            setFailedPreviewSrc(activeDraft.badgeImage.trim())
-                          }
-                          className="h-12 w-12 shrink-0 rounded-full border border-[#dbbcf5]/50 object-cover"
-                        />
-                      )}
-                      <span className="text-xs text-[#feffed]/75">
-                        {failedPreviewSrc === activeDraft.badgeImage.trim()
-                          ? "ยังโหลดรูปจาก path นี้ไม่ได้ (อาจยังไม่ได้อัปโหลดไฟล์) แต่สามารถบันทึก path ไว้ล่วงหน้าได้"
-                          : "ตัวอย่างรูปเหรียญตราที่จะแสดงให้น้องเห็น"}
-                      </span>
-                    </div>
-                  )}
+                  {activeDraft.badgeImage.trim() &&
+                    isSafeBadgeImageInput(activeDraft.badgeImage.trim()) && (
+                      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
+                        {failedPreviewSrc === activeDraft.badgeImage.trim() ? (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300/40 bg-amber-500/15 text-amber-200">
+                            <ImageOff className="h-5 w-5" />
+                          </div>
+                        ) : (
+                          <img
+                            src={activeDraft.badgeImage.trim()}
+                            alt={activeDraft.abbreviation}
+                            onError={() =>
+                              setFailedPreviewSrc(activeDraft.badgeImage.trim())
+                            }
+                            className="h-12 w-12 shrink-0 rounded-full border border-[#dbbcf5]/50 object-cover"
+                          />
+                        )}
+                        <span className="text-xs text-[#feffed]/75">
+                          {failedPreviewSrc === activeDraft.badgeImage.trim()
+                            ? "ยังโหลดรูปจาก path นี้ไม่ได้ (อาจยังไม่ได้อัปโหลดไฟล์) แต่สามารถบันทึก path ไว้ล่วงหน้าได้"
+                            : "ตัวอย่างรูปเหรียญตราที่จะแสดงให้น้องเห็น"}
+                        </span>
+                      </div>
+                    )}
 
                   <label className="flex items-center gap-2.5 pt-1 text-sm">
                     <input
@@ -713,8 +731,13 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="regen-qr-title"
+          aria-describedby="regen-qr-desc"
         >
-          <div className="w-full max-w-md rounded-2xl border border-rose-400/35 bg-[#0d193b] p-6 text-[#feffed] shadow-2xl">
+          <div
+            ref={regenDialogRef}
+            tabIndex={-1}
+            className="w-full max-w-md rounded-2xl border border-rose-400/35 bg-[#0d193b] p-6 text-[#feffed] shadow-2xl focus:outline-none"
+          >
             <div className="flex items-start gap-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-rose-300">
                 <AlertTriangle className="h-5 w-5" />
@@ -723,7 +746,10 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
                 <h3 id="regen-qr-title" className="text-lg font-bold">
                   ยืนยันสร้าง QR และรหัสใหม่ให้บูธ #{regenTarget.number}?
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#feffed]/80">
+                <p
+                  id="regen-qr-desc"
+                  className="mt-2 text-sm leading-relaxed text-[#feffed]/80"
+                >
                   <strong>
                     ทั้ง QR Code เดิม และรหัสสั้นเดิม (
                     {formatManualCodeDisplay(regenTarget.manualCode)})

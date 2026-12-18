@@ -21,10 +21,10 @@ export function BadgeQrPrintSheet({ booths }: BadgeQrPrintSheetProps) {
         {sorted.map((booth) => (
           <article
             key={booth.id}
-            className="flex break-inside-avoid flex-col items-center rounded-2xl border-2 border-[#081738]/20 bg-[#feffed] p-5 text-center text-[#081738] shadow-sm print:border-[#081738] print:shadow-none"
+            className="flex break-inside-avoid flex-col items-center rounded-2xl border-2 border-[#081738]/20 bg-[#feffed] p-5 text-center text-[#081738] shadow-sm print:border-[#081738] print:bg-white print:shadow-none"
           >
             <div className="flex w-full items-center justify-between gap-2 border-b border-[#081738]/15 pb-2">
-              <span className="rounded-md bg-[#081738] px-2 py-0.5 text-xs font-bold text-[#feffed]">
+              <span className="rounded-md bg-[#081738] px-2 py-0.5 text-xs font-bold text-[#feffed] print:border print:border-[#081738] print:bg-transparent print:text-[#081738]">
                 บูธ #{booth.number}
               </span>
               <span className="rounded-md bg-[#fcacc9] px-2 py-0.5 text-xs font-bold text-[#081738]">
