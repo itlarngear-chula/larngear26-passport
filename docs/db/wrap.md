@@ -1,7 +1,9 @@
 # LG Wrap schema
 
-The migration runs after the house details migration. Snapshots reference
-`public.houses.id` and the publishing actor references `public.admins.id`.
+Migration `20261218151100_wrap.sql` runs after the migrations already on
+`main`. Apply it before the Admin Wrap mutation, aggregation, and RLS
+migrations that use these tables. Snapshots reference `public.houses.id` and
+the publishing actor references `public.admins.id`.
 
 | Table            | Columns                                                                                                                                                                                                                 |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -15,23 +17,88 @@ transaction. The migration initializes the settings row with Wrap closed.
 ## Slide payload
 
 PostgreSQL checks that `slides` is a JSON array. IT-149 owns field-level
-validation during snapshot generation. The development seed uses the seven
-slide types from [the frontend contract](../../src/types/wrap.ts).
+validation during snapshot generation. The payload follows the
+[frontend contract](../../src/types/wrap.ts).
 
-| Type             | Sample fields in addition to `id` and `type`     |
-| ---------------- | ------------------------------------------------ |
-| `cover`          | `title`                                          |
-| `camp_intro`     | `days`, `houseName`                              |
-| `badges`         | `count`                                          |
-| `game_score`     | `points`                                         |
-| `house_messages` | `count`                                          |
-| `staff_letter`   | `text`, `signoff`                                |
-| `closing`        | Optional copy supplied by the viewer or snapshot |
+Every slide requires a string `id` and a `type` discriminator. All seven types
+accept optional `hidden` (boolean, defaults to visible) and `overriddenFields`
+(an array of field names manually overridden in the draft). The viewer skips
+hidden slides. The example includes these optional fields on one slide.
 
-`game_score.points` holds the house's combined game score. IT-149 owns the
-calculation from game results. For statistics, `null` hides the slide and
-`0` displays zero. Check the data source when an expected value is missing
-before publishing. Admin overrides belong to the draft snapshot.
+| Type             | Required fields besides `id` and `type`                                                        | Optional strings               |
+| ---------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ |
+| `cover`          | —                                                                                              | `title`, `swipeHint`           |
+| `camp_intro`     | `days` (whole number, minimum 1), `houseName` (non-blank string)                               | `headline`, `subline`          |
+| `badges`         | `count` (non-negative integer or `null`)                                                       | `headline`, `subline`          |
+| `game_score`     | `points` (non-negative integer or `null`)                                                      | `headline`, `subline`          |
+| `house_messages` | `count` (non-negative integer or `null`)                                                       | `label`, `unit`                |
+| `staff_letter`   | `text` (non-blank string, max 200 characters), `signoff` (non-blank string, max 60 characters) | `teaser`, `tapHint`            |
+| `closing`        | —                                                                                              | `title`, `subtitle`, `message` |
+
+The Admin editor limits `days` to 30. The shared slide validator enforces
+the Staff letter limits from IT-148 after trimming both fields.
+
+For statistics, `null` hides the slide and `0` displays zero. Check the data
+source when an expected value is missing before publishing. Optional string
+fields can be omitted. `game_score.points` holds the house's combined game
+score, calculated in IT-149.
+
+```json
+[
+  {
+    "id": "cover",
+    "type": "cover",
+    "title": "LARNGEAR 26 WRAP",
+    "swipeHint": "ปัดขึ้นเพื่อเริ่มดู"
+  },
+  {
+    "id": "camp-intro",
+    "type": "camp_intro",
+    "days": 4,
+    "houseName": "บาซิล",
+    "headline": "จากคนที่ไม่เคยรู้จักกัน",
+    "subline": "สู่เรื่องราวที่เราสร้างด้วยกัน"
+  },
+  {
+    "id": "badges",
+    "type": "badges",
+    "count": 0,
+    "headline": "ไม่น่าเชื่อเลย",
+    "subline": "พวกเราปลดล็อกไปถึง"
+  },
+  {
+    "id": "game-score",
+    "type": "game_score",
+    "points": null,
+    "headline": "ยามศึกเราร่วมรบ",
+    "subline": "คะแนนรวมของบ้าน"
+  },
+  {
+    "id": "house-messages",
+    "type": "house_messages",
+    "count": 128,
+    "label": "จดหมายที่ฝากไว้",
+    "unit": "ฉบับ",
+    "hidden": true,
+    "overriddenFields": ["count"]
+  },
+  {
+    "id": "staff-letter",
+    "type": "staff_letter",
+    "teaser": "จดหมายจากพี่ ๆ",
+    "tapHint": "แตะเพื่ออ่าน",
+    "text": "ขอบคุณน้อง ๆ ที่มาสร้างความทรงจำด้วยกัน",
+    "signoff": "จากพี่ ๆ บ้านบาซิล"
+  },
+  {
+    "id": "closing",
+    "type": "closing",
+    "title": "จากดาวคนละดวง",
+    "subtitle": "สู่กลุ่มดาวเดียวกัน",
+    "message": "ขอบคุณที่มาเป็นส่วนหนึ่งของเรื่องราว"
+  }
+]
+```
 
 ## Development seed
 
