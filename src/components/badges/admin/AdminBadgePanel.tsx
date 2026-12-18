@@ -7,6 +7,8 @@ import {
   BarChart3,
   Check,
   Copy,
+  Download,
+  ImageOff,
   Printer,
   QrCode,
   RefreshCw,
@@ -26,7 +28,7 @@ import {
   type AdminBoothValidationErrors,
 } from "./badge-admin-validation";
 import { BadgeQrPrintSheet } from "./BadgeQrPrintSheet";
-import { BoothQrCode } from "./BoothQrCode";
+import { BoothQrCode, generateBoothQrPngDataUrl } from "./BoothQrCode";
 
 export interface AdminBadgeNotification {
   type: "success" | "error";
@@ -70,6 +72,10 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
     null,
   );
   const [copiedBoothId, setCopiedBoothId] = useState<string | null>(null);
+  const [failedPreviewSrc, setFailedPreviewSrc] = useState<string | null>(null);
+  const [downloadingBoothId, setDownloadingBoothId] = useState<string | null>(
+    null,
+  );
 
   const notify = (type: "success" | "error", message: string) => {
     onNotify?.({ type, message });
@@ -192,6 +198,33 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
       );
     } catch (err) {
       notify("error", getBadgeErrorMessage(err));
+    }
+  };
+
+  const handleDownloadBoothQr = async (booth: AdminBadgeBoothItem) => {
+    setDownloadingBoothId(booth.id);
+    try {
+      const dataUrl = await generateBoothQrPngDataUrl(booth.qrToken, 600);
+      const safeSlug =
+        booth.abbreviation.replace(/[^a-zA-Z0-9_-]+/g, "-") || "booth";
+      const num = String(booth.number).padStart(2, "0");
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = `lg26-badge-booth-${num}-${safeSlug}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      onNotify?.({
+        type: "success",
+        message: `ดาวน์โหลดไฟล์ QR ของบูธ #${booth.number} (${booth.abbreviation}) แล้ว`,
+      });
+    } catch {
+      onNotify?.({
+        type: "error",
+        message: "ไม่สามารถสร้างไฟล์ PNG สำหรับดาวน์โหลดได้ กรุณาลองใหม่",
+      });
+    } finally {
+      setDownloadingBoothId(null);
     }
   };
 
@@ -428,13 +461,24 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
 
                   {activeDraft.badgeImage.trim() && (
                     <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                      <img
-                        src={activeDraft.badgeImage.trim()}
-                        alt={activeDraft.abbreviation}
-                        className="h-12 w-12 rounded-full border border-[#dbbcf5]/50 object-cover"
-                      />
+                      {failedPreviewSrc === activeDraft.badgeImage.trim() ? (
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-300/40 bg-amber-500/15 text-amber-200">
+                          <ImageOff className="h-5 w-5" />
+                        </div>
+                      ) : (
+                        <img
+                          src={activeDraft.badgeImage.trim()}
+                          alt={activeDraft.abbreviation}
+                          onError={() =>
+                            setFailedPreviewSrc(activeDraft.badgeImage.trim())
+                          }
+                          className="h-12 w-12 shrink-0 rounded-full border border-[#dbbcf5]/50 object-cover"
+                        />
+                      )}
                       <span className="text-xs text-[#feffed]/75">
-                        ตัวอย่างรูปเหรียญตราที่จะแสดงให้น้องเห็น
+                        {failedPreviewSrc === activeDraft.badgeImage.trim()
+                          ? "ยังโหลดรูปจาก path นี้ไม่ได้ (อาจยังไม่ได้อัปโหลดไฟล์) แต่สามารถบันทึก path ไว้ล่วงหน้าได้"
+                          : "ตัวอย่างรูปเหรียญตราที่จะแสดงให้น้องเห็น"}
                       </span>
                     </div>
                   )}
@@ -490,15 +534,31 @@ export function AdminBadgePanel({ onNotify }: AdminBadgePanelProps) {
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={regenerateQrMutation.isPending}
-                    onClick={() => setRegenTarget(activeBooth)}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-50"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span>สร้าง QR &amp; รหัสใหม่</span>
-                  </button>
+                  <div className="mt-4 flex w-full flex-col gap-2">
+                    <button
+                      type="button"
+                      disabled={downloadingBoothId === activeBooth.id}
+                      onClick={() => void handleDownloadBoothQr(activeBooth)}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#dbbcf5]/35 bg-[#dbbcf5]/15 px-3 py-2 text-xs font-semibold text-[#dbbcf5] transition hover:bg-[#dbbcf5]/25 disabled:opacity-50"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>
+                        {downloadingBoothId === activeBooth.id
+                          ? "กำลังสร้างไฟล์…"
+                          : "ดาวน์โหลด QR (PNG)"}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={regenerateQrMutation.isPending}
+                      onClick={() => setRegenTarget(activeBooth)}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:opacity-50"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>สร้าง QR &amp; รหัสใหม่</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
