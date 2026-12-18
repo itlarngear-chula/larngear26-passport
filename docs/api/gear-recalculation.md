@@ -4,6 +4,10 @@ The Admin dashboard can call `POST /api/admin/gear/recalculate` with its app ses
 
 A scheduler can call `POST /api/cron/gear` with `Authorization: Bearer <GEAR_CRON_SECRET>`. Configure the secret and deployment schedule separately. A later run still considers only eligible camp days. It uses the current active house roster, so membership changes can affect earlier days.
 
+## Migration order
+
+Apply `20261218160000_badges.sql` from main before `20261218161000_gear_game_recalculation.sql` and `20261218162000_gear_daily_game_rules.sql`, in that order.
+
 ## Source handoffs
 
 | Source                 | Input                                                                                                                                                                                                                                                                               | Gear keys                               |
