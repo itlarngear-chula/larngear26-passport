@@ -100,6 +100,8 @@ cross join lateral (
 ) local_finish
 where config.singleton
   and local_finish.day between config.camp_start_date and config.camp_start_date + 1
+  and result.submitted_at >= attempt.started_at + interval '30 seconds'
+  and result.final_score % 50 = 0
 group by attempt.camper_id, local_finish.day, config.camp_start_date;
 
 revoke all on public.waste_sorting_gear_stats from public, anon, authenticated, service_role;
