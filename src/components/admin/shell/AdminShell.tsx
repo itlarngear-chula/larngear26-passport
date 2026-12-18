@@ -13,6 +13,7 @@ import {
   Mail,
   Menu,
   MessageSquare,
+  ShieldCheck,
   User,
   Users,
   X,
@@ -49,6 +50,8 @@ function NavIcon({ icon }: { icon: AdminNavIconKey }) {
       return <HelpCircle className={cls} aria-hidden="true" />;
     case "audit":
       return <History className={cls} aria-hidden="true" />;
+    case "admins":
+      return <ShieldCheck className={cls} aria-hidden="true" />;
   }
 }
 

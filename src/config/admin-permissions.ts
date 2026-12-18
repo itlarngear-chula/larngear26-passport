@@ -27,6 +27,7 @@ const superAdminPermissions = [
   "badges.write",
   "badges.regenerate",
   "audit.read",
+  "admins.manage",
 ] as const;
 
 export type AdminPermission = (typeof superAdminPermissions)[number];
