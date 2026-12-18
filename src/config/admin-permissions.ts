@@ -11,6 +11,7 @@ const staffPermissions = [
   "letters.moderate",
   "faq.manage",
   "wrap.edit",
+  "badges.read",
 ] as const;
 
 const superAdminPermissions = [
@@ -23,6 +24,8 @@ const superAdminPermissions = [
   "campers.import",
   "letters.settings",
   "wrap.publish",
+  "badges.write",
+  "badges.regenerate",
   "audit.read",
 ] as const;
 

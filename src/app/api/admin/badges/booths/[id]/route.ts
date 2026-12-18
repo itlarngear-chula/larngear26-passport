@@ -1,10 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
-import {
-  AUTH_NO_STORE,
-  authError,
-  requireAdmin,
-  requireSameOrigin,
-} from "@/lib/auth/guards";
+import { logAdminAction } from "@/lib/admin/audit";
+import { requireAdminPermission } from "@/lib/admin/permissions";
+import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
 import { readLoginBody } from "@/lib/auth/login-request";
 import { authDatabase } from "@/lib/auth/session";
 import {
@@ -31,7 +28,7 @@ export async function PUT(
   const origin = requireSameOrigin(request);
   if (!origin.ok) return origin.response;
 
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminPermission(request, "badges.write");
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
@@ -74,8 +71,15 @@ export async function PUT(
       return authError("NOT_FOUND", 404).response;
     }
 
+    await logAdminAction(auth.user, {
+      action: "badges.update",
+      entityId: id,
+      before: { ...updated.before },
+      after: { ...updated.after },
+    });
+
     return NextResponse.json(
-      { booth: updated },
+      { booth: updated.booth },
       { status: 200, headers: AUTH_NO_STORE },
     );
   } catch (error) {

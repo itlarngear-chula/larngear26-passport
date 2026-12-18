@@ -1,10 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
-import {
-  AUTH_NO_STORE,
-  authError,
-  requireAdmin,
-  requireSameOrigin,
-} from "@/lib/auth/guards";
+import { logAdminAction } from "@/lib/admin/audit";
+import { requireAdminPermission } from "@/lib/admin/permissions";
+import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
 import { authDatabase } from "@/lib/auth/session";
 import {
   createSupabaseRegenerateQrRepo,
@@ -21,7 +18,7 @@ export async function POST(
   const origin = requireSameOrigin(request);
   if (!origin.ok) return origin.response;
 
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminPermission(request, "badges.regenerate");
   if (!auth.ok) return auth.response;
 
   const { id } = await context.params;
@@ -39,12 +36,25 @@ export async function POST(
 
   try {
     const repo = createSupabaseRegenerateQrRepo(authDatabase());
-    const regenerated = await regenerateAdminBoothQr(repo, id, auth.user.id);
-    if (!regenerated) {
+    const outcome = await regenerateAdminBoothQr(repo, id, auth.user.id);
+    if (outcome.status === "not_found") {
       return authError("NOT_FOUND", 404).response;
     }
+    if (outcome.status === "conflict") {
+      return NextResponse.json(
+        { error: { code: "CONFLICT" } },
+        { status: 409, headers: AUTH_NO_STORE },
+      );
+    }
 
-    return NextResponse.json(regenerated, {
+    // Record that regeneration occurred without ever logging secret codes.
+    await logAdminAction(auth.user, {
+      action: "badges.regenerate_qr",
+      entityId: id,
+      after: { regenerated: true },
+    });
+
+    return NextResponse.json(outcome.data, {
       status: 200,
       headers: AUTH_NO_STORE,
     });
