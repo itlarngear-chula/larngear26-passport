@@ -1,5 +1,6 @@
 import { isWordleMock, mockWordleApi } from "@/mocks/wordle/mock";
 import {
+  getPatternTotalLength,
   isKnownWordleBonusState,
   isKnownWordleDayState,
   WordleApiError,
@@ -16,10 +17,12 @@ import {
 } from "@/types/wordle";
 
 interface RawErrorBody {
+  retryAfter?: unknown;
   error?: {
     code?: string;
     message?: string;
     details?: Record<string, unknown>;
+    retryAfter?: unknown;
   };
 }
 
@@ -79,6 +82,12 @@ export function resolveWordleApiUrl(path: string): string {
   return `${baseUrl}${path}`;
 }
 
+function parsePositiveInt(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+    ? value
+    : undefined;
+}
+
 function buildApiError(
   status: number,
   statusText: string,
@@ -93,12 +102,17 @@ function buildApiError(
       ? (rawCode as WordleErrorCode)
       : mapStatusToErrorCode(status);
 
+  const retryAfter =
+    parseRetryAfterHeader(retryAfterHeader) ??
+    parsePositiveInt(body.error?.retryAfter) ??
+    parsePositiveInt(body.retryAfter);
+
   return new WordleApiError(
     code,
     status,
     body.error?.message ?? statusText,
     normalizeDetails(body.error?.details),
-    parseRetryAfterHeader(retryAfterHeader),
+    retryAfter,
   );
 }
 
@@ -155,21 +169,62 @@ async function requestJson<T>(
   return parsed as T;
 }
 
-function sanitizeStatusResponse(
-  raw: WordleStatusResponse,
-): WordleStatusResponse {
+function sanitizePattern(raw: unknown): Array<number> {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(
+    (n): n is number =>
+      typeof n === "number" && Number.isSafeInteger(n) && n > 0,
+  );
+}
+
+function sanitizeStatusResponse(raw: unknown): WordleStatusResponse {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    throw new WordleApiError(
+      "UNKNOWN_ERROR",
+      200,
+      "Invalid Wordle status payload",
+    );
+  }
+
+  const record = raw as Partial<WordleStatusResponse>;
+  const rawDays = Array.isArray(record.days) ? record.days : [];
+  const rawBonus =
+    typeof record.bonus === "object" && record.bonus !== null
+      ? record.bonus
+      : undefined;
+  const bonusPattern = sanitizePattern(rawBonus?.pattern);
+
   return {
-    ...raw,
-    days: (raw.days ?? []).map((day) => ({
-      ...day,
-      state: isKnownWordleDayState(day.state) ? day.state : "unknown",
-    })),
+    serverNow:
+      typeof record.serverNow === "string"
+        ? record.serverNow
+        : new Date().toISOString(),
+    currentDay: record.currentDay ?? null,
+    days: rawDays.map((day) => {
+      const pattern = sanitizePattern(day.pattern);
+      return {
+        ...day,
+        pattern,
+        totalLength:
+          typeof day.totalLength === "number" && day.totalLength >= 0
+            ? day.totalLength
+            : getPatternTotalLength(pattern),
+        state: isKnownWordleDayState(day.state) ? day.state : "unknown",
+      };
+    }),
     bonus: {
-      ...raw.bonus,
-      state: isKnownWordleBonusState(raw.bonus?.state)
-        ? raw.bonus.state
+      state: isKnownWordleBonusState(rawBonus?.state)
+        ? rawBonus.state
         : "unknown",
-      guesses: raw.bonus?.guesses ?? [],
+      pattern: bonusPattern,
+      totalLength:
+        typeof rawBonus?.totalLength === "number" && rawBonus.totalLength >= 0
+          ? rawBonus.totalLength
+          : getPatternTotalLength(bonusPattern),
+      hint: typeof rawBonus?.hint === "string" ? rawBonus.hint : null,
+      guesses: Array.isArray(rawBonus?.guesses) ? rawBonus.guesses : [],
+      solvedAt:
+        typeof rawBonus?.solvedAt === "string" ? rawBonus.solvedAt : null,
     },
   };
 }

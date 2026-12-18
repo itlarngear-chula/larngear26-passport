@@ -176,6 +176,25 @@ test("mockWordleApi supports camper daily submit, bonus solve, rate limit, and A
   assert.equal(updated.word.answer, "LARN GEAR");
   assert.deepEqual(updated.word.pattern, [4, 4]);
   assert.equal(updated.word.totalLength, 8);
+
+  // Admin mock rejects blank hints and inverted opensAt/closesAt windows
+  await assert.rejects(
+    () =>
+      mockWordleApi.adminUpdateWordleWord("wordle-word-day3", {
+        hint: "   ",
+      }),
+    (err: unknown) =>
+      err instanceof WordleApiError && err.code === "VALIDATION_ERROR",
+  );
+  await assert.rejects(
+    () =>
+      mockWordleApi.adminUpdateWordleWord("wordle-word-day3", {
+        opensAt: "2026-12-21T23:59:00+07:00",
+        closesAt: "2026-12-21T18:00:00+07:00",
+      }),
+    (err: unknown) =>
+      err instanceof WordleApiError && err.code === "VALIDATION_ERROR",
+  );
 });
 
 test("real HTTP Wordle client handles unknown states, domain error codes, non-JSON 2xx, and retries", async () => {
@@ -235,6 +254,39 @@ test("real HTTP Wordle client handles unknown states, domain error codes, non-JS
         err instanceof WordleApiError &&
         err.code === "RATE_LIMITED" &&
         err.retryAfter === 5,
+    );
+
+    // 429 RATE_LIMITED preserves retryAfter from JSON body when header is absent
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({ error: { code: "RATE_LIMITED", retryAfter: 7 } }),
+        {
+          status: 429,
+          headers: { "content-type": "application/json" },
+        },
+      )) as typeof fetch;
+
+    await assert.rejects(
+      () => submitWordleAnswer({ day: 1, answer: "ADMISSION" }),
+      (err: unknown) =>
+        err instanceof WordleApiError &&
+        err.code === "RATE_LIMITED" &&
+        err.retryAfter === 7,
+    );
+
+    // Malformed 200 status payload (null) throws typed WordleApiError instead of TypeError
+    globalThis.fetch = (async () =>
+      new Response("null", {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      })) as typeof fetch;
+
+    await assert.rejects(
+      () => getWordleStatus(),
+      (err: unknown) =>
+        err instanceof WordleApiError &&
+        err.code === "UNKNOWN_ERROR" &&
+        err.status === 200,
     );
 
     // Non-JSON 200 throws typed WordleApiError instead of returning null

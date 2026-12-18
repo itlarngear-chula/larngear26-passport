@@ -358,15 +358,44 @@ export const mockWordleApi = {
       nextTotalLength = total;
     }
 
+    const nextHint =
+      patch.hint !== undefined ? patch.hint.trim() : current.hint;
+    if (!nextHint) {
+      throw new WordleApiError("VALIDATION_ERROR", 400, "Invalid hint", {
+        hint: "Hint must not be blank.",
+      });
+    }
+
+    const nextOpensAt =
+      patch.opensAt !== undefined ? patch.opensAt : current.opensAt;
+    const nextClosesAt =
+      patch.closesAt !== undefined ? patch.closesAt : current.closesAt;
+
+    if (nextOpensAt && nextClosesAt) {
+      const opensMs = Date.parse(nextOpensAt);
+      const closesMs = Date.parse(nextClosesAt);
+      if (
+        Number.isNaN(opensMs) ||
+        Number.isNaN(closesMs) ||
+        opensMs >= closesMs
+      ) {
+        throw new WordleApiError(
+          "VALIDATION_ERROR",
+          400,
+          "Invalid schedule window",
+          { closesAt: "closesAt must be later than opensAt." },
+        );
+      }
+    }
+
     const updated: AdminWordleWordItem = {
       ...current,
       answer: nextAnswer,
       pattern: nextPattern,
       totalLength: nextTotalLength,
-      hint: patch.hint !== undefined ? patch.hint.trim() : current.hint,
-      opensAt: patch.opensAt !== undefined ? patch.opensAt : current.opensAt,
-      closesAt:
-        patch.closesAt !== undefined ? patch.closesAt : current.closesAt,
+      hint: nextHint,
+      opensAt: nextOpensAt,
+      closesAt: nextClosesAt,
       updatedAt: new Date().toISOString(),
       updatedBy: "admin-mock",
     };
