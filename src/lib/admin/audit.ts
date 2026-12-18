@@ -16,6 +16,8 @@ const auditEntities = {
   "houses.update": "house",
   "badges.update": "badge_booth",
   "badges.regenerate_qr": "badge_booth",
+  "admins.create": "admin",
+  "admins.update": "admin",
 } as const;
 
 type AuditAction = keyof typeof auditEntities;
@@ -52,6 +54,9 @@ const validAuditFields = {
       value === null || (typeof value === "string" && value.length <= 500),
     isActive: (value: unknown) => typeof value === "boolean",
     regenerated: (value: unknown) => typeof value === "boolean",
+  },
+  admin: {
+    role: (value: unknown) => value === "staff" || value === "super_admin",
   },
 } satisfies Record<AuditEntity, Record<string, (value: unknown) => boolean>>;
 

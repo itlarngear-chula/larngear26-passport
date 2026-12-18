@@ -12,7 +12,8 @@ export type AdminNavIconKey =
   | "wrap"
   | "letters"
   | "faq"
-  | "audit";
+  | "audit"
+  | "admins";
 
 export type AdminNavGroupKey = "overview" | "camp" | "content" | "system";
 
@@ -108,6 +109,14 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<AdminNavItem> = [
     icon: "faq",
     group: "content",
     permission: "faq.manage",
+  },
+  {
+    id: "admins",
+    label: "ผู้ดูแลระบบ",
+    href: "/admin/admins",
+    icon: "admins",
+    group: "system",
+    permission: "admins.manage",
   },
   {
     id: "audit",

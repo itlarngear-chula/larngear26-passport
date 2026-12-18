@@ -14,11 +14,14 @@ import {
 } from "@/mocks/admin/fixtures";
 import {
   AdminApiError,
+  type AdminAccountItem,
+  type AdminAccountMutationResponse,
   type AdminAuditAction,
   type AdminAuditEntry,
   type AdminAuditValue,
   type AdminCamper,
   type AdminCamperSort,
+  type AdminCreateAdminRequest,
   type AdminDashboardSummary,
   type AdminDeactivateCamperRequest,
   type AdminGetCamperResponse,
@@ -31,12 +34,14 @@ import {
   type AdminImportPreviewResponse,
   type AdminImportReviewChange,
   type AdminImportRowError,
+  type AdminListAdminsResponse,
   type AdminListAuditParams,
   type AdminListAuditResponse,
   type AdminListCampersParams,
   type AdminListCampersResponse,
   type AdminListHousesResponse,
   type AdminMockActor,
+  type AdminUpdateAdminRoleRequest,
   type AdminUpdateCamperRequest,
   type AdminUpdateHouseRequest,
   type AdminUpdateHouseResponse,
@@ -105,6 +110,7 @@ interface MockAdminStore {
   campers: Array<AdminCamper>;
   houses: Array<AdminHouse>;
   audit: Array<AdminAuditEntry>;
+  admins: Array<AdminAccountItem>;
   batches: Map<string, StoredMockBatch>;
   seq: number;
 }
@@ -115,10 +121,27 @@ function initStore(): MockAdminStore {
   const campers = createMockCampers();
   const houses = createMockHouses(campers);
   const audit = createMockAuditEntries();
+  const admins: Array<AdminAccountItem> = [
+    {
+      id: MOCK_ADMIN_SUPER.id,
+      studentId: "6630000121",
+      role: "super_admin",
+      createdAt: "2026-12-01T00:00:00.000Z",
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    },
+    {
+      id: MOCK_ADMIN_STAFF.id,
+      studentId: "6630000221",
+      role: "staff",
+      createdAt: "2026-12-02T00:00:00.000Z",
+      updatedAt: "2026-12-02T00:00:00.000Z",
+    },
+  ];
   return {
     campers,
     houses,
     audit,
+    admins,
     batches: new Map(),
     seq: 100,
   };
@@ -1006,5 +1029,127 @@ export const mockAdminApi = {
         : null;
 
     return { items: slice, nextCursor };
+  },
+
+  async listAdmins(): Promise<AdminListAdminsResponse> {
+    const scenario = getAdminMockScenario();
+    assertNotErrorScenario(scenario);
+    const actor = getMockAdminActor(scenario);
+    assertPermission(actor, "admins.manage");
+
+    const s = getStore();
+    return { items: s.admins.map((a) => ({ ...a })) };
+  },
+
+  async createAdmin(
+    body: AdminCreateAdminRequest,
+  ): Promise<AdminAccountMutationResponse> {
+    const scenario = getAdminMockScenario();
+    assertNotErrorScenario(scenario);
+    const actor = getMockAdminActor(scenario);
+    assertPermission(actor, "admins.manage");
+
+    const studentId = body.studentId?.trim() ?? "";
+    const email = body.email?.trim() ?? "";
+    const password = body.password ?? "";
+    if (!/^[0-9]{1,32}$/.test(studentId)) {
+      throw new AdminApiError("VALIDATION_ERROR", 400, "Invalid studentId.", [
+        { field: "studentId", message: "รหัสนิสิตต้องเป็นตัวเลข 1–32 หลัก" },
+      ]);
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      throw new AdminApiError("VALIDATION_ERROR", 400, "Invalid email.", [
+        { field: "email", message: "รูปแบบอีเมลไม่ถูกต้อง" },
+      ]);
+    }
+    if (
+      password.length < 12 ||
+      new TextEncoder().encode(password).byteLength > 72
+    ) {
+      throw new AdminApiError("VALIDATION_ERROR", 400, "Invalid password.", [
+        { field: "password", message: "รหัสผ่านต้องยาว 12–72 ตัวอักษร" },
+      ]);
+    }
+    if (body.role !== "staff" && body.role !== "super_admin") {
+      throw new AdminApiError("VALIDATION_ERROR", 400, "Invalid role.", [
+        { field: "role", message: 'สิทธิ์ต้องเป็น "staff" หรือ "super_admin"' },
+      ]);
+    }
+
+    const s = getStore();
+    if (s.admins.some((a) => a.studentId === studentId)) {
+      throw new AdminApiError("CONFLICT", 409, "Student ID already registered.", [
+        { field: "studentId", message: "รหัสนิสิตนี้มีบัญชีผู้ดูแลอยู่แล้ว" },
+      ]);
+    }
+
+    s.seq += 1;
+    const now = new Date().toISOString();
+    const created: AdminAccountItem = {
+      id: `50000000-0000-4000-8000-${s.seq.toString(16).padStart(12, "0")}`,
+      studentId,
+      role: body.role,
+      createdAt: now,
+      updatedAt: now,
+    };
+    s.admins.push(created);
+    appendAudit(s, actor, "admins.create", "admin", created.id, {}, { role: created.role });
+    return { admin: { ...created } };
+  },
+
+  async updateAdminRole(
+    id: string,
+    body: AdminUpdateAdminRoleRequest,
+  ): Promise<AdminAccountMutationResponse> {
+    const scenario = getAdminMockScenario();
+    assertNotErrorScenario(scenario);
+    const actor = getMockAdminActor(scenario);
+    assertPermission(actor, "admins.manage");
+
+    if (body.role !== "staff" && body.role !== "super_admin") {
+      throw new AdminApiError("VALIDATION_ERROR", 400, "Invalid role.");
+    }
+    if (id === actor.id && body.role !== "super_admin") {
+      throw new AdminApiError(
+        "VALIDATION_ERROR",
+        400,
+        "Cannot demote own account.",
+        [{ field: "role", message: "ไม่สามารถลดสิทธิ์บัญชีผู้ดูแลของตัวเองได้" }],
+      );
+    }
+
+    const s = getStore();
+    const found = s.admins.find((a) => a.id === id);
+    if (!found) {
+      throw new AdminApiError("NOT_FOUND", 404, "Admin not found.");
+    }
+
+    if (found.role === "super_admin" && body.role === "staff") {
+      const superCount = s.admins.filter((a) => a.role === "super_admin").length;
+      if (superCount <= 1) {
+        throw new AdminApiError("CONFLICT", 409, "At least one super_admin required.", [
+          {
+            field: "role",
+            message: "ระบบต้องมีบัญชี super_admin อย่างน้อย 1 คนเสมอ",
+          },
+        ]);
+      }
+    }
+
+    const prevRole = found.role;
+    found.role = body.role;
+    found.updatedAt = new Date().toISOString();
+    if (prevRole !== found.role) {
+      appendAudit(
+        s,
+        actor,
+        "admins.update",
+        "admin",
+        found.id,
+        { role: prevRole },
+        { role: found.role },
+      );
+    }
+    return { admin: { ...found } };
   },
 };
