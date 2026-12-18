@@ -135,8 +135,8 @@ await check(await adjustment(-1), 201);
 await check(await adjustment(-1), 409);
 const target = {
   houseId,
-  source: "badge",
-  sourceRef: "camp",
+  source: "waste_sorting",
+  sourceRef: "day-1",
   targetGear: 0,
   operationId: crypto.randomUUID(),
 };
@@ -169,7 +169,7 @@ const jobs = await Promise.all(
 );
 const afterRace = await snapshot(houseId);
 const raceEntries = afterRace.ledger.filter(
-  (t) => t.source === "badge" && t.sourceRef === "camp",
+  (t) => t.source === "waste_sorting" && t.sourceRef === "day-1",
 );
 assert.equal(raceEntries.length, 2);
 const firstRaceJob = jobs.find((j) => j.previousTarget === 0);
