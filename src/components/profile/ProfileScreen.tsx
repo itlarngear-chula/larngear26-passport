@@ -90,14 +90,6 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
                 }
                 className="min-h-80"
               />
-              <Button
-                size="sm"
-                leftIcon={<LogOut aria-hidden />}
-                onClick={() => setDialog("logout")}
-                className="border-base-muted h-11 border bg-transparent"
-              >
-                ออกจากระบบ
-              </Button>
             </>
           ) : (
             <>
@@ -114,6 +106,17 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
               />
             </>
           )}
+        </div>
+
+        <div className="px-6 pt-6">
+          <Button
+            size="sm"
+            leftIcon={<LogOut aria-hidden />}
+            onClick={() => setDialog("logout")}
+            className="border-base-muted h-11 w-full border bg-transparent"
+          >
+            ออกจากระบบ
+          </Button>
         </div>
       </div>
 

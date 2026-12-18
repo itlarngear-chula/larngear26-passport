@@ -45,7 +45,7 @@ export function TextArea({
             "border-neon-navy bg-base-white text-input text-base-black placeholder:text-base-muted placeholder-shown:border-plain-sky focus:outline-neon-cyan h-33 w-full resize-none rounded-lg border px-4 py-3 outline-none focus:outline-2 focus:outline-offset-2",
             // Figma "Edit Popup" (UI page, 1076:2492): 88px high.
             tone === "dark" &&
-              "border-background-400 bg-background-900 text-base-white placeholder-shown:border-background-400 h-22 py-2",
+              "border-background-400 bg-background-900 text-base-white placeholder-shown:border-background-400 selection:bg-plain-lavender selection:text-neon-navy h-22 py-2",
             error &&
               "border-status-error placeholder-shown:border-status-error",
           )}
