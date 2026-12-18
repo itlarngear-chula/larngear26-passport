@@ -8,6 +8,7 @@
  */
 
 export const DEPARTMENTS = [
+  "กำลังค้นหาตัวเอง",
   "วิศวกรรมคอมพิวเตอร์ (CP&CEDT)",
   "วิศวกรรมนิวเคลียร์ (NE)",
   "วิศวกรรมเคมี (Che&ChPE)",
@@ -26,7 +27,6 @@ export const DEPARTMENTS = [
   "ADME (ISE)",
   "Aero (ISE)",
   "ROBOT (ISE)",
-  "กำลังค้นหาตัวเอง",
 ] as const;
 
 export type Department = (typeof DEPARTMENTS)[number];
