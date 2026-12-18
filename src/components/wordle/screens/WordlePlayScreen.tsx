@@ -1,9 +1,9 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import {
   CheckCircle2,
   Clock,
+  Lightbulb,
   Lock,
   Sparkles,
   Trophy,
@@ -342,16 +342,17 @@ export function WordlePlayScreen({
         <button
           type="button"
           onClick={onOpenHint}
-          className="from-plain-cream to-neon-yellow inline-flex h-[49px] w-[174px] items-center justify-center gap-2 rounded-full bg-gradient-to-b px-6 text-[22px] font-semibold text-white shadow-md transition [text-shadow:0_1px_2px_rgba(8,23,56,0.35)] hover:brightness-95 active:scale-95"
+          className="inline-flex h-[49px] w-[184px] items-center justify-center gap-2 rounded-full border-2 border-[#fff8c9] bg-gradient-to-b from-[#fff3a8] via-[#f9eb4c] to-[#f2b830] px-6 text-[20px] font-bold text-[#081738] shadow-[0_6px_18px_rgba(249,235,76,0.45)] transition hover:brightness-105 active:scale-95"
         >
-          {isHintLocked && (
-            <img
-              src="/images/wordle/lock-icon.svg"
-              alt=""
-              width={22}
-              height={22}
+          {isHintLocked ? (
+            <Lock
+              className="h-5 w-5 shrink-0 text-[#081738]"
               aria-hidden="true"
-              className="h-[22px] w-[22px] shrink-0"
+            />
+          ) : (
+            <Lightbulb
+              className="h-5 w-5 shrink-0 text-[#081738]"
+              aria-hidden="true"
             />
           )}
           <span>Hint</span>
