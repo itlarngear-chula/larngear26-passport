@@ -25,8 +25,7 @@ export type DecorationPickerProps = {
   onChange: (decoration: Decoration) => void;
 };
 
-// Figma decoration grid (UI page, 707:3353). The frame of the selected card
-// comes from the Wireframe page (137:1299).
+// Figma decoration grid (UI page, 707:3353). Selected card: 707:2252.
 export function DecorationPicker({ value, onChange }: DecorationPickerProps) {
   return (
     <fieldset className="mx-auto w-fit">
@@ -83,7 +82,7 @@ export function DecorationCard({
       <span
         className={cn(
           "absolute inset-0 rounded-[25px]",
-          isSelected && "border-background-400 border-4",
+          isSelected && "border-neon-navy border-5",
         )}
       />
     </span>
