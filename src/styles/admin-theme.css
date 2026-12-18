@@ -1,0 +1,65 @@
+/*
+ * Neutral Admin theme tokens for Issue [07] Admin Dashboard.
+ * Intentionally independent of camper house themes (--house-*).
+ */
+:root {
+  /* Canvas & Surfaces */
+  --admin-bg: #f7f6ee;
+  --admin-surface: #ffffff;
+  --admin-surface-subtle: #faf9f2;
+  --admin-surface-hover: #f3f2eb;
+  --admin-surface-active: #eef0ff;
+
+  /* Borders */
+  --admin-border: #e5e3d8;
+  --admin-border-strong: #dcdad0;
+  --admin-border-subtle: #efede4;
+
+  /* Typography */
+  --admin-ink: #081738;
+  --admin-ink-secondary: #475569;
+  --admin-ink-muted: #64748b;
+  --admin-ink-faint: #94a3b8;
+
+  /* Sidebar (Deep Navy) */
+  --admin-sidebar-bg: #081738;
+  --admin-sidebar-surface: #132248;
+  --admin-sidebar-active: rgba(255, 255, 255, 0.14);
+  --admin-sidebar-ink: #f8fafc;
+  --admin-sidebar-muted: #94a3b8;
+  --admin-sidebar-accent: #dbbcf5;
+
+  /* Primary (Indigo) */
+  --admin-primary: #444594;
+  --admin-primary-hover: #37387d;
+  --admin-primary-soft: #eef0ff;
+  --admin-primary-border: #c7cbef;
+  --admin-primary-ink: #ffffff;
+
+  /* Danger (Crimson) */
+  --admin-danger: #dc2645;
+  --admin-danger-hover: #be1d39;
+  --admin-danger-soft: #fff1f2;
+  --admin-danger-border: #fecdd3;
+  --admin-danger-ink: #ffffff;
+
+  /* Success (Emerald) */
+  --admin-success: #059669;
+  --admin-success-soft: #e6f7ef;
+  --admin-success-border: #a7f3d0;
+
+  /* Warning (Amber) */
+  --admin-warning: #d97706;
+  --admin-warning-soft: #fef9e7;
+  --admin-warning-border: #fde68a;
+
+  /* Info (Blue/Indigo Tint) */
+  --admin-info: #3f3f95;
+  --admin-info-soft: #eef2ff;
+  --admin-info-border: #c7d2fe;
+
+  /* Overlays & Skeleton */
+  --admin-backdrop: rgba(8, 23, 56, 0.55);
+  --admin-skeleton: #eceae0;
+  --admin-focus-ring: rgba(68, 69, 148, 0.35);
+}
