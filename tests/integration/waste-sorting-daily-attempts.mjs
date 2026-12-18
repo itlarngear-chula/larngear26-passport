@@ -8,9 +8,9 @@ import {
 import { POST as submit } from "../../src/app/api/games/waste-sorting/results/route.ts";
 import { authDatabase, issueSession } from "../../src/lib/auth/session.ts";
 
-const dbName = process.env.GEAR_TEST_DATABASE;
-assert.match(dbName ?? "", /^codex_gear203_[a-f0-9]{12}$/);
-assert.equal(process.env.GEAR_DISPOSABLE_DB, "yes");
+const dbName = process.env.WASTE_TEST_DATABASE;
+assert.match(dbName ?? "", /^codex_waste200_[a-f0-9]{12}$/);
+assert.equal(process.env.WASTE_DISPOSABLE_DB, "yes");
 assert.equal(new URL(process.env.SUPABASE_URL).hostname, "127.0.0.1");
 
 function sql(statement) {
@@ -107,6 +107,7 @@ assert.deepEqual(await check(await status(cookie)), pristine);
 assert.deepEqual(await check(await status(cookie)), pristine);
 const replay = await check(await start(cookie, oldRequest));
 assert.equal(replay.attemptId, oldAttempt);
+assert.equal(replay.attemptNumber, null);
 assert.equal(replay.remainingAttempts, 3);
 assert.equal(replay.remainingMs, 0);
 
@@ -179,6 +180,35 @@ assert.deepEqual(await check(await status(cookie)), {
 });
 console.log(
   "PASS Bangkok midnight, fresh daily quota, preserved prior results, status auth, concurrent starts, third active resume, fourth rejected, and separate camper quotas",
+);
+
+// Pin the existing RPC's clock in this disposable transaction so this case
+// can exercise a live cross-midnight resume at any time of day.
+const midnightCamper = "20000000-0000-4000-8000-000000000021";
+const midnightAttempt = "20000000-0000-4000-8000-000000000022";
+const midnightRequest = "20000000-0000-4000-8000-000000000023";
+assert.equal(
+  sql(`begin;
+    do $fixture$
+    begin
+      execute replace(
+        pg_get_functiondef('public.start_waste_sorting_attempt(uuid,uuid)'::regprocedure),
+        'clock_timestamp()',
+        quote_literal('2026-12-23 00:00:05+07') || '::timestamptz'
+      );
+    end;
+    $fixture$;
+    insert into public.campers(id,lg_id) values ('${midnightCamper}','DAILY-MIDNIGHT');
+    insert into public.waste_sorting_attempts(id,camper_id,attempt_number,started_at)
+    values ('${midnightAttempt}','${midnightCamper}',3,'2026-12-22 23:59:45+07');
+    select attempt_id, attempt_number is null, remaining_attempts, remaining_ms
+    from public.start_waste_sorting_attempt('${midnightCamper}', '${midnightRequest}');
+    select count(*) from public.waste_sorting_attempts where camper_id='${midnightCamper}';
+    rollback;`).replaceAll("\r", ""),
+  `${midnightAttempt}|t|3|10000\n1`,
+);
+console.log(
+  "PASS active midnight resume keeps the original timer and all three new-day plays",
 );
 
 const basil = "00000000-0000-4000-8000-000000000001";

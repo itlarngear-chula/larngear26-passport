@@ -6,6 +6,8 @@ For FE-03 (IT-198), FE-04 (IT-199), and server consumers of saved scores. The st
 
 Each Camper can start up to three attempts per Asia/Bangkok calendar day. Each attempt is one 30-second play. The quota resets at midnight, and an attempt uses a slot on the day it starts. A round that spans midnight can still be resumed without using a slot from the new day.
 
+For example, a round starts at 23:59:45 on December 22 and ends at 00:00:15 on December 23, Bangkok time. It uses a December 22 play. Its score counts for December 23 in the daily-best view because the server deadline falls on that day. If the Camper starts and completes three more rounds on December 23, up to four results can be considered for that date. The view still exposes a single best score for that Camper and date. A late result submission keeps the date of the server deadline.
+
 ## Endpoints
 
 Call these endpoints from the Passport app with the Camper session cookie. POST requests must be same-origin and use JSON. The server derives the Camper ID from the session. For local integration, apply the Waste Sorting migrations and sign in with a local Camper account.
@@ -16,7 +18,7 @@ Call these endpoints from the Passport app with the Camper session cookie. POST 
 
 ### Start an attempt
 
-`POST /api/games/waste-sorting/attempts` takes JSON in the form `{ "startRequestId": "<uuid>" }` with a client-generated UUID, reused if the start request is retried. At the start of gameplay, the server atomically reserves one of the Camper's three attempts for today and returns `attemptId`, `attemptNumber` (1–3), `remainingAttempts`, `startedAt`, `endsAt` (30 seconds after `startedAt`), and `remainingMs`. Repeating the same start request returns the original attempt ID and time window with today's number of remaining attempts. Use `remainingMs` to start a monotonic countdown (for example, use `performance.now()` to measure time elapsed since receiving the response). The server recalculates it on each response, including resumes. An expired attempt returns `0`. A retry after that time does not restart the clock. Starting a fourth attempt on the same day after the third has ended returns `409` with code `ATTEMPT_LIMIT_REACHED`.
+`POST /api/games/waste-sorting/attempts` takes JSON in the form `{ "startRequestId": "<uuid>" }` with a client-generated UUID, reused if the start request is retried. At the start of gameplay, the server atomically reserves one of the Camper's three attempts for today and returns `attemptId`, `attemptNumber` (1–3 for an attempt started today, or `null` for an earlier day), `remainingAttempts` (today's quota), `startedAt`, `endsAt` (30 seconds after `startedAt`), and `remainingMs`. Repeating the same start request returns the original attempt ID and time window. When resuming or retrying an older attempt, the API returns `attemptNumber: null` and keeps today's remaining attempts. The FE can still resume that attempt using its ID and timer. Use `remainingMs` to start a monotonic countdown (for example, use `performance.now()` to measure time elapsed since receiving the response). The server recalculates it on each response, including resumes. An expired attempt returns `0`. A retry after that time does not restart the clock. Starting a fourth attempt on the same day after the third has ended returns `409` with code `ATTEMPT_LIMIT_REACHED`.
 
 An attempt counts when the server starts it. An interrupted attempt still counts toward the limit. Disable Start while a request is pending and reuse its request ID on retry. A different request ID during an active attempt returns the same attempt ID and deadline without consuming another slot, including when the third attempt is active. That request ID remains linked to the same attempt after it ends. Use a fresh request ID when the user explicitly starts a new play. The start response restores the server timer and attempt identity. Gameplay state and the displayed score are managed by FE. To reconnect after a dropped response or reload, retry the original `startRequestId`. Calling Start with a fresh key after expiry consumes another slot. Use GET to check today's quota before starting.
 
@@ -90,8 +92,6 @@ This is a follow-up payload proposal. FE can send the request above today. Befor
 ```
 
 `spawnId` identifies one occurrence in the attempt's server-known schedule, even if two items have the same artwork. `bin` is the selected bin (proposed IDs: `general`, `recycle`, `organic`). `elapsedMs` is relative to the attempt start. BE would check that every occurrence belongs to this attempt, appears at most once, and was sorted within its allowed window. It would derive missed items from the schedule and recalculate the score using the agreed rules. Client timestamps and totals alone do not prove gameplay.
-
-##
 
 ## Storage and daily scores
 
