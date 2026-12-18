@@ -7,7 +7,7 @@ Shared validation limits and cache settings live in `src/config/faq-rules.ts` (`
 - `answerMax`: `5000`
 - `searchQueryMax`: `100`
 - `allowedFormatting`: `plain-text-with-linebreaks` (answers are stored and returned verbatim with `\r\n`/`\r` line-break normalization and outer whitespace trimming only; frontend must render answers as plain text and never use `dangerouslySetInnerHTML`)
-- `camperCacheMaxAgeSeconds`: `60` (`Cache-Control: private, max-age=60, stale-while-revalidate=30`, `Vary: Cookie`)
+- `publishedFaqCacheMaxAgeSeconds`: `60` (`Cache-Control: public, max-age=60, stale-while-revalidate=30`)
 
 ---
 
@@ -15,7 +15,7 @@ Shared validation limits and cache settings live in `src/config/faq-rules.ts` (`
 
 ### `GET /api/faq`
 
-Requires an active authenticated session (`requireAuth`, allows both Camper and Admin). Returns published, non-deleted FAQs grouped by active category in Admin-defined order. Categories with no published FAQs are omitted.
+Public endpoint; no session is required. Returns only published, non-deleted FAQs grouped by active category in Admin-defined order. Categories with no published FAQs are omitted. Admin FAQ endpoints remain protected.
 
 **Optional query parameters:**
 
@@ -140,7 +140,7 @@ Deletes can leave gaps in `sortOrder` until the next reorder. Sort by `sortOrder
 
 ### When campers see a change
 
-The server does not cache FAQs, so the next uncached `GET /api/faq` has the change. A camper's browser can reuse its copy for 60 seconds, and for 30 more while it refreshes in the background.
+The server does not cache FAQs, so the next uncached `GET /api/faq` has the change. A browser can reuse the public response for 60 seconds, and for 30 more while it refreshes in the background.
 
 ---
 
