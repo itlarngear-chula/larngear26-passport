@@ -1,0 +1,106 @@
+# Wordle Database Schema (`[12]` `IT-12-BE-01`)
+
+- Migration: `supabase/migrations/20261219100000_wordle.sql`
+- Seed script: `scripts/seed-wordle.ts` (`pnpm seed:wordle`)
+- Tests: `supabase/tests/wordle.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
+
+Wordle has 4 daily words (one per camp day) and one bonus word. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
+
+## Access
+
+All four tables have RLS enabled with no policies, and `anon` and `authenticated` have no privileges, so the answers cannot be read through the Supabase Data API. Campers sign in with the `lg_passport_session` cookie, not a Supabase JWT, so the API routes read and write as `service_role`. Camper-facing policies, if needed, belong to IT-12-BE-05.
+
+---
+
+## Tables
+
+### `public.wordle_words`
+
+The 4 daily words and the bonus word.
+
+| Column       | Type          | Constraints / Notes                                                                                            |
+| ------------ | ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `id`         | `uuid`        | Primary key (`gen_random_uuid()`)                                                                              |
+| `kind`       | `text`        | `NOT NULL`, `daily` or `bonus`                                                                                 |
+| `day`        | `smallint`    | `1`-`4` when `kind = 'daily'`; `NULL` when `kind = 'bonus'`                                                    |
+| `answer`     | `text`        | `NOT NULL`, uppercase `A-Z` only, no spaces, max 64 letters. "SEE YOU AT CU" is stored as `SEEYOUATCU`         |
+| `pattern`    | `smallint[]`  | `NOT NULL`, word lengths in order, e.g. `{3,3,2,2}`. 1-8 positive values that add up to the length of `answer` |
+| `hint`       | `text`        | Nullable; when set, non-blank and max 300 characters                                                           |
+| `opens_at`   | `timestamptz` | `NOT NULL`, when campers can start answering                                                                   |
+| `closes_at`  | `timestamptz` | `NOT NULL`, after `opens_at`; submissions are no longer accepted from this time                                |
+| `updated_at` | `timestamptz` | `NOT NULL DEFAULT now()`, kept current by `trg_wordle_words_updated_at`                                        |
+
+**Constraints:**
+
+- `uq_wordle_words_kind_day`: `UNIQUE NULLS NOT DISTINCT (kind, day)` allows one word per day and exactly one bonus word. The seed upserts on this key.
+- `ck_wordle_words_kind_day`, `ck_wordle_words_pattern`, `ck_wordle_words_window`: the rules above. `pattern` is summed by the helper `public.wordle_pattern_total(smallint[])`.
+
+### `public.wordle_submissions`
+
+One answer per camper per daily word.
+
+| Column         | Type          | Constraints / Notes                                                                             |
+| -------------- | ------------- | ----------------------------------------------------------------------------------------------- |
+| `id`           | `uuid`        | Primary key (`gen_random_uuid()`)                                                               |
+| `camper_id`    | `uuid`        | `NOT NULL`, FK -> `public.campers(id) ON DELETE CASCADE`                                        |
+| `house_id`     | `uuid`        | `NOT NULL`, FK -> `public.houses(id) ON DELETE RESTRICT`. The camper's house at submission time |
+| `word_id`      | `uuid`        | `NOT NULL`, FK -> `public.wordle_words(id) ON DELETE RESTRICT`. Must be a daily word            |
+| `guess`        | `text`        | `NOT NULL`, uppercase `A-Z` only, max 64 letters                                                |
+| `is_correct`   | `boolean`     | `NOT NULL`, set by the API when it checks the guess                                             |
+| `submitted_at` | `timestamptz` | `NOT NULL DEFAULT now()`                                                                        |
+
+**Constraints & indexes:**
+
+- `uq_wordle_submissions_camper_word`: `UNIQUE (camper_id, word_id)`. A second submission for the same word fails with `23505`, even under concurrent requests.
+- `trg_wordle_submissions_require_daily`: rejects a `word_id` that is the bonus word (`23514`).
+- `idx_wordle_submissions_house_word`: `(house_id, word_id)` for house totals per word.
+- `idx_wordle_submissions_word`: `(word_id)` for per-word counts.
+
+### `public.wordle_bonus_guesses`
+
+Every bonus guess. There is no limit on attempts.
+
+| Column       | Type          | Constraints / Notes                                      |
+| ------------ | ------------- | -------------------------------------------------------- |
+| `id`         | `uuid`        | Primary key (`gen_random_uuid()`)                        |
+| `camper_id`  | `uuid`        | `NOT NULL`, FK -> `public.campers(id) ON DELETE CASCADE` |
+| `house_id`   | `uuid`        | `NOT NULL`, FK -> `public.houses(id) ON DELETE RESTRICT` |
+| `guess`      | `text`        | `NOT NULL`, uppercase `A-Z` only, max 64 letters         |
+| `is_correct` | `boolean`     | `NOT NULL`                                               |
+| `created_at` | `timestamptz` | `NOT NULL DEFAULT now()`                                 |
+
+**Indexes:** `idx_wordle_bonus_guesses_camper_created` on `(camper_id, created_at)` for a camper's guess history.
+
+### `public.wordle_bonus_solves`
+
+A camper's first correct bonus guess.
+
+| Column      | Type          | Constraints / Notes                                                                      |
+| ----------- | ------------- | ---------------------------------------------------------------------------------------- |
+| `id`        | `uuid`        | Primary key (`gen_random_uuid()`)                                                        |
+| `camper_id` | `uuid`        | `NOT NULL`, FK -> `public.campers(id) ON DELETE CASCADE`                                 |
+| `house_id`  | `uuid`        | `NOT NULL`, FK -> `public.houses(id) ON DELETE RESTRICT`                                 |
+| `guess_id`  | `uuid`        | `NOT NULL`, FK -> `public.wordle_bonus_guesses(id) ON DELETE CASCADE`. The correct guess |
+| `solved_at` | `timestamptz` | `NOT NULL DEFAULT now()`                                                                 |
+
+**Constraints & indexes:**
+
+- `uq_wordle_bonus_solves_camper`: `UNIQUE (camper_id)`. Only the first solve counts; a later correct guess cannot add a second row.
+- `uq_wordle_bonus_solves_guess`: `UNIQUE (guess_id)`.
+- `idx_wordle_bonus_solves_house`: `(house_id)` for house totals.
+
+---
+
+## Seed
+
+`pnpm seed:wordle` upserts the 5 starting words on `(kind, day)` with `ignoreDuplicates`, so running it again adds nothing and keeps changes an Admin made. `--dry-run` prints the words without touching the database. It needs `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) and `SUPABASE_SERVICE_ROLE_KEY`.
+
+| Slot  | Answer        | Pattern     | Open (Bangkok time)               |
+| ----- | ------------- | ----------- | --------------------------------- |
+| Day 1 | `ADMISSION`   | `{9}`       | 22 Dec 2026 00:00 to 23 Dec 00:00 |
+| Day 2 | `SIXSEVEN`    | `{8}`       | 23 Dec 2026 00:00 to 24 Dec 00:00 |
+| Day 3 | `NIAOKAI`     | `{7}`       | 24 Dec 2026 00:00 to 25 Dec 00:00 |
+| Day 4 | `SEEYOUATCU`  | `{3,3,2,2}` | 25 Dec 2026 00:00 to 26 Dec 00:00 |
+| Bonus | `ITIMSKIBIDI` | `{4,7}`     | 22 Dec 2026 00:00 to 26 Dec 00:00 |
+
+Hints are empty for now. Edit `WORDLE_WORD_SEEDS` before the first seed, or update the rows afterwards; re-running the seed does not overwrite existing rows.
