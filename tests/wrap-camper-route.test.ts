@@ -26,6 +26,7 @@ test("Camper Wrap enforces session and publication state, including after a cach
   let isOpen = false;
   let published = false;
   let slideReads = 0;
+  let publicationReads = 0;
 
   t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -45,11 +46,12 @@ test("Camper Wrap enforces session and publication state, including after a cach
         assert.equal(url.searchParams.get("id"), `eq.${houseId}`);
         return Response.json({
           id: houseId,
-          name: "Basil",
+          name: "Baboon",
           color: null,
-          theme_key: "basil",
+          theme_key: "baboon",
         });
       case "/rest/v1/wrap_snapshots":
+        publicationReads += 1;
         assert.equal(url.searchParams.get("house_id"), `eq.${houseId}`);
         assert.equal(url.searchParams.get("status"), "eq.published");
         if (!published) return Response.json([]);
@@ -94,12 +96,25 @@ test("Camper Wrap enforces session and publication state, including after a cach
   assert.equal((await GET(request())).status, 401);
   expiresAt = "2099-01-01T00:00:00Z";
 
-  assert.equal((await (await GET(request())).json()).status, "not_open");
+  const closed = await (await GET(request())).json();
+  assert.equal(closed.status, "not_open");
+  assert.equal(closed.house.id, houseId);
+  assert.equal(closed.house.themeKey, "baboon");
+  assert.equal(closed.snapshot, null);
+
+  sessionHouse = null;
+  const closedWithoutHouse = await (await GET(request())).json();
+  assert.equal(closedWithoutHouse.status, "not_open");
+  assert.equal(closedWithoutHouse.house, null);
+  sessionHouse = houseId;
   isOpen = true;
   opensAt = "2099-01-01T00:00:00Z";
   const scheduled = await (await GET(request())).json();
   assert.equal(scheduled.status, "not_open");
   assert.equal(scheduled.opensAt, opensAt);
+  assert.equal(scheduled.house.themeKey, "baboon");
+  assert.equal(scheduled.snapshot, null);
+  assert.equal(publicationReads, 0);
   opensAt = timestamp;
   sessionHouse = null;
   assert.equal((await (await GET(request())).json()).status, "no_house");
@@ -112,7 +127,7 @@ test("Camper Wrap enforces session and publication state, including after a cach
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   const ready = await response.json();
   assert.equal(ready.status, "ready");
-  assert.equal(ready.house.themeKey, "basil");
+  assert.equal(ready.house.themeKey, "baboon");
   assert.equal(ready.snapshot.houseId, houseId);
   assert.equal(ready.snapshot.slides[0].points, 0);
   assert.equal((await (await GET(request())).json()).status, "ready");

@@ -82,9 +82,14 @@ export async function fetchMyWrap(
   const isOpen =
     settings.is_open && (opensAt === null || Date.parse(opensAt) <= Date.now());
 
-  const response = { isOpen, opensAt, house: null, snapshot: null };
-  if (!isOpen) return { ...response, status: "not_open" };
-  if (!houseId) return { ...response, status: "no_house" };
+  const response = { isOpen, opensAt, snapshot: null };
+  if (!houseId) {
+    return {
+      ...response,
+      status: isOpen ? "no_house" : "not_open",
+      house: null,
+    };
+  }
 
   const { data: house, error: houseError } = await database
     .from("houses")
@@ -94,16 +99,19 @@ export async function fetchMyWrap(
 
   if (houseError) throw new Error("Could not load Wrap house");
 
+  const houseSummary = {
+    id: house.id,
+    name: house.name,
+    color: house.color,
+    themeKey: house.theme_key,
+  };
+  if (!isOpen) return { ...response, status: "not_open", house: houseSummary };
+
   const snapshot = await fetchPublishedSnapshot(houseId, database);
   return {
     ...response,
     status: snapshot ? "ready" : "not_published",
-    house: {
-      id: house.id,
-      name: house.name,
-      color: house.color,
-      themeKey: house.theme_key,
-    },
+    house: houseSummary,
     snapshot,
   };
 }
