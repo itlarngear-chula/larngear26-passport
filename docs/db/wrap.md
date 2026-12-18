@@ -1,6 +1,6 @@
 # LG Wrap schema
 
-Migration `20261218151100_wrap.sql` runs after the migrations already on
+Migration `20261218161000_wrap.sql` runs after the migrations already on
 `main`. Apply it before the Admin Wrap mutation, aggregation, and RLS
 migrations that use these tables. Snapshots reference `public.houses.id` and
 the publishing actor references `public.admins.id`.
