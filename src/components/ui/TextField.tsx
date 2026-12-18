@@ -77,7 +77,9 @@ export function TextField({
             aria-describedby={message ? messageId : undefined}
             className={cn(
               "text-input text-base-black placeholder:text-base-muted min-w-0 flex-1 bg-transparent outline-none",
-              isDark && "text-base-white",
+              // The default highlight can hardly be seen on navy.
+              isDark &&
+                "text-base-white selection:bg-plain-lavender selection:text-neon-navy",
             )}
             {...props}
           />
