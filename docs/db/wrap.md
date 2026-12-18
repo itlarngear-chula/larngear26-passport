@@ -126,10 +126,13 @@ sum each Camper's best submitted score for their current house. The shared
 Christmas tree groups non-deleted decoration posts by the author's current
 house. A house with no visible posts has a count of zero.
 
-Until the Badge and Wordle sources are connected, generated drafts use
-`null` for badge count and combined game score. The draft never displays
-Waste Sorting alone as the combined game score. The four-day intro and
-Staff letter use placeholder copy.
+Badge totals use `badge_house_totals.unique_scans` from IT-220. Each Camper–booth
+scan counts once for the house recorded at the time of the award. Houses with
+no scans receive zero. A missing view or house row produces `null`; other read
+errors stop generation before replacing drafts.
+
+Until the Wordle source is connected, the combined game score stays `null`.
+The four-day intro and Staff letter use placeholder copy.
 
 Generating a new draft archives earlier drafts for the same house, assigns
 the next version, and leaves published snapshots available. Generating
