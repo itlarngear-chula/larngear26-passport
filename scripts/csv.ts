@@ -3,7 +3,7 @@ interface ParsedCsvRecord {
   fields: Array<string>;
 }
 
-function parseCsvRecords(
+export function parseCsvRecords(
   content: string,
   strict: boolean,
 ): Array<ParsedCsvRecord> {
