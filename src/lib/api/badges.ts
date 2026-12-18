@@ -1,4 +1,3 @@
-import { notifySessionExpired } from "@/lib/auth/session-expiry";
 import { isBadgesMock, mockBadgesApi } from "@/mocks/badges/mock";
 import {
   BadgeApiError,
@@ -94,10 +93,6 @@ function buildApiError(
       ? (rawCode as BadgeErrorCode)
       : mapStatusToErrorCode(status);
 
-  if (code === "SESSION_EXPIRED") {
-    notifySessionExpired();
-  }
-
   return new BadgeApiError(
     code,
     status,
@@ -110,7 +105,7 @@ function buildApiError(
 async function fetchJson(
   path: string,
   init: RequestInit = {},
-): Promise<{ response: Response; parsed: unknown }> {
+): Promise<{ response: Response; parsed: unknown; parseFailed: boolean }> {
   let response: Response;
   try {
     response = await fetch(resolveBadgesApiUrl(path), {
@@ -130,26 +125,37 @@ async function fetchJson(
   }
 
   let parsed: unknown = null;
-  try {
-    parsed = await response.json();
-  } catch {
-    parsed = null;
+  let parseFailed = false;
+  if (response.status !== 204) {
+    try {
+      parsed = await response.json();
+    } catch {
+      parsed = null;
+      parseFailed = true;
+    }
   }
 
-  return { response, parsed };
+  return { response, parsed, parseFailed };
 }
 
 async function requestJson<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<T> {
-  const { response, parsed } = await fetchJson(path, init);
+  const { response, parsed, parseFailed } = await fetchJson(path, init);
   if (!response.ok) {
     throw buildApiError(
       response.status,
       response.statusText,
       parsed,
       response.headers.get("retry-after"),
+    );
+  }
+  if (response.status !== 204 && parseFailed) {
+    throw new BadgeApiError(
+      "UNKNOWN_ERROR",
+      response.status,
+      "Invalid JSON response",
     );
   }
   return parsed as T;
@@ -190,10 +196,28 @@ export async function scanBadge(
     return mockBadgesApi.scanBadge(input);
   }
 
-  const { response, parsed } = await fetchJson("/api/badges/scan", {
-    method: "POST",
-    body: JSON.stringify(input),
-  });
+  const { response, parsed, parseFailed } = await fetchJson(
+    "/api/badges/scan",
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+
+  const isDomainHttpStatus =
+    response.ok ||
+    response.status === 400 ||
+    response.status === 409 ||
+    response.status === 429;
+
+  if (!isDomainHttpStatus) {
+    throw buildApiError(
+      response.status,
+      response.statusText,
+      parsed,
+      response.headers.get("retry-after"),
+    );
+  }
 
   const body =
     typeof parsed === "object" && parsed !== null
@@ -203,19 +227,23 @@ export async function scanBadge(
   if (body && typeof body.status === "string" && !body.error) {
     const status = isKnownBadgeScanStatus(body.status)
       ? body.status
-      : "unknown";
-    const retryAfter =
-      typeof body.retryAfter === "number" &&
-      Number.isSafeInteger(body.retryAfter) &&
-      body.retryAfter > 0
-        ? body.retryAfter
-        : parseRetryAfterHeader(response.headers.get("retry-after"));
+      : response.ok
+        ? "unknown"
+        : null;
+    if (status) {
+      const retryAfter =
+        typeof body.retryAfter === "number" &&
+        Number.isSafeInteger(body.retryAfter) &&
+        body.retryAfter > 0
+          ? body.retryAfter
+          : parseRetryAfterHeader(response.headers.get("retry-after"));
 
-    return {
-      status,
-      badge: isScannedBadgePayload(body.badge) ? body.badge : null,
-      ...(retryAfter !== undefined ? { retryAfter } : {}),
-    };
+      return {
+        status,
+        badge: isScannedBadgePayload(body.badge) ? body.badge : null,
+        ...(retryAfter !== undefined ? { retryAfter } : {}),
+      };
+    }
   }
 
   if (!response.ok) {
@@ -224,6 +252,14 @@ export async function scanBadge(
       response.statusText,
       parsed,
       response.headers.get("retry-after"),
+    );
+  }
+
+  if (response.status !== 204 && parseFailed) {
+    throw new BadgeApiError(
+      "UNKNOWN_ERROR",
+      response.status,
+      "Invalid JSON response",
     );
   }
 

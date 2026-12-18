@@ -24,12 +24,17 @@ const MANUAL_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export type MockBadgePreset =
   "empty" | "partial" | "full" | "no_house" | "error";
 
-export function isBadgesMockFlag(raw: string | undefined): boolean {
+export function isBadgesMockFlag(
+  raw: string | undefined,
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+): boolean {
+  if (nodeEnv === "production") return false;
   if (!raw) return false;
   return MOCK_FLAG_ALLOWLIST.has(raw.trim().toLowerCase());
 }
 
 export function isBadgesMock(): boolean {
+  if (process.env.NODE_ENV === "production") return false;
   return isBadgesMockFlag(process.env.NEXT_PUBLIC_BADGES_MOCK);
 }
 
