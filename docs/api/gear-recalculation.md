@@ -1,0 +1,19 @@
+# Mini-game Gear recalculation (IT-204)
+
+The Admin dashboard can call `POST /api/admin/gear/recalculate` with its app session and same-origin headers. The route requires `gear.write` (Super Admin). It returns `{ changed, houses, sources: { wordle, wasteSorting, badge } }`. A source flag indicates availability, and changed counts ledger entries posted by the request. A house whose corrections cannot be reconciled within its current balance returns `409 GEAR_RECALCULATION_BALANCE` without partial entries for that house. Earlier houses may have completed and can be retried safely.
+
+A scheduler can call `POST /api/cron/gear` with `Authorization: Bearer <GEAR_CRON_SECRET>`. Set the secret server-side and configure the deployment scheduler to send that request on the team's chosen timetable. This checkout does not activate a hosted schedule.
+
+## Source handoffs
+
+| Source                  | Input                                                                                                                                                                                                                                                                                                 | Gear keys                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Waste Sorting           | Existing results joined to attempts and active house members. Use each member's best completed score.                                                                                                                                                                                                 | waste_sorting / camp                                    |
+| Wordle (IT-212)         | Publish the proposed `public.wordle_gear_stats` view with one row per house and day (1–4), columns `house_id uuid`, `day integer`, `correct_campers integer`, and `bonus_solvers integer`. The house-wide bonus count can repeat across day rows. Return zero or omit house/day rows without results. | wordle_daily / day-1 through day-4; wordle_bonus / camp |
+| Academic Badge (IT-220) | The job reads `public.badge_scans(camper_id, booth_id, house_id)` when available and counts unique pairs by the house recorded when the scan was earned.                                                                                                                                              | badge / camp                                            |
+
+The denominator is the current active house membership. If the Wordle view or Badge table is absent, the job reports that source as unavailable and skips it. Available sources without results target zero. Raw game records remain unchanged.
+
+The job reads `gear_config`, evaluates the pure formulas, and confirms each house under a database lock through the IT-203 target protocol. The default combined ceiling is 3,000 Gear per house and can be configured downward. When source targets compete for the remaining cap, the job allocates by day (Wordle days 1–4), then Wordle bonus, Waste Sorting, and Badge. It rounds a clipped award down to the configured step. The database also enforces the combined cap on individual credits through the shared ledger.
+
+Changed targets post signed differences. Each operation ID includes the house, source, scoring period, target and starting ledger revision, so a retry cannot credit twice and a later correction may return to a previous target. A changed revision or scoring config triggers a fresh calculation. Config changes affect the next run and earlier entries remain auditable.
