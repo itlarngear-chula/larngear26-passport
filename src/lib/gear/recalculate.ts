@@ -15,7 +15,94 @@ type Inputs = {
   wordle: Array<HouseDay & { correct_campers: number }> | null;
 };
 
-export async function recalculateGear() {
+function houseDays(
+  house: Inputs["houses"][number],
+  formulas: ReturnType<typeof createGearFormulas>,
+  wordle: Inputs["wordle"],
+  waste: Inputs["waste_sorting"],
+) {
+  return campGearDays.map((day) => {
+    const correct =
+      wordle?.find((row) => row.house_id === house.house_id && row.day === day)
+        ?.correct_campers ?? 0;
+    const scores =
+      waste
+        ?.filter((row) => row.house_id === house.house_id && row.day === day)
+        .map((row) => row.best_score) ?? [];
+    return {
+      ref: "day-" + day,
+      correct,
+      rawScore: scores.reduce((sum, score) => sum + score, 0),
+      wordle: formulas.wordleDaily(day, house.members, correct),
+      waste: formulas.wasteSorting(day, house.members, scores),
+    };
+  });
+}
+
+export async function readGameGearSummary() {
+  const db = authDatabase();
+  const [inputs, totals] = await Promise.all([
+    db.rpc("gear_game_inputs"),
+    db.rpc("gear_game_totals"),
+  ]);
+  dbError(inputs.error);
+  dbError(totals.error);
+  const {
+    config,
+    houses,
+    wordle,
+    waste_sorting: waste,
+  } = inputs.data as Inputs;
+  if (!config) throw new Error("Missing Gear scoring configuration");
+  const formulas = createGearFormulas(config);
+  const credits = (totals.data ?? []) as Array<{
+    house_id: string;
+    source: string;
+    total: number;
+    updated_at: string;
+  }>;
+  const latestCredit = credits.reduce<number | null>(
+    (latest, row) => Math.max(latest ?? 0, Date.parse(row.updated_at)),
+    null,
+  );
+  return {
+    updatedAt:
+      latestCredit === null ? null : new Date(latestCredit).toISOString(),
+    items: houses.map((house) => {
+      const days = houseDays(house, formulas, wordle, waste);
+      const posted = (source: string) =>
+        credits.find(
+          (row) => row.house_id === house.house_id && row.source === source,
+        )?.total ?? 0;
+      return {
+        houseId: house.house_id,
+        wordle: {
+          posted: posted("wordle_daily"),
+          calculated:
+            wordle === null
+              ? null
+              : days.reduce((total, day) => total + day.wordle, 0),
+          dailyCorrect: wordle === null ? null : days.map((day) => day.correct),
+        },
+        wasteSorting: {
+          posted: posted("waste_sorting"),
+          calculated:
+            waste === null
+              ? null
+              : days.reduce((total, day) => total + day.waste, 0),
+          rawScore:
+            waste === null
+              ? null
+              : days.reduce((total, day) => total + day.rawScore, 0),
+        },
+      };
+    }),
+  };
+}
+
+export async function recalculateGear(options?: {
+  wasteSortingHouseId: string;
+}) {
   const db = authDatabase();
   let changed = 0;
   // Reload a stale snapshot instead of overwriting a competing calculation.
@@ -31,32 +118,25 @@ export async function recalculateGear() {
     if (!config) throw new Error("Missing Gear scoring configuration");
     const formulas = createGearFormulas(config);
     let stale = false;
-    for (const house of houses) {
+    const targetHouses = options
+      ? houses.filter((house) => house.house_id === options.wasteSortingHouseId)
+      : houses;
+    const wordleInput = options ? null : wordle;
+    for (const house of targetHouses) {
       const targets = [];
-      for (const day of campGearDays) {
-        const ref = "day-" + day;
-        if (wordle !== null) {
-          const row = wordle.find(
-            (row) => row.house_id === house.house_id && row.day === day,
-          );
+      for (const day of houseDays(house, formulas, wordleInput, waste)) {
+        if (wordleInput !== null) {
           targets.push({
             source: "wordle_daily",
-            ref,
-            target: formulas.wordleDaily(
-              day,
-              house.members,
-              row?.correct_campers ?? 0,
-            ),
+            ref: day.ref,
+            target: day.wordle,
           });
         }
         if (waste !== null) {
-          const scores = waste
-            .filter((row) => row.house_id === house.house_id && row.day === day)
-            .map((row) => row.best_score);
           targets.push({
             source: "waste_sorting",
-            ref,
-            target: formulas.wasteSorting(day, house.members, scores),
+            ref: day.ref,
+            target: day.waste,
           });
         }
       }
@@ -83,8 +163,8 @@ export async function recalculateGear() {
     if (!stale)
       return {
         changed,
-        houses: houses.length,
-        sources: { wordle: wordle !== null, wasteSorting: waste !== null },
+        houses: targetHouses.length,
+        sources: { wordle: wordleInput !== null, wasteSorting: waste !== null },
       };
   }
   throw new CamperApiError(409, "STALE_GEAR_INPUT");
