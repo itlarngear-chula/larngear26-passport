@@ -6,6 +6,7 @@ const staffPermissions = [
   "campers.write",
   "campers.import.preview",
   "houses.read",
+  "gear.read",
   "messages.manage",
   "letters.moderate",
   "faq.manage",
@@ -15,6 +16,7 @@ const staffPermissions = [
 const superAdminPermissions = [
   ...staffPermissions,
   "houses.write",
+  "gear.write",
   "campers.deactivate",
   "campers.reassign",
   "campers.onboarding.reset",
