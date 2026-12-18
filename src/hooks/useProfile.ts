@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { camperApi } from "@/lib/api/camper";
 import { ApiError, shouldRetry } from "@/lib/api/request";
 import type {
+  AvatarUploadResponse,
   CamperProfileResponse,
   OnboardingInput,
   ProfileUpdate,
@@ -74,6 +75,26 @@ export function useUpdateProfile() {
   return useProfileMutation<ProfileUpdate>((body) =>
     camperApi.updateProfile(body),
   );
+}
+
+/**
+ * Upload a profile picture (a Blob from prepareAvatarImage()). The API saves
+ * it as the avatar at once, so the cached profile is updated to match.
+ */
+export function useUploadAvatar() {
+  const queryClient = useQueryClient();
+  const mutation = useMutation<AvatarUploadResponse, ApiError, Blob>({
+    mutationFn: (image) => camperApi.uploadAvatar(image),
+    onSuccess: ({ avatarKey }) => {
+      queryClient.setQueryData<CamperProfileResponse>(
+        profileQueryKey,
+        (old) => old && { ...old, profile: { ...old.profile, avatarKey } },
+      );
+      void queryClient.invalidateQueries({ queryKey: houseMembersQueryKey });
+    },
+  });
+  useRecheckSessionOn401(mutation.error);
+  return mutation;
 }
 
 /** Finish setup (sets onboardingCompleted). Same error handling as above. */
