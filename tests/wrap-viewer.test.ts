@@ -37,14 +37,23 @@ test("resolveViewerSlides handles 1 slide, 7 slides, hidden, null-stat, and unkn
   );
 });
 
-test("shouldAutoAdvanceSlide stops on cover, closing, reducedMotion, pause, and locked envelope", () => {
+test("shouldAutoAdvanceSlide stops on cover, staff_letter, closing, reducedMotion, pause, and locked envelope", () => {
   const slides = createMockHouseSlides(MOCK_WRAP_HOUSES[0], 0);
   const cover = slides[0];
   const badges = slides[2];
+  const staffLetter = slides[5];
   const closing = slides[6];
 
   assert.equal(
     shouldAutoAdvanceSlide(cover as never, {
+      reducedMotion: false,
+      isPaused: false,
+      isNavigationLocked: false,
+    }),
+    false,
+  );
+  assert.equal(
+    shouldAutoAdvanceSlide(staffLetter as never, {
       reducedMotion: false,
       isPaused: false,
       isNavigationLocked: false,
