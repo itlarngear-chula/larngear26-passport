@@ -7,6 +7,7 @@ import {
   requireSameOrigin,
 } from "@/lib/auth/guards";
 import { authDatabase } from "@/lib/auth/session";
+import { recalculateGear } from "@/lib/gear/recalculate";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,6 +69,19 @@ export async function POST(request: NextRequest) {
     if (result.outcome !== "SAVED") {
       return authError(result.outcome, submissionErrors[result.outcome])
         .response;
+    }
+
+    // The score is already committed. A failure here must not turn a saved
+    // score into a failed submission. Replaying that score retries Gear safely.
+    if (auth.user.houseId) {
+      try {
+        await recalculateGear({ wasteSortingHouseId: auth.user.houseId });
+      } catch (gearError) {
+        console.error(
+          "Could not update Gear after Waste Sorting result",
+          gearError,
+        );
+      }
     }
 
     return NextResponse.json(

@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import { NextRequest, NextResponse } from "next/server";
 import { issueSession, authDatabase } from "../../src/lib/auth/session.ts";
 import { POST as startWaste } from "../../src/app/api/games/waste-sorting/attempts/route.ts";
+import { GET as readSummary } from "../../src/app/api/admin/gear/game-summary/route.ts";
+import { POST as submitWaste } from "../../src/app/api/games/waste-sorting/results/route.ts";
 import { POST as admin } from "../../src/app/api/admin/gear/recalculate/route.ts";
 import { POST as cron } from "../../src/app/api/cron/gear/route.ts";
 
@@ -40,9 +42,9 @@ const origin = "http://localhost:3000";
 process.env.GEAR_CRON_SECRET = crypto.randomUUID();
 const db = authDatabase();
 
-async function cookie(id) {
+async function cookie(id, role = "admin") {
   const response = NextResponse.json({});
-  await issueSession(response, { role: "admin", id });
+  await issueSession(response, { role, id });
   return (
     "lg_passport_session=" + response.cookies.get("lg_passport_session").value
   );
@@ -54,6 +56,12 @@ const request = (session) =>
     new NextRequest(origin + "/api/admin/gear/recalculate", {
       method: "POST",
       headers: { origin, cookie: session },
+    }),
+  );
+const read = (session) =>
+  readSummary(
+    new NextRequest(origin + "/api/admin/gear/game-summary", {
+      headers: { cookie: session },
     }),
   );
 const scheduled = (secret) =>
@@ -97,6 +105,17 @@ function setTarget(id, source, ref, targetGear, adminId) {
 }
 
 await check(await request(""), 401);
+await check(await read(""), 401);
+const emptySummary = await check(await read(staff));
+assert.equal(emptySummary.updatedAt, null);
+assert.deepEqual(
+  emptySummary.items.find((row) => row.houseId === house).wordle,
+  {
+    posted: 0,
+    calculated: null,
+    dailyCorrect: null,
+  },
+);
 await check(await request(staff), 403);
 await check(await scheduled("wrong"), 401);
 assert.deepEqual(await check(await request(superAdmin)), {
@@ -129,14 +148,14 @@ insert into public.waste_sorting_attempts(id, camper_id, attempt_number, started
   ('20400000-0000-4000-8000-000000000042','${camper4}',2,'2026-12-23 23:59:29+07'),
   ('20400000-0000-4000-8000-000000000043','${camper4}',3,'2026-12-24 23:59:29+07');
 insert into public.waste_sorting_results(attempt_id, final_score, submitted_at) values
-  ('20400000-0000-4000-8000-000000000011',9999,'2026-12-22 00:00:04+07'),
+  ('20400000-0000-4000-8000-000000000011',3900,'2026-12-22 00:00:04+07'),
   ('20400000-0000-4000-8000-000000000012',4000,'2026-12-23 00:00:10+07'),
   ('20400000-0000-4000-8000-000000000013',350,'2026-12-23 00:00:15+07'),
   ('20400000-0000-4000-8000-000000000021',1000,'2026-12-22 10:00:33+07'),
   ('20400000-0000-4000-8000-000000000022',2000,'2026-12-22 11:00:29+07'),
-  ('20400000-0000-4000-8000-000000000031',30000,'2026-12-24 00:00:02+07'),
-  ('20400000-0000-4000-8000-000000000032',30000,'2026-12-25 00:00:02+07'),
-  ('20400000-0000-4000-8000-000000000033',30000,'2026-12-22 00:00:02+07'),
+  ('20400000-0000-4000-8000-000000000031',5000,'2026-12-24 00:00:02+07'),
+  ('20400000-0000-4000-8000-000000000032',5000,'2026-12-25 00:00:02+07'),
+  ('20400000-0000-4000-8000-000000000033',5000,'2026-12-22 00:00:02+07'),
   ('20400000-0000-4000-8000-000000000041',4000,'2026-12-22 08:00:32+07'),
   ('20400000-0000-4000-8000-000000000042',2000,'2026-12-24 00:00:02+07'),
   ('20400000-0000-4000-8000-000000000043',2000,'2026-12-25 00:00:02+07');
@@ -163,6 +182,23 @@ assert.equal(
   "f|f",
 );
 
+const liveSummary = await check(await read(staff));
+const liveHouse = liveSummary.items.find((row) => row.houseId === house);
+assert.deepEqual(liveHouse.wordle, {
+  posted: 0,
+  calculated: 20000,
+  dailyCorrect: [1, 2, 3],
+});
+assert.deepEqual(liveHouse.wasteSorting, {
+  posted: 0,
+  calculated: 31200,
+  rawScore: 10350,
+});
+assert.deepEqual(Object.keys(liveHouse).sort(), [
+  "houseId",
+  "wasteSorting",
+  "wordle",
+]);
 const concurrent = await Promise.all([
   request(superAdmin),
   scheduled(process.env.GEAR_CRON_SECRET),
@@ -177,6 +213,13 @@ assert.equal(
 assert.deepEqual(outcomes[0].sources, { wordle: true, wasteSorting: true });
 assert.equal(totals(house), "51200|51200|6");
 assert.equal(totals(houseB), "135000|135000|6");
+const refreshedSummary = await check(await read(staff));
+assert.ok(Date.parse(refreshedSummary.updatedAt));
+const creditedHouse = refreshedSummary.items.find(
+  (row) => row.houseId === house,
+);
+assert.equal(creditedHouse.wordle.posted, 20000);
+assert.equal(creditedHouse.wasteSorting.posted, 31200);
 assert.equal(totals(houseC), "0|0|0");
 const entries = sql(
   `select source, source_ref, amount from public.gear_transactions where house_id='${house}' order by source, source_ref`,
@@ -270,7 +313,7 @@ if (process.env.GEAR_TEST_LEGACY_HOUSE) {
   );
 }
 console.log(
-  "PASS two houses × three days × two sources, unavailable sources, concurrency, daily limits, config corrections, auth and Acty exclusion",
+  "PASS two houses × three days × two sources, unavailable sources, concurrency, daily limits, config corrections and Super Admin permissions",
 );
 
 const rpcCamper = "20400000-0000-4000-8000-000000000005";
@@ -281,34 +324,38 @@ values ('${rpcAttempt}','${rpcCamper}',1,clock_timestamp()-interval '2 minutes')
 update public.gear_config set camp_start_date =
   ((attempt.started_at + interval '30 seconds') at time zone 'Asia/Bangkok')::date
 from public.waste_sorting_attempts attempt where attempt.id='${rpcAttempt}';`);
-const firstSave = await db
-  .rpc("submit_waste_sorting_result", {
-    p_camper_id: rpcCamper,
-    p_attempt_id: rpcAttempt,
-    p_final_score: 1_000,
-  })
-  .single();
-assert.equal(firstSave.error, null);
-assert.equal(firstSave.data.outcome, "SAVED");
-const replay = await db
-  .rpc("submit_waste_sorting_result", {
-    p_camper_id: rpcCamper,
-    p_attempt_id: rpcAttempt,
-    p_final_score: 1_000,
-  })
-  .single();
-assert.deepEqual(replay.data, firstSave.data);
+const resultCookie = await cookie(rpcCamper, "camper");
+const sendResult = () =>
+  submitWaste(
+    new NextRequest(origin + "/api/games/waste-sorting/results", {
+      method: "POST",
+      headers: { origin, cookie: resultCookie },
+      body: JSON.stringify({ attemptId: rpcAttempt, finalScore: 1000 }),
+    }),
+  );
+sql(`create function public.test_block_waste_gear() returns trigger language plpgsql
+  as $$ begin raise exception 'fixture gear write failure'; end $$;
+  create trigger test_block_waste_gear before insert on public.gear_transactions
+    for each row when (new.house_id = '${houseC}' and new.source = 'waste_sorting')
+    execute function public.test_block_waste_gear();`);
+const firstSave = await check(await sendResult());
+assert.equal(firstSave.finalScore, 1000);
+assert.equal(totals(houseC), "0|0|0");
+sql(
+  "drop trigger test_block_waste_gear on public.gear_transactions; drop function public.test_block_waste_gear();",
+);
+assert.deepEqual(await check(await sendResult()), firstSave);
+assert.equal(totals(houseC), "17500|17500|1");
+assert.deepEqual(await check(await sendResult()), firstSave);
 assert.equal(
   sql(
     `select day, best_score from public.waste_sorting_gear_stats where camper_id='${rpcCamper}'`,
   ),
   "1|1000",
 );
-await check(await request(superAdmin));
 assert.equal(totals(houseC), "17500|17500|1");
-assert.equal((await check(await request(superAdmin))).changed, 0);
 console.log(
-  "PASS saved IT-200 result reaches Gear recalculation; resubmitting does not double-credit",
+  "PASS saved Waste Sorting result survives failed Gear update; replay retries without double-credit",
 );
 
 const startCamper = "20400000-0000-4000-8000-000000000006";
