@@ -19,6 +19,7 @@ const superAdminPermissions = [
   ...staffPermissions,
   "houses.write",
   "gear.write",
+  "gear.recalculate",
   "campers.deactivate",
   "campers.reassign",
   "campers.onboarding.reset",

@@ -51,6 +51,8 @@ export async function history(request: NextRequest) {
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit + 1);
+  if (q.get("scope") === "admin")
+    query = query.in("source", ["base_activity", "manual"]);
   if (house) query = query.eq("house_id", house);
   if (source) query = query.eq("source", source);
   if (q.has("cursor")) {
@@ -115,6 +117,25 @@ export async function adjustment(req: Request, admin: string) {
   dbError(error);
   return adminJson({ transaction: data }, 201);
 }
+export async function baseTarget(houseId: string, base: string) {
+  requireUuid(houseId, "houseId");
+  if (!validBase(base)) invalidField("base", "Expected a valid base");
+  const db = authDatabase();
+  const account = await db
+    .from("gear_accounts")
+    .select("house_id")
+    .eq("house_id", houseId)
+    .maybeSingle();
+  dbError(account.error);
+  if (!account.data) throw new CamperApiError(404, "HOUSE_NOT_FOUND");
+  const { data, error } = await db.rpc("gear_source_total", {
+    p_house: houseId,
+    p_source: "base_activity",
+    p_ref: base,
+  });
+  dbError(error);
+  return adminJson({ targetGear: data });
+}
 export async function baseEntry(
   req: Request,
   admin: string,
@@ -131,6 +152,12 @@ export async function baseEntry(
       "targetGear",
       "Expected a valid base and a nonnegative whole target",
     );
+  if (
+    b.previousTarget !== undefined &&
+    (!Number.isSafeInteger(b.previousTarget) || Number(b.previousTarget) < 0)
+  ) {
+    invalidField("previousTarget", "Expected a nonnegative whole target");
+  }
   const { data, error } = await authDatabase().rpc("set_gear_target", {
     p_house: requireUuid(houseId, "houseId"),
     p_source: "base_activity",
@@ -138,6 +165,7 @@ export async function baseEntry(
     p_admin: admin,
     p_operation: operation(b),
     p_target: b.targetGear,
+    ...(b.previousTarget === undefined ? {} : { p_expected: b.previousTarget }),
   });
   dbError(error);
   return adminJson(data);
