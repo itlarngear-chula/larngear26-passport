@@ -1,10 +1,15 @@
 "use client";
 
 import { LogOut, Pencil } from "lucide-react";
+import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
 import { LogoutDialog } from "@/components/auth/LogoutDialog";
-import { Button } from "@/components/ui/Button";
+import { GateStatus } from "@/components/auth/OnboardingGate";
+import { Button, buttonClassName } from "@/components/ui/Button";
+import { buildLoginRedirectPath } from "@/config/routes";
+import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
+import { getApiErrorMessage } from "@/lib/api/request";
 import { resolveAvatarUrl } from "@/lib/camper/avatar-keys";
 import { cn } from "@/lib/cn";
 import { AvatarDialog } from "./AvatarDialog";
@@ -25,8 +30,8 @@ type ProfileScreenProps = {
 };
 
 /**
- * The signed-in camper's profile (IT-130). Loading, errors and the retry
- * button come from OnboardingGate, which loads the profile first.
+ * The signed-in camper's profile (IT-130). OnboardingGate loads it first and
+ * shows its loading and error states.
  */
 export function ProfileScreen({ initialTab }: ProfileScreenProps) {
   const { data } = useProfile();
@@ -41,7 +46,7 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
     url: string;
   } | null>(null);
 
-  if (!data) return null;
+  if (!data) return <NoSession />;
   const { profile } = data;
   const closeDialog = () => setDialog(null);
 
@@ -138,6 +143,35 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
       )}
       <LogoutDialog open={dialog === "logout"} onOpenChange={closeDialog} />
     </main>
+  );
+}
+
+/**
+ * OnboardingGate also renders the page when nobody is signed in. The route
+ * proxy normally redirects before that, but not when the session check fails
+ * (e.g. offline) or in mock mode.
+ */
+function NoSession() {
+  const { error, refresh } = useAuth();
+
+  return (
+    <GateStatus>
+      {error ? (
+        <>
+          <p role="alert">{getApiErrorMessage(error)}</p>
+          <Button size="sm" onClick={() => void refresh()}>
+            ลองอีกครั้ง
+          </Button>
+        </>
+      ) : (
+        <Link
+          href={buildLoginRedirectPath("camper", "/profile")}
+          className={buttonClassName({ size: "sm" })}
+        >
+          เข้าสู่ระบบ
+        </Link>
+      )}
+    </GateStatus>
   );
 }
 
