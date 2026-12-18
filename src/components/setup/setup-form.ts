@@ -4,24 +4,32 @@
  * and mapping API validation errors back to the right step.
  */
 import {
+  isDepartment,
+  isDepartmentChoice,
+  departmentForApi,
+  type DepartmentChoice,
+} from "@/config/departments";
+import {
   PROFILE_LIMITS,
   type CamperProfile,
   type EditableProfileField,
   type OnboardingInput,
 } from "@/types/camper";
 
-export const SETUP_STEPS = ["name", "review"] as const;
+export const SETUP_STEPS = ["name", "department", "review"] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 
 /**
  * The profile fields this flow edits. avatarKey (and anything else D3 adds)
  * waits for the UXUI-02 design.
  */
-export const SETUP_FIELDS = ["displayName"] as const;
+export const SETUP_FIELDS = ["displayName", "department"] as const;
 export type SetupField = (typeof SETUP_FIELDS)[number];
 
 export type SetupValues = {
   displayName: string;
+  /** "" until the camper picks one; "unknown" is "ยังไม่ทราบ". */
+  department: DepartmentChoice | "";
 };
 
 export type SetupFieldErrors = Partial<Record<SetupField, string>>;
@@ -29,10 +37,12 @@ export type SetupFieldErrors = Partial<Record<SetupField, string>>;
 /** The step where each field is edited. */
 export const FIELD_STEP: Record<SetupField, SetupStep> = {
   displayName: "name",
+  department: "department",
 };
 
 const STEP_FIELDS: Record<SetupStep, ReadonlyArray<SetupField>> = {
   name: ["displayName"],
+  department: ["department"],
   review: [],
 };
 
@@ -43,6 +53,8 @@ export function isSetupField(field: string): field is SetupField {
 export const MESSAGES = {
   displayNameRequired: "กรุณากรอกชื่อที่จะแสดง",
   displayNameTooLong: `ชื่อที่แสดงยาวได้ไม่เกิน ${PROFILE_LIMITS.displayNameMax} ตัวอักษร`,
+  departmentRequired: "กรุณาเลือกภาคที่อยากเข้า",
+  departmentInvalid: "กรุณาเลือกภาคจากรายการ",
 } as const;
 
 // Same "blank" as the API: whitespace plus zero-width space / BOM.
@@ -60,6 +72,8 @@ function validateField(
         return MESSAGES.displayNameTooLong;
       return undefined;
     }
+    case "department":
+      return values.department === "" ? MESSAGES.departmentRequired : undefined;
   }
 }
 
@@ -92,9 +106,17 @@ export function stepForErrors(errors: SetupFieldErrors): SetupStep | null {
   return null;
 }
 
-/** Only the flow's own fields; the API leaves the rest unchanged. */
+/**
+ * Only the flow's own fields; the API leaves the rest unchanged.
+ * Call after validation: department must be chosen.
+ */
 export function toOnboardingInput(values: SetupValues): OnboardingInput {
-  return { displayName: values.displayName.trim() };
+  if (values.department === "")
+    throw new Error("toOnboardingInput: department not chosen");
+  return {
+    displayName: values.displayName.trim(),
+    department: departmentForApi(values.department),
+  };
 }
 
 /**
@@ -111,6 +133,9 @@ export function localizeFieldError(
     if (empty) return MESSAGES.displayNameRequired;
     if (tooLong) return MESSAGES.displayNameTooLong;
   }
+  // The list fits the API's rules, so any department error means the value
+  // isn't one of ours (e.g. a stale draft).
+  if (field === "department") return MESSAGES.departmentInvalid;
   return message;
 }
 
@@ -125,7 +150,11 @@ export type SetupDraft = { step: SetupStep; values: SetupValues };
 const isStep = (v: unknown): v is SetupStep =>
   typeof v === "string" && (SETUP_STEPS as ReadonlyArray<string>).includes(v);
 
-/** Parses a stored draft; null for anything missing or malformed. */
+/**
+ * Parses a stored draft; null for anything missing or malformed. A draft
+ * from before the department step, or with a department no longer in the
+ * list, keeps its name and asks for the department again.
+ */
 export function parseDraft(raw: string | null): SetupDraft | null {
   if (!raw) return null;
   let data: unknown;
@@ -140,20 +169,24 @@ export function parseDraft(raw: string | null): SetupDraft | null {
     return null;
   const v = values as Record<string, unknown>;
   if (typeof v.displayName !== "string") return null;
-  return { step, values: { displayName: v.displayName } };
+  const department = isDepartmentChoice(v.department) ? v.department : "";
+  return { step, values: { displayName: v.displayName, department } };
 }
 
 /**
  * Where the flow starts: the saved draft if there is one, else what the
- * server already has (prefilling the name with the nickname). The step is
- * never past the first invalid one, so resuming can't skip validation.
+ * server already has (prefilling the name with the nickname). A department
+ * outside the list, or none, starts unchosen: null can't tell "ยังไม่ทราบ"
+ * from never answered. The step is never past the first invalid one, so
+ * resuming can't skip validation.
  */
 export function initialSetupState(
-  profile: Pick<CamperProfile, "displayName" | "nickname">,
+  profile: Pick<CamperProfile, "displayName" | "nickname" | "department">,
   draft: SetupDraft | null,
 ): SetupDraft {
   const values: SetupValues = draft?.values ?? {
     displayName: profile.displayName ?? profile.nickname ?? "",
+    department: isDepartment(profile.department) ? profile.department : "",
   };
   const wanted = draft?.step ?? SETUP_STEPS[0];
   const invalid = firstInvalidStep(values);

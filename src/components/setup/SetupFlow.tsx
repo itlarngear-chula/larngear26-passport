@@ -11,7 +11,9 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
+import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
+import { DEPARTMENT_OPTIONS, departmentLabel } from "@/config/departments";
 import { useCompleteOnboarding, useProfile } from "@/hooks/useProfile";
 import { toProfileFormErrors } from "@/lib/api/camper";
 import { cn } from "@/lib/cn";
@@ -36,6 +38,10 @@ const STEP_COPY: Record<SetupStep, { title: string; description: string }> = {
   name: {
     title: "ตั้งชื่อที่จะแสดง",
     description: "ชื่อนี้จะแสดงให้เพื่อนในบ้านเห็น",
+  },
+  department: {
+    title: "ภาคที่อยากเข้า",
+    description: "ยังไม่แน่ใจก็เลือก “ยังไม่ทราบ” ได้",
   },
   review: {
     title: "ตรวจสอบข้อมูล",
@@ -214,6 +220,23 @@ function SetupSteps({ data }: { data: CamperProfileResponse }) {
           />
         )}
 
+        {step === "department" && (
+          <SelectField
+            data-field="department"
+            label="ภาคที่อยากเข้า"
+            placeholder="เลือกภาค"
+            name="department"
+            options={DEPARTMENT_OPTIONS}
+            autoFocus
+            value={values.department}
+            onChange={(e) =>
+              update("department", e.target.value as SetupValues["department"])
+            }
+            error={errors.department}
+            disabled={busy}
+          />
+        )}
+
         {step === "review" && (
           <Review
             values={values}
@@ -259,7 +282,7 @@ function StepProgress({ current }: { current: number }) {
             key={s}
             className={cn(
               "h-1.5 flex-1 rounded-full transition-colors",
-              i <= current ? "bg-house-primary" : "bg-plain-sky/60",
+              i <= current ? "bg-neon-navy" : "bg-plain-sky/60",
             )}
           />
         ))}
@@ -294,6 +317,13 @@ function Review({
           disabled={disabled}
         >
           {values.displayName.trim()}
+        </ReviewRow>
+        <ReviewRow
+          label="ภาคที่อยากเข้า"
+          onEdit={() => onEdit("department")}
+          disabled={disabled}
+        >
+          {values.department === "" ? "—" : departmentLabel(values.department)}
         </ReviewRow>
       </dl>
     </div>
