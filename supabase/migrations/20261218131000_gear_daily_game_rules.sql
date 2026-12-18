@@ -1,11 +1,11 @@
 -- Update both fresh installations and databases carrying the earlier game rules.
 alter table public.gear_config
   drop constraint gear_mini_game_camp_limit,
-  add column gear_days integer[] not null default array[1, 2],
+  add column gear_days integer[] not null default array[1, 2, 3],
   add column camp_start_date date not null default date '2026-12-22',
   alter column wordle_daily_cap set default 10000,
   alter column waste_sorting_cap set default 35000,
-  alter column mini_game_total_cap set default 90000,
+  alter column mini_game_total_cap set default 135000,
   alter column waste_sorting_reference_score set default 2000,
   alter column rounding_step set default 100,
   drop column wordle_bonus_cap,
@@ -15,15 +15,41 @@ alter table public.gear_config
 update public.gear_config
 set wordle_daily_cap = 10000,
     waste_sorting_cap = 35000,
-    mini_game_total_cap = 90000,
+    mini_game_total_cap = 135000,
     waste_sorting_reference_score = 2000,
     rounding_step = 100;
 
 alter table public.gear_config
-  add constraint gear_mini_game_camp_limit check (mini_game_total_cap <= 90000),
+  add constraint gear_mini_game_camp_limit check (mini_game_total_cap <= 135000),
   add constraint gear_wordle_daily_limit check (wordle_daily_cap <= 10000),
   add constraint gear_waste_sorting_daily_limit check (waste_sorting_cap <= 35000),
-  add constraint gear_days_valid check (gear_days in (array[1], array[2], array[1, 2], array[2, 1]));
+  add constraint gear_days_valid check (
+    gear_days <@ array[1, 2, 3]
+    and array_position(gear_days, null) is null
+    and cardinality(gear_days) between 1 and 3
+    and cardinality(gear_days) =
+      (1 = any(gear_days))::integer + (2 = any(gear_days))::integer + (3 = any(gear_days))::integer
+  );
+
+-- A completed Day 3 round can still be submitted after the start window closes.
+create function public.enforce_waste_sorting_start_window() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare
+  camp_start date;
+begin
+  select camp_start_date into strict camp_start from public.gear_config where singleton;
+  if (new.started_at at time zone 'Asia/Bangkok')::date >= camp_start + 3 then
+    raise exception 'WASTE_SORTING_CLOSED' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+
+create trigger enforce_waste_sorting_start_window
+before insert on public.waste_sorting_attempts
+for each row execute function public.enforce_waste_sorting_start_window();
+
+revoke all on function public.enforce_waste_sorting_start_window()
+from public, anon, authenticated, service_role;
 
 create or replace function public.enforce_gear_game_cap() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -41,7 +67,7 @@ begin
   select * into strict config from public.gear_config where singleton for share;
   previous := public.gear_source_total(new.house_id, new.source, new.source_ref);
 
-  if new.source in ('wordle_bonus', 'badge') or new.source_ref not in ('day-1', 'day-2') then
+  if new.source in ('wordle_bonus', 'badge') or new.source_ref not in ('day-1', 'day-2', 'day-3') then
     -- Retain historical credits. Allow an explicit correction of existing credit.
     if new.amount > 0 or previous + new.amount < 0 then
       raise exception 'GEAR_GAME_DAY_OR_SOURCE' using errcode = '23514';
@@ -63,7 +89,7 @@ begin
     select 1 from public.gear_transactions
     where house_id = new.house_id
       and source in ('wordle_daily', 'waste_sorting', 'wordle_bonus', 'badge')
-      and (source in ('wordle_bonus', 'badge') or source_ref not in ('day-1', 'day-2'))
+      and (source in ('wordle_bonus', 'badge') or source_ref not in ('day-1', 'day-2', 'day-3'))
     group by source, source_ref
     having sum(amount) > 0
   ) then
@@ -78,7 +104,7 @@ begin
   from public.gear_transactions
   where house_id = new.house_id
     and source in ('wordle_daily', 'waste_sorting')
-    and source_ref in ('day-1', 'day-2');
+    and source_ref in ('day-1', 'day-2', 'day-3');
   if previous + new.amount > day_cap or credited + new.amount > config.mini_game_total_cap then
     raise exception 'GEAR_GAME_CAP' using errcode = '23514';
   end if;
@@ -99,7 +125,7 @@ cross join lateral (
   select ((attempt.started_at + interval '30 seconds') at time zone 'Asia/Bangkok')::date as day
 ) local_finish
 where config.singleton
-  and local_finish.day between config.camp_start_date and config.camp_start_date + 1
+  and local_finish.day between config.camp_start_date and config.camp_start_date + 2
   and result.submitted_at >= attempt.started_at + interval '30 seconds'
   and result.final_score % 50 = 0
 group by attempt.camper_id, local_finish.day, config.camp_start_date;
@@ -114,7 +140,7 @@ begin
     execute $query$
       select coalesce(jsonb_agg(to_jsonb(stats)), '[]'::jsonb)
       from (select house_id, day, correct_campers from public.wordle_gear_stats
-            where day in (1, 2)) stats
+            where day in (1, 2, 3)) stats
     $query$ into wordle;
   end if;
   if to_regclass('public.waste_sorting_gear_stats') is not null then
@@ -124,7 +150,7 @@ begin
         select c.house_id, s.day, max(s.best_score) as best_score
         from public.waste_sorting_gear_stats s
         join public.campers c on c.id = s.camper_id
-        where c.house_id is not null and c.deactivated_at is null and s.day in (1, 2)
+        where c.house_id is not null and c.deactivated_at is null and s.day in (1, 2, 3)
         group by c.id, c.house_id, s.day
       ) stats
     $query$ into waste_sorting;
@@ -176,7 +202,7 @@ begin
   if exists (
     select 1 from jsonb_to_recordset(p_targets) as x(source text, ref text, target numeric)
     where x.source is null or x.source not in ('wordle_daily', 'waste_sorting')
-      or x.ref is null or x.ref not in ('day-1', 'day-2')
+      or x.ref is null or x.ref not in ('day-1', 'day-2', 'day-3')
       or x.target is null or x.target <> trunc(x.target) or x.target < 0
       or x.target > case x.source when 'wordle_daily' then config.wordle_daily_cap
            else config.waste_sorting_cap end
@@ -191,7 +217,7 @@ begin
   -- Reserve capacity for credits outside this job's managed keys.
   select coalesce(sum(t.amount),0) into credited from public.gear_transactions t
     where t.house_id=p_house and t.source in ('wordle_daily','waste_sorting')
-      and t.source_ref in ('day-1','day-2');
+      and t.source_ref in ('day-1', 'day-2', 'day-3');
   select config.mini_game_total_cap - credited + coalesce(sum(
     public.gear_source_total(p_house,x.source,x.ref)),0) into budget
     from jsonb_to_recordset(p_targets) as x(source text,ref text,target integer);

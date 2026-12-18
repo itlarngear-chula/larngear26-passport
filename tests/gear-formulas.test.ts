@@ -9,10 +9,10 @@ import {
 const config = {
   wordle_daily_cap: 10_000,
   waste_sorting_cap: 35_000,
-  mini_game_total_cap: 90_000,
+  mini_game_total_cap: 135_000,
   waste_sorting_reference_score: 2_000,
   rounding_step: 100,
-  gear_days: [1, 2],
+  gear_days: [1, 2, 3],
 } satisfies GearFormulaConfig;
 const formulas = createGearFormulas(config);
 
@@ -22,14 +22,14 @@ test("matches both houses, sources and days with missing members and rounding", 
   assert.equal(formulas.wordleDaily(1, 3, 1), 3_300);
   assert.equal(formulas.wordleDaily(2, 3, 2), 6_700);
 
-  for (const day of [1, 2]) {
+  for (const day of [1, 2, 3]) {
     assert.equal(formulas.wasteSorting(day, 1, [30_000]), 35_000);
     assert.equal(formulas.wordleDaily(day, 1, 2), 10_000);
   }
 });
 
 test("returns zero outside configured days and for houses without results", () => {
-  for (const day of [0, 3, 4]) {
+  for (const day of [0, 4, 5]) {
     assert.equal(formulas.wasteSorting(day, 1, [2_000]), 0);
     assert.equal(formulas.wordleDaily(day, 1, 1), 0);
   }
@@ -62,14 +62,14 @@ test("rejects invalid configuration and malformed source counts", () => {
       RangeError,
     );
   }
-  for (const gear_days of [[], [1, 1], [3], [1, 2, 4]]) {
+  for (const gear_days of [[], [1, 1], [4], [1, 2, 4]]) {
     assert.throws(
       () => createGearFormulas({ ...config, gear_days }),
       RangeError,
     );
   }
   assert.throws(
-    () => createGearFormulas({ ...config, mini_game_total_cap: 90_001 }),
+    () => createGearFormulas({ ...config, mini_game_total_cap: 135_001 }),
     RangeError,
   );
   assert.throws(() => formulas.wordleDaily(1, -1, 0), RangeError);

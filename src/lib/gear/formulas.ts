@@ -7,7 +7,7 @@ export type GearFormulaConfig = Readonly<{
   gear_days: ReadonlyArray<number>;
 }>;
 
-export const campGearDays = [1, 2] as const;
+export const campGearDays = [1, 2, 3] as const;
 
 function wholeNumber(value: number) {
   if (!Number.isSafeInteger(value) || value < 0) {
@@ -31,11 +31,11 @@ export function createGearFormulas(config: GearFormulaConfig) {
     constants.some((value) => !Number.isSafeInteger(value) || value <= 0) ||
     wordleCap > 10_000 ||
     wasteCap > 35_000 ||
-    totalCap > 90_000 ||
+    totalCap > 135_000 ||
     !Array.isArray(days) ||
     days.length === 0 ||
     new Set(days).size !== days.length ||
-    days.some((day) => day !== 1 && day !== 2)
+    days.some((day) => !(campGearDays as ReadonlyArray<number>).includes(day))
   ) {
     throw new RangeError("Invalid Gear scoring configuration");
   }

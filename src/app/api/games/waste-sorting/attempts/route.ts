@@ -39,6 +39,9 @@ export async function POST(request: NextRequest) {
         remaining_ms: number;
       }>();
 
+    if (error?.message === "WASTE_SORTING_CLOSED") {
+      return authError("WASTE_SORTING_CLOSED", 409).response;
+    }
     if (error) throw error;
     if (!attempt) {
       return authError("ATTEMPT_LIMIT_REACHED", 409).response;
