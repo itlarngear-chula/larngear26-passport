@@ -104,3 +104,8 @@ begin
         )) * 1000))::integer;
 end;
 $$;
+
+-- Enforce the 30-second score cap and increments for new results. Preserve saved scores.
+alter table public.waste_sorting_results
+    add constraint waste_sorting_results_new_score_check
+        check (final_score between 0 and 5000 and final_score % 50 = 0) not valid;

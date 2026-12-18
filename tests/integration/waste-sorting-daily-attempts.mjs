@@ -164,6 +164,33 @@ assert.equal(
   "6",
 );
 
+async function submitScore(attemptId, finalScore, status = 200) {
+  return check(
+    await submit(
+      new NextRequest(origin + "/api/games/waste-sorting/results", {
+        method: "POST",
+        headers: { origin, cookie },
+        body: JSON.stringify({ attemptId, finalScore }),
+      }),
+    ),
+    status,
+  );
+}
+
+assert.equal(
+  (await submitScore(third.attemptId, 5_050, 400)).error.code,
+  "VALIDATION_ERROR",
+);
+assert.equal(
+  (await submitScore(third.attemptId, 125, 400)).error.code,
+  "VALIDATION_ERROR",
+);
+assert.equal((await submitScore(third.attemptId, 5_000)).finalScore, 5_000);
+assert.equal((await submitScore(third.attemptId, 5_000)).finalScore, 5_000);
+console.log(
+  "PASS new results enforce the 5,000 maximum and 50-point increments; retries are idempotent",
+);
+
 const result = await check(
   await submit(
     new NextRequest(origin + "/api/games/waste-sorting/results", {

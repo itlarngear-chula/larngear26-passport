@@ -11,7 +11,8 @@ import { authDatabase } from "@/lib/auth/session";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const maxFinalScore = 30_000;
+// The database enforces 5,000 for new scores. Older saved results can still be retried.
+const maxStoredScore = 30_000;
 
 const submissionErrors = {
   ATTEMPT_NOT_FOUND: 404,
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest) {
     !uuidPattern.test(attemptId) ||
     !Number.isInteger(finalScore) ||
     finalScore < 0 ||
-    finalScore > maxFinalScore
+    finalScore > maxStoredScore
   ) {
     return authError("VALIDATION_ERROR", 400).response;
   }
@@ -57,6 +58,12 @@ export async function POST(request: NextRequest) {
       })
       .single<Submission>();
 
+    if (
+      error?.code === "23514" &&
+      error.message.includes("waste_sorting_results_new_score_check")
+    ) {
+      return authError("VALIDATION_ERROR", 400).response;
+    }
     if (error || !result) throw error ?? new Error("Missing submission result");
     if (result.outcome !== "SAVED") {
       return authError(result.outcome, submissionErrors[result.outcome])
