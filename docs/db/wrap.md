@@ -107,3 +107,14 @@ After applying the migrations and `supabase/seed.sql` locally, run
 It inserts a version-1 draft with seven sample slides for each of the eight
 seeded houses and preserves any existing snapshot with the same house and
 version. The sample statistics and letters are for development.
+
+## Access policy tests
+
+Passport API routes authorize Camper and Admin sessions. Camper reads return
+their own house's published Wrap when it is open. The database blocks direct
+access by Supabase client roles.
+
+After applying the migrations locally, run
+`psql "$LOCAL_WRAP_DB_URL" -v ON_ERROR_STOP=1 -f tests/rls/wrap.sql`.
+The tests check client access denials, server grants, and any installed Wrap
+functions. The test transaction rolls back.
