@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildWrapDraftSlides } from "@/lib/wrap/generate";
+import { createClient } from "@supabase/supabase-js";
+import { buildWrapDraftSlides, generateWrapDrafts } from "@/lib/wrap/generate";
+import { isKnownWrapSlide, type WrapSlide } from "@/types/wrap";
 
 test("Wrap generation preserves zero and omits partial game totals", () => {
   const stats = {
@@ -17,7 +19,11 @@ test("Wrap generation preserves zero and omits partial game totals", () => {
     slides.find((slide) => slide.type === "game_score")?.points,
     null,
   );
-  assert.equal(slides.find((slide) => slide.type === "badges")?.count, null);
+  assert.equal(
+    slides.filter(isKnownWrapSlide).find((slide) => slide.type === "badges")
+      ?.count,
+    null,
+  );
   assert.equal(
     slides.find((slide) => slide.type === "house_messages")?.count,
     0,
@@ -35,4 +41,77 @@ test("Wrap generation preserves zero and omits partial game totals", () => {
     27,
   );
   assert.throws(() => buildWrapDraftSlides({ ...stats, badgeCount: -1 }));
+});
+
+test("Wrap generation reads badge totals for the target houses and preserves zero", async () => {
+  const rows = ["house-a", "house-b"].map((house_id) => ({
+    house_id,
+    house_name: house_id,
+    waste_sorting_points: 25,
+    message_count: 0,
+  }));
+  let badgeError: string | null = null;
+  let saves = 0;
+  const database = createClient("https://wrap-test.supabase.co", "test-key", {
+    auth: { persistSession: false },
+    global: {
+      fetch: async (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        switch (url.pathname) {
+          case "/rest/v1/rpc/read_wrap_house_stats":
+            return Response.json(rows);
+          case "/rest/v1/badge_house_totals":
+            assert.equal(
+              url.searchParams.get("select"),
+              "house_id,unique_scans",
+            );
+            assert.equal(
+              url.searchParams.get("house_id"),
+              "in.(house-a,house-b)",
+            );
+            return badgeError
+              ? Response.json(
+                  { code: badgeError, message: "Badge lookup failed" },
+                  {
+                    status: badgeError === "PGRST205" ? 404 : 403,
+                  },
+                )
+              : Response.json([
+                  { house_id: "house-b", unique_scans: 0 },
+                  { house_id: "house-a", unique_scans: 3 },
+                ]);
+          case "/rest/v1/rpc/save_wrap_drafts": {
+            saves += 1;
+            const { p_drafts } = JSON.parse(String(init?.body)) as {
+              p_drafts: Array<{ house_id: string; slides: Array<WrapSlide> }>;
+            };
+            return Response.json(
+              p_drafts.map((draft) => ({
+                ...draft,
+                id: draft.house_id,
+                version: 1,
+                status: "draft",
+              })),
+            );
+          }
+          default:
+            assert.fail(`Unexpected database route: ${url.pathname}`);
+        }
+      },
+    },
+  });
+
+  const counts = async () =>
+    (await generateWrapDrafts(null, database)).map(
+      ({ slides }) =>
+        slides.filter(isKnownWrapSlide).find((slide) => slide.type === "badges")
+          ?.count,
+    );
+
+  assert.deepEqual(await counts(), [3, 0]);
+  badgeError = "PGRST205";
+  assert.deepEqual(await counts(), [null, null]);
+  badgeError = "42501";
+  await assert.rejects(counts(), /Could not read Wrap badge totals/);
+  assert.equal(saves, 2);
 });
