@@ -6,7 +6,7 @@ A scheduler can call `POST /api/cron/gear` with `Authorization: Bearer <GEAR_CRO
 
 ## Migration order
 
-Apply `20261218160000_badges.sql` from main before `20261218161000_gear_game_recalculation.sql` and `20261218162000_gear_daily_game_rules.sql`, in that order.
+Apply the migrations on main through `20261218164000_rls_wrap.sql`, then apply `20261218164100_gear_game_recalculation.sql` and `20261218164200_gear_daily_game_rules.sql` in order.
 
 ## Source handoffs
 
