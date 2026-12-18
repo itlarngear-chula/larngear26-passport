@@ -1,8 +1,8 @@
 import { isKnownWrapSlide, type WrapSlide } from "@/types/wrap";
 
 export const ADMIN_WRAP_LIMITS = {
-  staffLetterTextMax: 1000,
-  staffLetterSignoffMax: 100,
+  staffLetterTextMax: 200,
+  staffLetterSignoffMax: 60,
   shortTextMax: 120,
 } as const;
 

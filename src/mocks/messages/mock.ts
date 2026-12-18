@@ -11,6 +11,7 @@ import {
   type TreeResponse,
 } from "@/types/message";
 import { getFixture, isMockScenario, type MockScenario } from "./fixtures";
+import { applyModeration } from "./moderation";
 
 function validate(body: PostMessageRequest): ValidationDetails {
   const details: ValidationDetails = {};
@@ -42,6 +43,7 @@ function pickRandom<T>(items: Array<T>, count: number): Array<T> {
 export function createMessagesMock(scenario: MockScenario, latencyMs = 300) {
   const { others, ownMessage: initialOwnMessage } = getFixture(scenario);
   let ownMessage: TreeMessage | null = initialOwnMessage;
+  let hasPostedToday = ownMessage !== null || scenario === "hidden-post";
 
   async function start() {
     await new Promise((resolve) => setTimeout(resolve, latencyMs));
@@ -51,17 +53,24 @@ export function createMessagesMock(scenario: MockScenario, latencyMs = 300) {
   return {
     async getTree(): Promise<TreeResponse> {
       await start();
-      if (!ownMessage)
-        return { messages: pickRandom(others, TREE_MAX_MESSAGES) };
+      // A message the admin mock deleted is hidden but still counts as posted.
+      const pool = applyModeration(others);
+      const [own] = applyModeration(ownMessage ? [ownMessage] : []);
+      if (!own)
+        return {
+          messages: pickRandom(pool, TREE_MAX_MESSAGES),
+          hasPostedToday,
+        };
       return {
-        messages: [ownMessage, ...pickRandom(others, TREE_MAX_MESSAGES - 1)],
+        messages: [own, ...pickRandom(pool, TREE_MAX_MESSAGES - 1)],
+        hasPostedToday,
       };
     },
 
     async postMessage(body: PostMessageRequest): Promise<PostMessageResponse> {
       await start();
-      if (ownMessage || scenario === "rate-limited")
-        throw new ApiError("RATE_LIMITED", 429);
+      if (scenario === "rate-limited") hasPostedToday = true;
+      if (hasPostedToday) throw new ApiError("RATE_LIMITED", 429);
 
       const trimmed = {
         decoration: body.decoration,
@@ -76,6 +85,7 @@ export function createMessagesMock(scenario: MockScenario, latencyMs = 300) {
         throw new ApiError("VALIDATION_ERROR", 400, { details });
 
       ownMessage = { ...trimmed, id: "mock-posted", isOwn: true };
+      hasPostedToday = true;
       return { message: ownMessage };
     },
   };
@@ -94,7 +104,7 @@ function getActiveScenario(): MockScenario | null {
   return isMockAuth ? "not-posted" : null;
 }
 
-const activeScenario = getActiveScenario();
+export const activeScenario = getActiveScenario();
 
 export const messagesMock =
   activeScenario === null ? null : createMessagesMock(activeScenario);

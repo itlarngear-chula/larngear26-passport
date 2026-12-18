@@ -10,13 +10,15 @@ export const MOCK_SCENARIOS = [
   "full",
   /** Full tree, but the camper has not posted today. */
   "not-posted",
+  /** The camper posted today, but an Admin has hidden the message. */
+  "hidden-post",
   /** Only the camper's own message. */
   "only-me",
   /** Nobody has posted today. */
   "empty",
   /** Every name and message is as long as allowed. */
   "max-length",
-  /** Posting fails with RATE_LIMITED. */
+  /** Posting fails with RATE_LIMITED, as if already posted on another device. */
   "rate-limited",
   /** Posting fails with VALIDATION_ERROR. */
   "validation-error",
@@ -89,6 +91,7 @@ export function getFixture(scenario: MockScenario): MessagesFixture {
     case "error":
       return { ownMessage: null, others: [] };
     case "not-posted":
+    case "hidden-post":
     case "rate-limited":
     case "validation-error":
       return { ownMessage: null, others: OTHERS };

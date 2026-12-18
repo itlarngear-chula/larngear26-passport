@@ -20,6 +20,11 @@ const DECORATION_OPTIONS: Record<Decoration, DecorationOption> = {
   cookie: { name: "คุ้กกี้", size: 86, left: 11, top: 0 },
 };
 
+/** Thai name of a decoration, as shown under it in the picker. */
+export function decorationName(decoration: Decoration): string {
+  return DECORATION_OPTIONS[decoration].name;
+}
+
 export type DecorationPickerProps = {
   value: Decoration | null;
   onChange: (decoration: Decoration) => void;

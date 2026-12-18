@@ -51,12 +51,22 @@ export function usePostMessage() {
       return { previousTree };
     },
 
-    onError: (_error, _body, context) => {
+    onError: (error, _body, context) => {
       const tree = queryClient.getQueryData<TreeResponse>(queryKey);
       // After a double tap, the other post may already be saved. Keep that one.
       const isPending = tree?.messages.some((m) => m.id === PENDING_ID);
       if (isPending && context?.previousTree)
         queryClient.setQueryData(queryKey, context.previousTree);
+      // Already posted today, from another tab or device, or a message an Admin
+      // has deleted since. Stop offering to decorate, and load the tree again
+      // to show the message if it is still there.
+      if (error.code === "RATE_LIMITED") {
+        queryClient.setQueryData<TreeResponse>(
+          queryKey,
+          (current) => current && { ...current, hasPostedToday: true },
+        );
+        void queryClient.invalidateQueries({ queryKey });
+      }
     },
 
     onSuccess: async ({ message }) => {

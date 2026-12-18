@@ -6,16 +6,18 @@ import {
 import type { ApiErrorCode, ClientErrorCode } from "@/lib/auth/types";
 
 /**
- * Error codes the camper/house endpoints can return: the shared auth codes
- * plus VALIDATION_ERROR (docs/api/camper.md "Shared Error Codes").
+ * Error codes the app's API endpoints (camper, house, messages) can return:
+ * the shared auth codes plus VALIDATION_ERROR (docs/api/camper.md "Shared
+ * Error Codes"). /api/messages uses RATE_LIMITED from the auth codes too,
+ * and /api/admin/messages/:id answers NOT_FOUND for an unknown id.
  */
 export type ApiClientErrorCode =
-  ApiErrorCode | "VALIDATION_ERROR" | ClientErrorCode;
+  ApiErrorCode | "VALIDATION_ERROR" | "NOT_FOUND" | ClientErrorCode;
 
 /** field -> message, from a VALIDATION_ERROR body. `_body` is form-level. */
 export type ValidationDetails = Record<string, string>;
 
-/** Error thrown by the camper and house clients for any failed request. */
+/** Error thrown by the API clients (camper, house, messages) on any failure. */
 export class ApiError extends Error {
   readonly code: ApiClientErrorCode;
   readonly status: number | null;
@@ -36,7 +38,12 @@ export class ApiError extends Error {
 }
 
 function toCode(value: unknown): ApiClientErrorCode {
-  if (value === "VALIDATION_ERROR" || isApiErrorCode(value)) return value;
+  if (
+    value === "VALIDATION_ERROR" ||
+    value === "NOT_FOUND" ||
+    isApiErrorCode(value)
+  )
+    return value;
   return "UNKNOWN_ERROR";
 }
 
@@ -51,7 +58,10 @@ function toDetails(value: unknown): ValidationDetails | null {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
-/** fetch wrapper: JSON in/out, session cookie, errors become ApiError. */
+/**
+ * fetch wrapper: JSON in/out, session cookie, errors become ApiError.
+ * A 204 (e.g. DELETE /api/admin/messages/:id) resolves with undefined.
+ */
 export async function apiRequest<T>(
   path: string,
   init?: RequestInit,
@@ -105,6 +115,7 @@ export function getApiErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "VALIDATION_ERROR")
       return "Please check the information you entered.";
+    if (error.code === "NOT_FOUND") return "This item no longer exists.";
     return getAuthErrorMessage(error.code);
   }
   if (error instanceof AuthError) return getAuthErrorMessage(error.code);
