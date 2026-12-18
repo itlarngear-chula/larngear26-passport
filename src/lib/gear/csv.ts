@@ -32,8 +32,10 @@ export function parseGearCsv(text: string, houses: Array<House>) {
     fail(row, "house", "Unknown or ambiguous house: " + label);
   }
   function number(value: string | undefined, row: number, field: string) {
-    if (value && /^\d+$/.test(value) && Number.isSafeInteger(Number(value)))
-      return Number(value);
+    if (value && /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(value)) {
+      const parsed = Number(value.replaceAll(",", ""));
+      if (Number.isSafeInteger(parsed)) return parsed;
+    }
     fail(row, field, "Expected a nonnegative whole number");
   }
   let records: ReturnType<typeof parseCsvRecords>;
@@ -96,18 +98,20 @@ export function parseGearCsv(text: string, houses: Array<House>) {
     }
     for (let col = 2; col <= 5; col++) {
       const base = "day1-base" + (col - 1);
-      const values = [a, b].map((r) =>
-        line(r)[col] ? number(line(r)[col], r, base) : undefined,
-      );
-      if (values.some((v) => v === undefined)) {
+      const aValue = line(a)[col];
+      const bValue = line(b)[col];
+      if (!aValue && !bValue) {
         pending.push({
           row: a,
           field: base,
-          message: "Waiting for both group scores",
+          message: "Waiting for a Day 1 group score",
         });
         continue;
       }
-      const targetGear = Number(values[0]) + Number(values[1]);
+      const aGear = aValue ? number(aValue, a, base) : 0;
+      const bGear = bValue ? number(bValue, b, base) : 0;
+      if (aGear === undefined || bGear === undefined) continue;
+      const targetGear = aGear + bGear;
       if (!Number.isSafeInteger(targetGear)) fail(a, base, "Target too large");
       else rows.push({ row: a, houseId, base, targetGear });
     }

@@ -9,9 +9,12 @@ const fixture = readFileSync(
 const { houses } = JSON.parse(
   readFileSync(new URL("../data/houses-seed.json", import.meta.url), "utf8"),
 );
-test("Acty CSV preserves pending pairs, explicit zero and all-house ranking readiness", () => {
+test("Acty CSV accepts a single formatted group score and keeps blank bases and provisional Day 2 pending", () => {
   const sheet = fixture.split(/\r?\n/).map((r) => r.split(","));
   sheet[3][2] = "";
+  sheet[4][2] = '"7,500"';
+  sheet[3][4] = "";
+  sheet[4][4] = "";
   sheet[3][3] = "0";
   sheet[4][3] = "0";
   sheet[23][2] = "";
@@ -21,6 +24,11 @@ test("Acty CSV preserves pending pairs, explicit zero and all-house ranking read
   assert.deepEqual(r.errors, []);
   assert.equal(r.pending.length, 2);
   assert.equal(r.rows.length, 31);
+  assert.equal(
+    r.rows.find((t) => t.row === 4 && t.base === "day1-base1")?.targetGear,
+    7500,
+  );
+  assert.ok(!r.rows.some((t) => t.row === 4 && t.base === "day1-base3"));
   assert.equal(
     r.rows.find((t) => t.row === 4 && t.base === "day1-base2")?.targetGear,
     0,

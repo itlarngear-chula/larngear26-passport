@@ -342,3 +342,42 @@ for (const [key, value] of [
   );
 }
 console.log("PASS multi-base reallocation with full-size offsetting deltas");
+
+if (process.env.ACTY_TEST_CSV_PATH) {
+  const actyFile = await readFile(process.env.ACTY_TEST_CSV_PATH, "utf8");
+  const totalsBefore = await balances();
+  const real = await check(await upload(actyFile));
+  assert.deepEqual(await balances(), totalsBefore);
+  assert.deepEqual(real.errors, []);
+  assert.deepEqual(
+    real.rows.map((row) => [row.base, row.targetGear]),
+    [
+      ["day1-base4", 7500],
+      ["day1-base2", 8000],
+    ],
+  );
+  assert.ok(real.pending.some((issue) => issue.field === "day2-ranking"));
+  const expectedBalances = totalsBefore.map(({ houseId, balance }) => ({
+    houseId,
+    balance:
+      balance +
+      real.rows
+        .filter((row) => row.houseId === houseId)
+        .reduce((sum, row) => sum + row.delta, 0),
+  }));
+  const readBalances = async () =>
+    (await balances()).map(({ houseId, balance }) => ({ houseId, balance }));
+  assert.equal((await check(await confirm(real.batchId))).changed, 2);
+  assert.deepEqual(await readBalances(), expectedBalances);
+  const repeated = await check(await upload(actyFile));
+  assert.ok(repeated.rows.every((row) => row.delta === 0));
+  assert.deepEqual(await check(await confirm(repeated.batchId)), {
+    batchId: repeated.batchId,
+    changed: 0,
+    unchanged: 2,
+  });
+  assert.deepEqual(await readBalances(), expectedBalances);
+  console.log(
+    "PASS direct Acty CSV with partial Day 1, provisional Day 2, and no duplicate Gear on re-upload",
+  );
+}
