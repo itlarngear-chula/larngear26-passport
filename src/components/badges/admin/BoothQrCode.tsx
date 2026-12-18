@@ -11,6 +11,21 @@ export interface BoothQrCodeProps {
   className?: string;
 }
 
+export async function generateBoothQrPngDataUrl(
+  value: string,
+  pixelWidth = 600,
+): Promise<string> {
+  return QRCode.toDataURL(value, {
+    width: pixelWidth,
+    margin: 2,
+    errorCorrectionLevel: "M",
+    color: {
+      dark: "#081738",
+      light: "#FFFFFF",
+    },
+  });
+}
+
 /**
  * Generates a real scannable ISO/IEC 18004 QR code PNG data URL on the client.
  * Never uses dangerouslySetInnerHTML.
@@ -26,15 +41,7 @@ export function BoothQrCode({
   useEffect(() => {
     let cancelled = false;
 
-    void QRCode.toDataURL(value, {
-      width: size * 2,
-      margin: 2,
-      errorCorrectionLevel: "M",
-      color: {
-        dark: "#081738",
-        light: "#FFFFFF",
-      },
-    })
+    void generateBoothQrPngDataUrl(value, size * 2)
       .then((url) => {
         if (!cancelled) setDataUrl(url);
       })
