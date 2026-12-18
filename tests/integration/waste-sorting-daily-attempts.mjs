@@ -6,7 +6,7 @@ import {
   POST,
 } from "../../src/app/api/games/waste-sorting/attempts/route.ts";
 import { POST as submit } from "../../src/app/api/games/waste-sorting/results/route.ts";
-import { issueSession } from "../../src/lib/auth/session.ts";
+import { authDatabase, issueSession } from "../../src/lib/auth/session.ts";
 
 const dbName = process.env.GEAR_TEST_DATABASE;
 assert.match(dbName ?? "", /^codex_gear203_[a-f0-9]{12}$/);
@@ -179,4 +179,83 @@ assert.deepEqual(await check(await status(cookie)), {
 });
 console.log(
   "PASS Bangkok midnight, fresh daily quota, preserved prior results, status auth, concurrent starts, third active resume, fourth rejected, and separate camper quotas",
+);
+
+const basil = "00000000-0000-4000-8000-000000000001";
+const baboon = "00000000-0000-4000-8000-000000000008";
+const wrapA = "20000000-0000-4000-8000-000000000041";
+const wrapB = "20000000-0000-4000-8000-000000000042";
+const wrapC = "20000000-0000-4000-8000-000000000043";
+
+sql(`insert into public.campers(id, lg_id, house_id) values
+    ('${wrapA}', 'DAILY-WRAP-1', '${basil}'), ('${wrapB}', 'DAILY-WRAP-2', '${basil}'),
+    ('${wrapC}', 'DAILY-WRAP-3', '${baboon}');
+  insert into public.waste_sorting_attempts(id, camper_id, attempt_number, started_at) values
+    ('20000000-0000-4000-8000-000000000051', '${wrapA}', 1, '2026-12-22 10:00:00+07'),
+    ('20000000-0000-4000-8000-000000000052', '${wrapA}', 2, '2026-12-22 23:59:29+07'),
+    ('20000000-0000-4000-8000-000000000053', '${wrapA}', 3, '2026-12-22 23:59:45+07'),
+    ('20000000-0000-4000-8000-000000000054', '${wrapA}', 1, '2026-12-24 10:00:00+07'),
+    ('20000000-0000-4000-8000-000000000055', '${wrapB}', 1, '2026-12-22 13:00:00+07'),
+    ('20000000-0000-4000-8000-000000000056', '${wrapB}', 1, '2026-12-23 13:00:00+07'),
+    ('20000000-0000-4000-8000-000000000057', '${wrapC}', 1, '2026-12-22 13:00:00+07');
+  insert into public.waste_sorting_results(attempt_id, final_score, submitted_at) values
+    ('20000000-0000-4000-8000-000000000051',1200,'2026-12-22 10:00:31+07'),
+    ('20000000-0000-4000-8000-000000000052',2800,'2026-12-23 00:00:08+07'),
+    ('20000000-0000-4000-8000-000000000053',900,'2026-12-23 00:00:16+07'),
+    ('20000000-0000-4000-8000-000000000054',3000,'2026-12-24 10:00:31+07'),
+    ('20000000-0000-4000-8000-000000000055',700,'2026-12-22 13:00:31+07'),
+    ('20000000-0000-4000-8000-000000000057',0,'2026-12-22 13:00:31+07');`);
+
+const { data: rows, error } = await authDatabase()
+  .from("waste_sorting_daily_best")
+  .select("house_id, camper_id, completed_on, best_score")
+  .eq("house_id", basil)
+  .gte("completed_on", "2026-12-22")
+  .lt("completed_on", "2026-12-25")
+  .order("camper_id")
+  .order("completed_on");
+assert.equal(error, null);
+assert.deepEqual(rows, [
+  {
+    house_id: basil,
+    camper_id: wrapA,
+    completed_on: "2026-12-22",
+    best_score: 2800,
+  },
+  {
+    house_id: basil,
+    camper_id: wrapA,
+    completed_on: "2026-12-23",
+    best_score: 900,
+  },
+  {
+    house_id: basil,
+    camper_id: wrapA,
+    completed_on: "2026-12-24",
+    best_score: 3000,
+  },
+  {
+    house_id: basil,
+    camper_id: wrapB,
+    completed_on: "2026-12-22",
+    best_score: 700,
+  },
+]);
+assert.equal(
+  rows.reduce((sum, row) => sum + row.best_score, 0),
+  7400,
+);
+assert.equal(
+  sql(`select best_score from public.waste_sorting_daily_best
+  where house_id='${baboon}' and camper_id='${wrapC}'`),
+  "0",
+);
+assert.equal(
+  sql(`select has_table_privilege('anon','public.waste_sorting_daily_best','select'),
+    has_table_privilege('authenticated','public.waste_sorting_daily_best','select'),
+    has_table_privilege('service_role','public.waste_sorting_daily_best','update')`),
+  "f|f|f",
+);
+console.log(
+  "PASS Wrap server read: best raw scores per Camper and Bangkok completion date, including non-Gear days, no unfinished rounds or cross-house rows",
 );
