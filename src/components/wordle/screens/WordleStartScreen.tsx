@@ -99,11 +99,11 @@ export function WordleStartScreen({
         </div>
       </WordleOrnateCard>
 
-      {/* 4-day selector bar showing locked / open / answered / closed */}
+      {/* 4-day pastel ribbon selector matching Wordle Figma CI */}
       <div
         role="tablist"
         aria-label="เลือกคำศัพท์ประจำวัน"
-        className="bg-background-900/65 grid w-full max-w-[368px] grid-cols-4 gap-1.5 rounded-2xl border border-white/20 p-1.5 backdrop-blur-md"
+        className="relative grid w-full max-w-[368px] grid-cols-4 gap-1.5 overflow-hidden rounded-[22px] border-2 border-[#dfc0ff] bg-gradient-to-r from-[#fef2fc]/92 via-[#feffed]/92 to-[#dff4ff]/92 p-1.5 shadow-[0_6px_18px_rgba(127,38,186,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md"
       >
         {status.days.map((day) => {
           const isSelected = day.day === selectedDay;
@@ -125,14 +125,14 @@ export function WordleStartScreen({
               role="tab"
               aria-selected={isSelected}
               onClick={() => onSelectDay(day.day)}
-              className={`flex flex-col items-center justify-center gap-0.5 rounded-xl px-1.5 py-2 text-center transition ${
+              className={`relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-2 text-center transition active:scale-95 ${
                 isSelected
-                  ? "bg-plain-lavender text-background-900 shadow-sm"
-                  : "text-plain-cream bg-white/5 hover:bg-white/15"
+                  ? "border border-white/80 bg-gradient-to-b from-[#ffa9e0] to-[#f660bf] text-white shadow-[0_3px_10px_rgba(246,96,191,0.38)]"
+                  : "text-[#7f26ba] hover:bg-[#e8d5ff]/55"
               }`}
             >
               <span className="text-xs font-bold">Day {day.day}</span>
-              <span className="inline-flex items-center gap-0.5 text-[10px] opacity-90">
+              <span className="inline-flex items-center gap-0.5 text-[10px] font-medium opacity-90">
                 {day.state === "locked" && (
                   <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                 )}
