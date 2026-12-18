@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { messagesApi, toTreeData, type TreeData } from "@/lib/api/messages";
-import { shouldRetry, type ApiError } from "@/lib/api/messages.request";
+import { shouldRetry, type ApiError } from "@/lib/api/request";
 import type { TreeResponse } from "@/types/message";
 
 /**

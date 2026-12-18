@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { messagesApi, trimMessage, withOwnMessage } from "@/lib/api/messages";
-import type { ApiError } from "@/lib/api/messages.request";
+import type { ApiError } from "@/lib/api/request";
 import type {
   PostMessageRequest,
   PostMessageResponse,
