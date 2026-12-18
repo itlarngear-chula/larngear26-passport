@@ -26,13 +26,20 @@ New camper pages go in `app/(camper)/` to be gated automatically.
 
 ## The flow
 
-Steps: **name → review**. The name step validates with the API's rules (`setup-form.ts`) before moving on: required, ≤ 50 characters after trimming. Only `displayName` is sent. Other fields (avatar, privacy notice, and anything else D3 decides) wait for the UXUI-02 design; the API leaves fields it isn't sent unchanged.
+Steps: **name → department → review**. Each step validates with the API's rules (`setup-form.ts`) before moving on:
+
+- **Name:** required, ≤ 50 characters after trimming.
+- **Department:** a dropdown with 15 options, "ยังไม่ทราบ" first, then the 14 departments in `src/config/departments.ts`. A choice is required. "ยังไม่ทราบ" is sent as `department: null`, and the other options are sent as their Thai name.
+
+Only `displayName` and `department` are sent. Other fields (avatar, privacy notice, and anything else D3 decides) wait for the UXUI-02 design; the API leaves fields it isn't sent unchanged.
+
+The flow uses the app's own colors. The house theme appears only on the house badge on the review step.
 
 Submit calls `useCompleteOnboarding()`. On `VALIDATION_ERROR`, each field error is shown on its field (known API messages translated to Thai), and the flow jumps to the earliest step with an error. Form-level errors (`_body`, network, 5xx) show above the button. On success the profile cache updates, and the gate moves the camper to `/`.
 
 ### Resume
 
-Progress (step and values) is saved to `localStorage` under `lg26:setup-draft:<camperId>` on every change, and removed on success. When the camper comes back, the flow restores the draft. With no draft, it prefills from the server profile, using the nickname as the display name. The restored step is never later than the first invalid one.
+Progress (step and values) is saved to `localStorage` under `lg26:setup-draft:<camperId>` on every change, and removed on success. When the camper comes back, the flow restores the draft. With no draft, it prefills from the server profile, using the nickname as the display name. A department is prefilled only when it is in the list, because a stored `null` can't tell "ยังไม่ทราบ" from never answered. A draft saved before the department step keeps its name and asks for the department. The restored step is never later than the first invalid one.
 
 ## Trying it
 
