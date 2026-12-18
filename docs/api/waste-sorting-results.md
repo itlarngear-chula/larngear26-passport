@@ -48,11 +48,11 @@ Request (JSON):
 ```json
 {
   "attemptId": "0fa7d608-cf97-49a8-9037-168b884695a8",
-  "finalScore": 120
+  "finalScore": 150
 }
 ```
 
-`attemptId` comes from Start. `finalScore` is the score displayed by FE for that play and must be a whole number from 0 through 30,000, inclusive. Proposed FE scoring behavior: apply penalties to the running raw score, which may go below zero. At the end, display and submit `Math.max(0, rawScore)`. A final score of zero is valid. Treat 30,000 as a provisional limit while scoring rules are finalized. An above-limit score is a validation error. BE checks attempt ownership, the server deadline and the score format. The stored total is currently client-reported. Verifying it against gameplay remains follow-up work.
+`attemptId` comes from Start. `finalScore` is the score displayed by FE for that play and must be a multiple of 50 from 0 through 5,000, inclusive, for a new result. Each round lasts 30 seconds and a correct sort earns 100 points. The current rules cap the raw score at 5,000 per round. Identical retries of previously saved results still return the original score. Proposed FE scoring behavior: apply penalties to the running raw score, which may go below zero. At the end, display and submit `Math.max(0, rawScore)`. A final score of zero is valid. BE checks attempt ownership, the server deadline and the score format. The stored total is currently client-reported. Verifying it against gameplay remains follow-up work.
 
 Success and an identical retry both return `200` with the saved result:
 
@@ -60,14 +60,14 @@ Success and an identical retry both return `200` with the saved result:
 {
   "resultId": "0216a723-6052-40ba-b0bd-672d0857892c",
   "attemptId": "0fa7d608-cf97-49a8-9037-168b884695a8",
-  "finalScore": 120,
+  "finalScore": 150,
   "submittedAt": "2026-12-15T05:00:30.000Z"
 }
 ```
 
 | HTTP    | Error code            | FE behavior                                                                                                                           |
 | ------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 400     | `VALIDATION_ERROR`    | Check the attempt ID and the 0–30,000 whole-number score range.                                                                       |
+| 400     | `VALIDATION_ERROR`    | Check the attempt ID and the 0–5,000 range for new results and 50-point increments.                                                   |
 | 401/403 | Shared auth errors    | Check the Camper session and same-origin request.                                                                                     |
 | 404     | `ATTEMPT_NOT_FOUND`   | The attempt is missing or belongs to another Camper.                                                                                  |
 | 409     | `ATTEMPT_IN_PROGRESS` | Refresh the timer by retrying Start with the original request ID, then retry the same result payload when `remainingMs` reaches zero. |
@@ -83,7 +83,7 @@ This is a follow-up payload proposal. FE can send the request above today. Befor
 ```json
 {
   "attemptId": "0fa7d608-cf97-49a8-9037-168b884695a8",
-  "finalScore": 120,
+  "finalScore": 150,
   "sorts": [
     { "spawnId": "item-01", "bin": "recycle", "elapsedMs": 4250 },
     { "spawnId": "item-02", "bin": "organic", "elapsedMs": 8100 }
@@ -105,6 +105,6 @@ The data source was verified with Supabase local fixtures. IT-149 still needs to
 
 ## Gear conversion (IT-204)
 
-[PR #57](https://github.com/itlarngear-chula/larngear26-passport/pull/57) reads saved Waste Sorting results on recalculation. Only completion dates December 22–23, 2026 (Asia/Bangkok) qualify. It uses the best score per Camper on each of those days, treats members who did not play as zero, and caps each score's contribution at 2,000 before applying the 35,000 daily house cap and rounding to the nearest 100. Raw scores outside those dates remain available to Wrap.
+[PR #57](https://github.com/itlarngear-chula/larngear26-passport/pull/57) reads saved Waste Sorting results on recalculation. Only completion dates December 22–24, 2026 (Asia/Bangkok) qualify. It uses the best score per Camper on each of those days, treats members who did not play as zero, and caps each score's contribution at 2,000 for Gear conversion before applying the 35,000 daily house cap and rounding to the nearest 100. A raw score of 5,000 is stored in full and contributes the same Gear as 2,000. Raw scores outside the Gear award dates remain available to Wrap.
 
 The result submission commits independently of Gear. The Gear job posts only the difference per house, source, and day, so retries preserve the same house total when the inputs do not change.
