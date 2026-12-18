@@ -93,16 +93,12 @@ This is a follow-up payload proposal. FE can send the request above today. Befor
 
 ##
 
-## Storage and daily scores
+## ## Result storage
 
-Postgres links each saved result to its attempt and stores the score and the server submission time. The attempt identifies the authenticated Camper. Clients use the app endpoints. Direct access to the results and attempt tables stays restricted.
+Postgres links each saved result to its attempt and stores the final score and server submission time. The attempt identifies the authenticated Camper. Clients use the app endpoints. Direct access to the results and attempt tables stays restricted.
 
-`public.waste_sorting_daily_best` is a server-only view for consumers such as Wrap (IT-149). It returns one row per Camper and completion date with `house_id` (current house assignment), `camper_id`, `completed_on` (an Asia/Bangkok calendar date), and `best_score` (the highest raw score that day). A round's completion date comes from its server deadline, `started_at + 30 seconds`, so submitting the score after midnight preserves the original completion date.
+Gear conversion (IT-204)
 
-Wrap selects a house and its camp date range, then sums `best_score` across the matching rows. Campers without a completed round contribute zero through the absence of a row. Keep individual rows on the server and expose the house total to Wrap viewers.
-
-## Gear conversion (IT-204)
-
-[PR #57](https://github.com/itlarngear-chula/larngear26-passport/pull/57) reads saved Waste Sorting results on recalculation. Only completion dates December 22–23, 2026 (Asia/Bangkok) qualify. It uses the best score per Camper on each of those days, treats members who did not play as zero, and caps each score's contribution at 2,000 before applying the 35,000 daily house cap and rounding to the nearest 100. Raw scores outside those dates remain available to Wrap.
+[PR #57](https://github.com/itlarngear-chula/larngear26-passport/pull/57) reads saved Waste Sorting results on recalculation. Only completion dates December 22–23, 2026 (Asia/Bangkok) qualify. It uses the best score per Camper on each of those days, treats members who did not play as zero, and caps each score's contribution at 2,000 before applying the 35,000 daily house cap and rounding to the nearest 100. Saved results outside those dates remain available for camp statistics.
 
 The result submission commits independently of Gear. The Gear job posts only the difference per house, source, and day, so retries preserve the same house total when the inputs do not change.
