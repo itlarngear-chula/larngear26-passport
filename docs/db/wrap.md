@@ -40,3 +40,22 @@ After applying the migrations and `supabase/seed.sql` locally, run
 It inserts a version-1 draft with seven sample slides for each of the eight
 seeded houses and preserves any existing snapshot with the same house and
 version. The sample statistics and letters are for development.
+
+## Draft generation
+
+IT-149 reads results without changing the source tables. Waste Sorting totals
+sum each Camper's best submitted score for their current house. The shared
+Christmas tree groups non-deleted decoration posts by the author's current
+house. A house with no visible posts has a count of zero.
+
+Badge totals use `badge_house_totals.unique_scans` from IT-220. Each Camper–booth
+scan counts once for the house recorded at the time of the award. Houses with
+no scans receive zero. A missing view or house row produces `null`; other read
+errors stop generation before replacing drafts.
+
+Until the Wordle source is connected, the combined game score stays `null`.
+The four-day intro and Staff letter use placeholder copy.
+
+Generating a new draft archives earlier drafts for the same house, assigns
+the next version, and leaves published snapshots available. Generating
+drafts for multiple houses writes them in one transaction.
