@@ -1,6 +1,7 @@
 import { camperMock } from "@/mocks/camper/mock-api";
 import {
   EDITABLE_PROFILE_FIELDS,
+  type AvatarUploadResponse,
   type CamperProfileResponse,
   type EditableProfileField,
   type OnboardingInput,
@@ -28,6 +29,19 @@ const realCamperApi = {
       "/api/camper/onboarding/complete",
       { method: "POST", body: JSON.stringify(body) },
     );
+  },
+
+  /**
+   * POST /api/camper/avatar. Saves the image as the camper's avatar right
+   * away. JPEG, PNG or WebP up to 2 MB: see prepareAvatarImage().
+   */
+  uploadAvatar(image: Blob): Promise<AvatarUploadResponse> {
+    const form = new FormData();
+    form.append("file", image, "avatar");
+    return apiRequest<AvatarUploadResponse>("/api/camper/avatar", {
+      method: "POST",
+      body: form,
+    });
   },
 };
 
