@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { Announcements } from "./Announcements";
 import { ChristmasTreeBoard } from "./ChristmasTreeBoard";
 import { MessageComposer } from "./MessageComposer";
+import { HomeBottomNavigation } from "../home/HomeBottomNavigation";
 
 const REFRESH_FAILED_MESSAGE = "รีเฟรชไม่สำเร็จ กรุณาลองอีกครั้ง";
 
@@ -115,7 +116,7 @@ export function BoardScreen() {
           variant="ctaCream"
           disabled={!data || hasPostedToday}
           onClick={() => setIsComposing(true)}
-          className="w-full max-w-[354px]"
+          className="w-full max-w-[354px] mb-30"
         >
           ตกแต่งต้นคริสต์มาส
         </Button>
@@ -123,6 +124,7 @@ export function BoardScreen() {
 
       {/* Stays open until onClose: hasPostedToday turns true while sending. */}
       {isComposing && <MessageComposer onClose={() => setIsComposing(false)} />}
+      <HomeBottomNavigation/>
     </main>
   );
 }
