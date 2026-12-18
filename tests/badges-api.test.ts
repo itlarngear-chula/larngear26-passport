@@ -262,7 +262,8 @@ test("repeated wrong manual codes trigger rate_limited lockout", async () => {
     assert.equal(attempt.body.status, "invalid");
   }
 
-  // 6th manual attempt within the window is blocked even if the code is valid.
+  // 6th manual attempt within the window is blocked even if the code is valid,
+  // and passing method: "qr" with an 8-char manual code cannot bypass the lockout.
   const locked = await processCamperBadgeScan(repo, {
     camperId: "camper-guess",
     houseId: "house-1",
@@ -272,4 +273,13 @@ test("repeated wrong manual codes trigger rate_limited lockout", async () => {
   assert.equal(locked.httpStatus, 429);
   assert.equal(locked.body.status, "rate_limited");
   assert.ok((locked.retryAfter ?? 0) >= 1);
+
+  const bypassAttempt = await processCamperBadgeScan(repo, {
+    camperId: "camper-guess",
+    houseId: "house-1",
+    code: "CP2K7M9X",
+    method: "qr",
+  });
+  assert.equal(bypassAttempt.httpStatus, 429);
+  assert.equal(bypassAttempt.body.status, "rate_limited");
 });
