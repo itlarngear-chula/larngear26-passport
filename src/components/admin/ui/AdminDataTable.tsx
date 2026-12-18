@@ -82,6 +82,12 @@ export interface AdminDataTableProps<T> {
   onRetry?: () => void;
   pagination?: AdminTablePagination;
   caption?: string;
+  /**
+   * Optional compact card for narrow screens. When set, the table is hidden
+   * below `md` and each row renders as a stacked card instead, so phones do
+   * not get a sideways-scrolling table.
+   */
+  renderMobileRow?: (row: T) => ReactNode;
 }
 
 function alignClass(align: "left" | "center" | "right" | undefined): string {
@@ -107,6 +113,7 @@ export function AdminDataTable<T>({
   emptyActionLabel,
   onEmptyAction,
   errorTitle,
+  renderMobileRow,
   errorDescription,
   onRetry,
   pagination,
@@ -171,9 +178,43 @@ export function AdminDataTable<T>({
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          {renderMobileRow ? (
+            <ul className="divide-y divide-[var(--admin-border-subtle)] md:hidden">
+              {rows.map((row) => {
+                const key = rowKey(row);
+                return (
+                  <li
+                    key={key}
+                    className={`flex items-start gap-3 px-4 py-3.5 ${rowClassName ? rowClassName(row) : ""}`}
+                  >
+                    {onRowClick ? (
+                      <button
+                        type="button"
+                        onClick={() => onRowClick(row)}
+                        className="min-w-0 flex-1 text-left focus-visible:outline-2 focus-visible:outline-[var(--admin-primary)]"
+                      >
+                        {renderMobileRow(row)}
+                      </button>
+                    ) : (
+                      <div className="min-w-0 flex-1">
+                        {renderMobileRow(row)}
+                      </div>
+                    )}
+                    {rowActions ? (
+                      <div className="shrink-0">{rowActions(row)}</div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          <div
+            className={`overflow-x-auto ${renderMobileRow ? "hidden md:block" : ""}`}
+          >
             <table className="w-full min-w-[640px] border-collapse text-sm">
-              {caption ? <caption className="sr-only">{caption}</caption> : null}
+              {caption ? (
+                <caption className="sr-only">{caption}</caption>
+              ) : null}
               <thead>
                 <tr className="border-b border-[var(--admin-border-subtle)] bg-[var(--admin-surface-subtle)] text-xs font-semibold text-[var(--admin-ink-muted)]">
                   {columns.map((col) => {
@@ -202,9 +243,15 @@ export function AdminDataTable<T>({
                             <span>{col.header}</span>
                             {isSorted ? (
                               sort?.direction === "asc" ? (
-                                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                <ArrowUp
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
                               ) : (
-                                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                <ArrowDown
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
                               )
                             ) : (
                               <ArrowUpDown
@@ -301,7 +348,9 @@ export function AdminDataTable<T>({
                     <button
                       type="button"
                       disabled={pagination.page <= 1}
-                      onClick={() => pagination.onPageChange(pagination.page - 1)}
+                      onClick={() =>
+                        pagination.onPageChange(pagination.page - 1)
+                      }
                       aria-label="หน้าก่อนหน้า"
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[var(--admin-ink-secondary)] transition hover:bg-[var(--admin-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
                     >
@@ -341,7 +390,9 @@ export function AdminDataTable<T>({
                     <button
                       type="button"
                       disabled={pagination.page >= pagination.totalPages}
-                      onClick={() => pagination.onPageChange(pagination.page + 1)}
+                      onClick={() =>
+                        pagination.onPageChange(pagination.page + 1)
+                      }
                       aria-label="หน้าถัดไป"
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-transparent text-[var(--admin-ink-secondary)] transition hover:bg-[var(--admin-surface-hover)] disabled:cursor-not-allowed disabled:opacity-40"
                     >
@@ -351,7 +402,9 @@ export function AdminDataTable<T>({
                 </>
               ) : pagination.mode === "cursor" ? (
                 <>
-                  <span>{pagination.summaryText ?? `แสดง ${rows.length} รายการ`}</span>
+                  <span>
+                    {pagination.summaryText ?? `แสดง ${rows.length} รายการ`}
+                  </span>
                   <div className="flex items-center gap-2">
                     <AdminButton
                       variant="secondary"
@@ -373,7 +426,9 @@ export function AdminDataTable<T>({
                 </>
               ) : (
                 <>
-                  <span>{pagination.summaryText ?? `แสดง ${rows.length} รายการ`}</span>
+                  <span>
+                    {pagination.summaryText ?? `แสดง ${rows.length} รายการ`}
+                  </span>
                   {pagination.hasMore ? (
                     <AdminButton
                       variant="secondary"
@@ -381,7 +436,9 @@ export function AdminDataTable<T>({
                       disabled={pagination.isLoadingMore}
                       onClick={pagination.onLoadMore}
                     >
-                      {pagination.isLoadingMore ? "กำลังโหลดเพิ่ม…" : "โหลดเพิ่ม"}
+                      {pagination.isLoadingMore
+                        ? "กำลังโหลดเพิ่ม…"
+                        : "โหลดเพิ่ม"}
                     </AdminButton>
                   ) : null}
                 </>
