@@ -1,11 +1,20 @@
 "use client";
 
 import type { AdminBadgeBoothItem } from "@/types/badges";
-import { formatManualCodeDisplay } from "./badge-admin-validation";
+import {
+  buildBadgeScanQrUrl,
+  formatManualCodeDisplay,
+  isLocalQrOrigin,
+} from "./badge-admin-validation";
 import { BoothQrCode } from "./BoothQrCode";
 
 export interface BadgeQrPrintSheetProps {
   booths: ReadonlyArray<AdminBadgeBoothItem>;
+  /**
+   * Public app origin used to encode deep-link scan URLs inside each QR code
+   * (e.g. "https://passport.larngear.org"). Falls back to raw qrToken if omitted.
+   */
+  baseOrigin?: string | null;
 }
 
 const PASTEL_HEADER_BANDS = [
@@ -22,8 +31,12 @@ const PASTEL_HEADER_BANDS = [
  * dashed cut-out cards, pastel department banner (crisp dark-on-white in print),
  * scannable QR PNG, and bold manual code underneath.
  */
-export function BadgeQrPrintSheet({ booths }: BadgeQrPrintSheetProps) {
+export function BadgeQrPrintSheet({
+  booths,
+  baseOrigin,
+}: BadgeQrPrintSheetProps) {
   const sorted = [...booths].sort((a, b) => a.number - b.number);
+  const showLocalWarning = isLocalQrOrigin(baseOrigin);
   const printDate = new Intl.DateTimeFormat("th-TH", {
     day: "numeric",
     month: "short",
@@ -33,6 +46,22 @@ export function BadgeQrPrintSheet({ booths }: BadgeQrPrintSheetProps) {
 
   return (
     <div className="mx-auto max-w-[820px] rounded-2xl border border-[#e5e3d8] bg-white p-6 text-[#081738] shadow-sm print:max-w-none print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      {showLocalWarning ? (
+        <div
+          role="alert"
+          className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 print:hidden"
+        >
+          <span className="font-semibold">
+            คำเตือนก่อนพิมพ์ป้ายจริง:
+          </span>{" "}
+          ลิงก์ใน QR ตอนนี้ชี้ไปที่{" "}
+          <span className="font-mono font-semibold">{baseOrigin}</span>{" "}
+          กรุณาเปิดจากโดเมน Production หรือตั้งค่า{" "}
+          <span className="font-mono">NEXT_PUBLIC_APP_URL</span>{" "}
+          ก่อนสั่งพิมพ์ติดบูธหน้างาน
+        </div>
+      ) : null}
+
       {/* A4 Sheet Header */}
       <div className="mb-5 flex items-center justify-between border-b border-[#e5e3d8] pb-3">
         <p className="font-serif text-sm font-bold tracking-[0.18em] text-[#3f3f95]">
@@ -61,7 +90,7 @@ export function BadgeQrPrintSheet({ booths }: BadgeQrPrintSheetProps) {
 
               <div className="mt-4">
                 <BoothQrCode
-                  value={booth.qrToken}
+                  value={buildBadgeScanQrUrl(booth.qrToken, baseOrigin)}
                   label={`บูธ ${booth.number} ${booth.abbreviation}`}
                   size={156}
                 />

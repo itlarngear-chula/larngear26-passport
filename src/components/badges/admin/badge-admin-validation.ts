@@ -24,6 +24,57 @@ export function formatManualCodeDisplay(code: string): string {
   return cleaned;
 }
 
+/**
+ * Normalizes a configured app origin (e.g. NEXT_PUBLIC_APP_URL or window.location.origin).
+ * Accepts only http:// or https:// origins and returns null otherwise.
+ */
+export function normalizeQrBaseOrigin(raw?: string | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Builds the scannable QR payload URL so both native phone cameras (deep link)
+ * and the in-app scanner (/badges/scan) work seamlessly.
+ * Falls back to the raw qrToken when no valid origin is available.
+ */
+export function buildBadgeScanQrUrl(
+  qrToken: string,
+  baseOrigin?: string | null,
+): string {
+  const token = qrToken.trim();
+  const origin = normalizeQrBaseOrigin(baseOrigin);
+  if (!origin) return token;
+  return `${origin}/badges/scan?token=${encodeURIComponent(token)}`;
+}
+
+export function isLocalQrOrigin(baseOrigin?: string | null): boolean {
+  const origin = normalizeQrBaseOrigin(baseOrigin);
+  if (!origin) return false;
+  try {
+    const hostname = new URL(origin).hostname.toLowerCase();
+    return (
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname === "::1" ||
+      hostname === "[::1]" ||
+      hostname === "0.0.0.0"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function isSafeBadgeImageInput(value: string): boolean {
   if (value.length > MAX_BADGE_IMAGE) return false;
   if (/\s/.test(value) || value.includes("\0") || value.includes("..")) {
