@@ -1,6 +1,6 @@
 # Academic Badge Collection Database Schema (`[10]` `IT-10-BE-01`)
 
-Migration: `supabase/migrations/20261218100000_badges.sql`
+Migration: `supabase/migrations/20261218160000_badges.sql`
 Seed script: `scripts/seed-badges.ts`
 RLS & constraint test suite: `tests/rls/badges.sql`
 
@@ -40,9 +40,8 @@ Stores every successful badge collection event. Linked to `booth_id` (not `qr_to
 **Constraints & Indexes:**
 
 - `uq_badge_scans_camper_booth`: `UNIQUE (camper_id, booth_id)` enforces that each camper earns each booth's badge at most once (regardless of QR vs manual method or concurrent requests).
-- `idx_badge_scans_house_id`: `(house_id)` for per-house totals.
 - `idx_badge_scans_booth_id`: `(booth_id)` for per-booth scan counts.
-- `idx_badge_scans_house_booth`: `(house_id, booth_id)` for Admin per-house/per-booth summaries.
+- `idx_badge_scans_house_booth`: `(house_id, booth_id)` for per-house totals (via leftmost `house_id` prefix) and Admin per-house/per-booth summaries.
 
 ---
 
@@ -67,6 +66,8 @@ Stores every successful badge collection event. Linked to `booth_id` (not `qr_to
 
 Consumed by LG Wrap (`[04]` `IT-149`) for the house Badges slide and by Admin badge summaries (`IT-10-BE-03`). Badges do not award Gear.
 
+**Immutable scan-time counting semantics:** `badge_scans` is an append-only event record capturing `house_id` at scan time. `badge_house_totals` intentionally counts all recorded scans without filtering `campers.deactivated_at`, so badges already earned by a camper for their house during camp are never retroactively subtracted if the camper is later deactivated or reassigned. This keeps Wrap totals, `badge_house_totals`, and Admin summary counts consistent.
+
 ---
 
 ## RLS & Security Model
@@ -74,7 +75,7 @@ Consumed by LG Wrap (`[04]` `IT-149`) for the house Badges slide and by Admin ba
 Campers authenticate via the opaque `lg_passport_session` cookie rather than a Supabase Auth JWT (`auth.uid()` is `NULL` on camper requests):
 
 - RLS is enabled (`ENABLE ROW LEVEL SECURITY`) with no permissive client policies (deny-by-default) on both `public.badge_booths` and `public.badge_scans`.
-- Direct Data API privileges are revoked from `PUBLIC`, `anon`, and `authenticated` on `badge_booths`, `badge_scans`, `badge_booths_public`, and `badge_house_totals`.
+- Direct Data API privileges are revoked from `PUBLIC`, `anon`, and `authenticated` on `badge_booths`, `badge_scans`, `badge_booths_public`, and `badge_house_totals`; `service_role` is granted `SELECT` only on both views (after `REVOKE ALL`) to keep them strictly read-only.
 - All application reads and writes execute through Next.js API routes as `service_role` after `requireAuth()` (camper) or `requireAdmin()` (admin). Campers can never read `qr_token`, `manual_code`, other campers' scans, or insert scans directly.
 
 ---
@@ -84,5 +85,7 @@ Campers authenticate via the opaque `lg_passport_session` cookie rather than a S
 Run the idempotent seed script (inserts 18 sample booths with `ON CONFLICT (number) DO NOTHING`, so repeated runs never create duplicates or overwrite Admin edits/regenerated codes):
 
 ```bash
-pnpm exec tsx scripts/seed-badges.ts
+node scripts/seed-badges.ts
+# or
+pnpm seed:badges
 ```

@@ -48,10 +48,8 @@ CREATE TABLE public.badge_scans (
     CONSTRAINT uq_badge_scans_camper_booth UNIQUE (camper_id, booth_id)
 );
 
--- Supporting indexes for house totals, per-booth counts, and admin summaries.
-CREATE INDEX idx_badge_scans_house_id
-    ON public.badge_scans (house_id);
-
+-- Supporting indexes for per-booth counts, house totals, and admin summaries.
+-- (house_id) is covered by the leftmost prefix of idx_badge_scans_house_booth.
 CREATE INDEX idx_badge_scans_booth_id
     ON public.badge_scans (booth_id);
 
@@ -92,5 +90,5 @@ ALTER TABLE public.badge_scans ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.badge_booths, public.badge_scans FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.badge_booths, public.badge_scans TO service_role;
 
-REVOKE ALL ON public.badge_booths_public, public.badge_house_totals FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.badge_booths_public, public.badge_house_totals FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT ON public.badge_booths_public, public.badge_house_totals TO service_role;

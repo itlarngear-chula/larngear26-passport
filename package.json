@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "seed:badges": "node scripts/seed-badges.ts",
     "seed:campers": "node scripts/seed-campers.ts",
     "seed:faq": "node scripts/seed-faq.ts",
     "seed:houses": "node scripts/seed-houses.ts",
