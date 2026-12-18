@@ -14,6 +14,8 @@ const auditEntities = {
   "campers.import.preview": "camper_import_batch",
   "campers.import": "camper_import_batch",
   "houses.update": "house",
+  "badges.update": "badge_booth",
+  "badges.regenerate_qr": "badge_booth",
 } as const;
 
 type AuditAction = keyof typeof auditEntities;
@@ -40,6 +42,16 @@ const validAuditFields = {
     updated: isCount,
     unchanged: isCount,
     invalid: isCount,
+  },
+  badge_booth: {
+    name: (value: unknown) =>
+      typeof value === "string" && value.length > 0 && value.length <= 120,
+    abbreviation: (value: unknown) =>
+      typeof value === "string" && value.length > 0 && value.length <= 32,
+    badgeImage: (value: unknown) =>
+      value === null || (typeof value === "string" && value.length <= 500),
+    isActive: (value: unknown) => typeof value === "boolean",
+    regenerated: (value: unknown) => typeof value === "boolean",
   },
 } satisfies Record<AuditEntity, Record<string, (value: unknown) => boolean>>;
 

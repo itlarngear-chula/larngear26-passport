@@ -270,7 +270,9 @@ export function buildAdminBoothList(
 
 export function buildAdminBadgeSummary(
   houses: ReadonlyArray<AdminHouseRow>,
-  booths: ReadonlyArray<AdminBoothRow>,
+  booths: ReadonlyArray<
+    Pick<AdminBoothRow, "id" | "number" | "name" | "abbreviation" | "is_active">
+  >,
   scans: ReadonlyArray<AdminScanProjectionRow>,
 ): AdminBadgeSummaryResponse {
   const sortedBooths = [...booths].sort((a, b) => a.number - b.number);
@@ -374,12 +376,41 @@ export async function listAdminBadgeBooths(
   };
 }
 
+export interface AdminBoothAuditSnapshot {
+  name: string;
+  abbreviation: string;
+  badgeImage: string | null;
+  isActive: boolean;
+}
+
 export async function updateAdminBadgeBooth(
   database: SupabaseClient,
   boothId: string,
   adminId: string,
   patch: AdminBoothUpdateInput,
-): Promise<AdminBoothItem | null> {
+): Promise<{
+  before: AdminBoothAuditSnapshot;
+  after: AdminBoothAuditSnapshot;
+  booth: AdminBoothItem;
+} | null> {
+  const { data: existing, error: readError } = await database
+    .from("badge_booths")
+    .select("name, abbreviation, badge_image, is_active")
+    .eq("id", boothId)
+    .maybeSingle();
+
+  if (readError) {
+    throw new Error(`Failed to read badge booth: ${readError.message}`);
+  }
+  if (!existing) return null;
+
+  const prevRow = existing as {
+    name: string;
+    abbreviation: string;
+    badge_image: string | null;
+    is_active: boolean;
+  };
+
   const dbPatch: Record<string, unknown> = {
     updated_by: adminId,
   };
@@ -414,17 +445,31 @@ export async function updateAdminBadgeBooth(
 
   const row = data as AdminBoothRow;
   return {
-    id: row.id,
-    number: row.number,
-    name: row.name,
-    abbreviation: row.abbreviation,
-    badgeImage: row.badge_image,
-    isActive: row.is_active,
-    qrToken: row.qr_token,
-    manualCode: row.manual_code,
-    scanCount: count ?? 0,
-    updatedAt: row.updated_at,
-    updatedBy: row.updated_by,
+    before: {
+      name: prevRow.name,
+      abbreviation: prevRow.abbreviation,
+      badgeImage: prevRow.badge_image,
+      isActive: prevRow.is_active,
+    },
+    after: {
+      name: row.name,
+      abbreviation: row.abbreviation,
+      badgeImage: row.badge_image,
+      isActive: row.is_active,
+    },
+    booth: {
+      id: row.id,
+      number: row.number,
+      name: row.name,
+      abbreviation: row.abbreviation,
+      badgeImage: row.badge_image,
+      isActive: row.is_active,
+      qrToken: row.qr_token,
+      manualCode: row.manual_code,
+      scanCount: count ?? 0,
+      updatedAt: row.updated_at,
+      updatedBy: row.updated_by,
+    },
   };
 }
 
@@ -434,10 +479,15 @@ export interface RegenerateQrRepository {
   ): Promise<{ qr_token: string; manual_code: string } | null>;
   updateBoothCredentials(
     boothId: string,
-    input: { qrToken: string; manualCode: string; adminId: string },
+    input: {
+      previousQrToken: string;
+      qrToken: string;
+      manualCode: string;
+      adminId: string;
+    },
   ): Promise<
     | { status: "updated"; booth: AdminBoothRow }
-    | { status: "not_found" }
+    | { status: "conflict" }
     | { status: "collision" }
   >;
 }
@@ -458,7 +508,10 @@ export function createSupabaseRegenerateQrRepo(
       return (data as { qr_token: string; manual_code: string } | null) ?? null;
     },
 
-    async updateBoothCredentials(boothId, { qrToken, manualCode, adminId }) {
+    async updateBoothCredentials(
+      boothId,
+      { previousQrToken, qrToken, manualCode, adminId },
+    ) {
       const { data, error } = await database
         .from("badge_booths")
         .update({
@@ -467,6 +520,7 @@ export function createSupabaseRegenerateQrRepo(
           updated_by: adminId,
         })
         .eq("id", boothId)
+        .eq("qr_token", previousQrToken)
         .select(
           "id, number, name, abbreviation, badge_image, qr_token, manual_code, is_active, updated_at, updated_by",
         )
@@ -478,15 +532,21 @@ export function createSupabaseRegenerateQrRepo(
         }
         throw new Error(`Failed to regenerate booth QR: ${error.message}`);
       }
-      if (!data) return { status: "not_found" };
+      if (!data) return { status: "conflict" };
       return { status: "updated", booth: data as AdminBoothRow };
     },
   };
 }
 
+export type RegenerateAdminBoothQrOutcome =
+  | { status: "updated"; data: AdminRegenerateQrResponse }
+  | { status: "not_found" }
+  | { status: "conflict" };
+
 /**
  * Atomically regenerates BOTH qr_token and manual_code for a booth, ensuring
- * neither matches the previous value and retrying cleanly on rare 23505 collisions.
+ * neither matches the previous value, retrying cleanly on rare 23505 collisions,
+ * and returning `conflict` if another Admin regenerated concurrently.
  */
 export async function regenerateAdminBoothQr(
   repo: RegenerateQrRepository,
@@ -496,9 +556,9 @@ export async function regenerateAdminBoothQr(
     qrToken?: () => string;
     manualCode?: () => string;
   } = {},
-): Promise<AdminRegenerateQrResponse | null> {
+): Promise<RegenerateAdminBoothQrOutcome> {
   const existing = await repo.findBoothCredentials(boothId);
-  if (!existing) return null;
+  if (!existing) return { status: "not_found" };
 
   const makeQr = generators.qrToken ?? generateQrToken;
   const makeManual = generators.manualCode ?? generateManualCode;
@@ -527,23 +587,27 @@ export async function regenerateAdminBoothQr(
     }
 
     const result = await repo.updateBoothCredentials(boothId, {
+      previousQrToken: existing.qr_token,
       qrToken,
       manualCode,
       adminId,
     });
 
-    if (result.status === "not_found") return null;
+    if (result.status === "conflict") return { status: "conflict" };
     if (result.status === "collision") continue;
 
     return {
-      boothId: result.booth.id,
-      number: result.booth.number,
-      name: result.booth.name,
-      abbreviation: result.booth.abbreviation,
-      qrPayload: result.booth.qr_token,
-      manualCode: result.booth.manual_code,
-      updatedAt: result.booth.updated_at,
-      updatedBy: result.booth.updated_by ?? adminId,
+      status: "updated",
+      data: {
+        boothId: result.booth.id,
+        number: result.booth.number,
+        name: result.booth.name,
+        abbreviation: result.booth.abbreviation,
+        qrPayload: result.booth.qr_token,
+        manualCode: result.booth.manual_code,
+        updatedAt: result.booth.updated_at,
+        updatedBy: result.booth.updated_by ?? adminId,
+      },
     };
   }
 
@@ -559,9 +623,7 @@ export async function getAdminBadgeSummary(
     database.from("houses").select("id, name, color"),
     database
       .from("badge_booths")
-      .select(
-        "id, number, name, abbreviation, badge_image, qr_token, manual_code, is_active, updated_at, updated_by",
-      )
+      .select("id, number, name, abbreviation, is_active")
       .order("number", { ascending: true }),
     fetchAllBadgeScanProjections(database),
   ]);
@@ -575,7 +637,12 @@ export async function getAdminBadgeSummary(
 
   return buildAdminBadgeSummary(
     (housesRes.data ?? []) as Array<AdminHouseRow>,
-    (boothsRes.data ?? []) as Array<AdminBoothRow>,
+    (boothsRes.data ?? []) as Array<
+      Pick<
+        AdminBoothRow,
+        "id" | "number" | "name" | "abbreviation" | "is_active"
+      >
+    >,
     scans,
   );
 }

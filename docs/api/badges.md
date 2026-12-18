@@ -190,7 +190,7 @@ Lists all 18 booths in ascending `number` order with `name`, `abbreviation`, `ba
 
 ### `PUT /api/admin/badges/booths/:id`
 
-Edits one or more of `name`, `abbreviation`, `badgeImage` (relative `/...` path, `https://` URL, or `null`), and `isActive`. Rejects invalid UUIDs (`400 VALIDATION_ERROR`), attempts to modify `qrToken`/`manualCode`/`number`/`id` (`400 VALIDATION_ERROR`), or unknown booth IDs (`404 NOT_FOUND`). Records `updated_by`.
+Requires Super Admin permission (`badges.write`). Edits one or more of `name`, `abbreviation`, `badgeImage` (relative `/...` path, `https://` URL, or `null`), and `isActive`. Rejects invalid UUIDs (`400 VALIDATION_ERROR`), attempts to modify `qrToken`/`manualCode`/`number`/`id` (`400 VALIDATION_ERROR`), Staff sessions (`403 FORBIDDEN`), or unknown booth IDs (`404 NOT_FOUND`). Records `updated_by` and writes `before`/`after` of edited fields to `admin_audit_log` (`badges.update`, entity `badge_booth`).
 
 **Request body:**
 
@@ -224,7 +224,7 @@ Edits one or more of `name`, `abbreviation`, `badgeImage` (relative `/...` path,
 
 ### `POST /api/admin/badges/booths/:id/qr`
 
-Atomically regenerates **both** `qr_token` and `manual_code` for the booth and records `updated_by`. Both old codes stop working immediately, while all earlier scans in `badge_scans` remain valid because they reference `booth_id`.
+Requires Super Admin permission (`badges.regenerate`). Atomically regenerates **both** `qr_token` and `manual_code` for the booth, records `updated_by`, and writes `badges.regenerate_qr` (entity `badge_booth`, `{ regenerated: true }`, never logging the secret codes) to `admin_audit_log`. Both old codes stop working immediately, while all earlier scans in `badge_scans` remain valid because they reference `booth_id`. Returns `409 CONFLICT` if another Super Admin regenerates the same booth concurrently.
 
 **Response `200 OK`:**
 

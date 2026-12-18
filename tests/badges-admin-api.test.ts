@@ -111,7 +111,7 @@ test("regenerateAdminBoothQr rotates both codes atomically and retries on 23505 
     },
     async updateBoothCredentials(id, { qrToken, manualCode, adminId }) {
       updateCalls += 1;
-      if (id !== booth.id) return { status: "not_found" };
+      if (id !== booth.id) return { status: "conflict" };
       if (collisionsLeft > 0) {
         collisionsLeft -= 1;
         return { status: "collision" };
@@ -125,20 +125,38 @@ test("regenerateAdminBoothQr rotates both codes atomically and retries on 23505 
   };
 
   const res = await regenerateAdminBoothQr(repo, booth.id, "admin-123");
-  assert.ok(res);
-  assert.equal(updateCalls, 3);
-  assert.notEqual(res.qrPayload, "old-qr-token-000001");
-  assert.notEqual(res.manualCode, "CP2K7M9X");
-  assert.equal(isValidManualCodeFormat(res.manualCode), true);
-  assert.equal(res.updatedBy, "admin-123");
+  assert.equal(res.status, "updated");
+  if (res.status === "updated") {
+    assert.equal(updateCalls, 3);
+    assert.notEqual(res.data.qrPayload, "old-qr-token-000001");
+    assert.notEqual(res.data.manualCode, "CP2K7M9X");
+    assert.equal(isValidManualCodeFormat(res.data.manualCode), true);
+    assert.equal(res.data.updatedBy, "admin-123");
+  }
 
-  // Missing booth returns null
+  // Concurrent regenerate returning conflict propagates cleanly
+  const conflictRepo: RegenerateQrRepository = {
+    async findBoothCredentials() {
+      return { qr_token: "old-token", manual_code: "CP2K7M9X" };
+    },
+    async updateBoothCredentials() {
+      return { status: "conflict" };
+    },
+  };
+  const conflict = await regenerateAdminBoothQr(
+    conflictRepo,
+    booth.id,
+    "admin-123",
+  );
+  assert.equal(conflict.status, "conflict");
+
+  // Missing booth returns not_found
   const missing = await regenerateAdminBoothQr(
     repo,
     "30000000-0000-4000-8000-000000000099",
     "admin-123",
   );
-  assert.equal(missing, null);
+  assert.equal(missing.status, "not_found");
 });
 
 test("buildAdminBoothList and buildAdminBadgeSummary match scans exactly with zero PII", () => {
