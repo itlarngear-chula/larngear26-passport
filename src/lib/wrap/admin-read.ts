@@ -26,7 +26,7 @@ function mapHouse(row: {
   };
 }
 
-function mapSnapshot(row: {
+export function mapSnapshot(row: {
   id: string;
   house_id: string;
   version: number;
