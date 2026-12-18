@@ -81,7 +81,7 @@
 
 /* Thai */
 @utility text-th-display {
-  font-family: var(--font-th-decorative);
+  font-family: var(--font-charmonman);
   font-weight: 700;
   font-size: 2.5rem; /* 40px */
   line-height: 1.2;
@@ -89,7 +89,7 @@
 }
 
 @utility text-th-accent {
-  font-family: var(--font-th-decorative);
+  font-family: var(--font-charmonman);
   font-weight: 400;
   font-size: 1.5rem; /* 24px */
   line-height: 1.6;
