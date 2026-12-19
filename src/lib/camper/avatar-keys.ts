@@ -6,7 +6,7 @@ import { AVATAR_PRESETS } from "@/config/avatars";
 
 export const AVATAR_BUCKET = "avatars";
 export const AVATAR_UPLOAD_MAX_BYTES = 2 * 1024 * 1024; // 2 MB
-export const DEFAULT_AVATAR_URL = "/images/login-mascot.png";
+export const DEFAULT_AVATAR_URL = "/images/avatars/capricorn.png";
 
 export const ALLOWED_AVATAR_MIMES = [
   "image/jpeg",
@@ -18,7 +18,7 @@ export type AllowedAvatarMime = (typeof ALLOWED_AVATAR_MIMES)[number];
 
 /**
  * Maps preset avatar keys to local static assets.
- * Any missing or null avatarKey falls back to `DEFAULT_AVATAR_URL` (dog mascot).
+ * Any missing or null avatarKey falls back to `DEFAULT_AVATAR_URL`.
  */
 export const PRESET_AVATAR_URLS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(AVATAR_PRESETS.map((p) => [p.key, p.src])),
@@ -43,7 +43,7 @@ const SAFE_STORAGE_KEY_RE = /^campers\/[0-9a-f-]+(?:\?v=\d+)?$/i;
 
 /**
  * Resolves a stored `avatar_key` into an image URL safe for `<img src>`.
- * - `null` / empty / unrecognized -> default dog mascot (`DEFAULT_AVATAR_URL`)
+ * - `null` / empty / unrecognized -> `DEFAULT_AVATAR_URL`
  * - `preset:*` -> mapped static asset
  * - `storage:campers/<id>?v=<ts>` -> Supabase public storage URL
  */

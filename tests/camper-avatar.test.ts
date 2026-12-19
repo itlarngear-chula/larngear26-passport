@@ -58,7 +58,7 @@ test("validateAvatarBytes enforces non-empty, 2MB max size, and valid image form
   if (!html.ok) assert.equal(html.status, 400);
 });
 
-test("resolveAvatarUrl falls back to default dog mascot and resolves preset/storage keys safely", () => {
+test("resolveAvatarUrl falls back to the default picture and resolves preset/storage keys safely", () => {
   assert.equal(resolveAvatarUrl(null), DEFAULT_AVATAR_URL);
   assert.equal(resolveAvatarUrl(""), DEFAULT_AVATAR_URL);
   assert.equal(resolveAvatarUrl("preset:dog-1"), DEFAULT_AVATAR_URL);

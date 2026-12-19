@@ -1,6 +1,6 @@
 # Camper Avatar Upload & Resolution Contract
 
-Supports both default/preset dog mascot avatars and custom camper-uploaded images stored in the Supabase Storage `avatars` bucket (`supabase/migrations/20261215163000_avatars_bucket.sql`).
+Supports both preset avatars and custom camper-uploaded images stored in the Supabase Storage `avatars` bucket (`supabase/migrations/20261215163000_avatars_bucket.sql`).
 
 ## Storage & Auth Model
 
@@ -43,8 +43,8 @@ Requires an active Camper session (`requireCamper`) and same-origin headers (`re
 
 Import `resolveAvatarUrl` from `@/lib/camper/avatar-keys` in client code. `@/lib/camper/avatar` re-exports it but also imports the service-role database client, so keep that module on the server:
 
-- `null` / empty -> `/images/login-mascot.png` (default dog mascot)
+- `null` / empty -> `/images/avatars/capricorn.png` (the default, same as `preset:capricorn`)
 - `preset:<sign>` (the 12 zodiac presets in `src/config/avatars.ts`, e.g. `preset:leo`) -> `/images/avatars/<sign>.png`
-- `preset:dog-1` .. `preset:dog-4` -> mapped static preset image (`dog-2` to `dog-4` have no image in `public/images/avatars/` yet)
+- `preset:dog-1` .. `preset:dog-4` (old keys, no longer offered) -> `dog-1` is the default picture; `dog-2` to `dog-4` have no image in `public/images/avatars/`
 - `storage:campers/<id>?v=<ts>` -> public Supabase Storage URL (`NEXT_PUBLIC_SUPABASE_URL`)
-- Any unrecognized or unsafe key -> falls back to `/images/login-mascot.png`
+- Any unrecognized or unsafe key -> falls back to `/images/avatars/capricorn.png`

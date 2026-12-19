@@ -89,8 +89,13 @@ export async function prepareAvatarImage(file: File): Promise<Blob> {
     for (const quality of [0.85, 0.7, 0.5]) {
       let blob = await toBlob(canvas, "image/webp", quality);
       // Older Safari silently returns PNG for unsupported types.
-      if (!blob || blob.type !== "image/webp")
+      if (!blob || blob.type !== "image/webp") {
+        // JPEG has no transparency: without this, those parts turn black.
+        ctx.globalCompositeOperation = "destination-over";
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, crop.size, crop.size);
         blob = await toBlob(canvas, "image/jpeg", quality);
+      }
       if (blob && blob.size <= AVATAR_UPLOAD_MAX_BYTES) return blob;
     }
     throw new AvatarImageError("TOO_LARGE");

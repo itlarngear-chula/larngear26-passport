@@ -9,6 +9,7 @@ import {
   MESSAGES,
   avatarChoices,
   defaultDisplayName,
+  findUploadedKey,
   initialSetupValues,
   isSetupAvatarKey,
   isSetupField,
@@ -20,7 +21,7 @@ import {
   validateSetup,
   type SetupValues,
 } from "../src/components/setup/setup-form.ts";
-import { AVATAR_PRESETS } from "../src/config/avatars.ts";
+import { AVATAR_PRESETS, DEFAULT_AVATAR_KEY } from "../src/config/avatars.ts";
 import {
   DEPARTMENTS,
   DEPARTMENT_OPTIONS,
@@ -222,18 +223,29 @@ test("there are 12 presets, each with its own key and image", () => {
   assert.equal(new Set(AVATAR_PRESETS.map((p) => p.key)).size, 12);
   for (const p of AVATAR_PRESETS) {
     assert.equal(resolveAvatarUrl(p.key), p.src, p.key);
-    assert.notEqual(p.src, DEFAULT_AVATAR_URL);
     assert.ok(p.key.length <= 128);
   }
 });
 
-test("the carousel shows an upload first, then the dog, then the presets", () => {
+test("no picture means the first preset", () => {
+  assert.equal(AVATAR_PRESETS[0]?.key, DEFAULT_AVATAR_KEY);
+  assert.equal(resolveAvatarUrl(DEFAULT_AVATAR_KEY), DEFAULT_AVATAR_URL);
+  assert.equal(resolveAvatarUrl(null), DEFAULT_AVATAR_URL);
+});
+
+test("the carousel shows an upload first, then the presets", () => {
   const presets = AVATAR_PRESETS.map((p) => p.key);
-  assert.deepEqual(avatarChoices(null), [null, ...presets]);
-  assert.deepEqual(avatarChoices("preset:leo"), [null, ...presets]);
-  assert.deepEqual(avatarChoices(UPLOAD), [UPLOAD, null, ...presets]);
-  // Keys the page doesn't offer don't add an item.
-  assert.deepEqual(avatarChoices("preset:dog-2"), [null, ...presets]);
+  assert.deepEqual(avatarChoices(null), presets);
+  assert.deepEqual(avatarChoices(UPLOAD), [UPLOAD, ...presets]);
+});
+
+test("an upload is still offered after another avatar is chosen", () => {
+  // The draft has the new choice; the profile still has the upload.
+  assert.equal(findUploadedKey("preset:leo", UPLOAD), UPLOAD);
+  assert.equal(findUploadedKey(UPLOAD, null), UPLOAD);
+  // Presets and keys the page doesn't offer are not uploads.
+  assert.equal(findUploadedKey("preset:leo", "preset:dog-2"), null);
+  assert.equal(findUploadedKey(null, "storage:../x"), null);
 });
 
 test("only known avatar keys are accepted", () => {
@@ -268,7 +280,7 @@ test("photos are cropped to a centred square and never upscaled", () => {
 
 // ---- Resume ----
 
-test("a fresh start uses the nickname, ยังไม่ทราบ and the default dog", () => {
+test("a fresh start uses the nickname, ยังไม่ทราบ and the default picture", () => {
   assert.deepEqual(initialSetupValues(PROFILE, null), {
     displayName: "Mocky",
     department: UNKNOWN_DEPARTMENT,
@@ -292,10 +304,10 @@ test("the server's values are used when the page knows them", () => {
 test("a saved draft wins where it has a value", () => {
   const draft = parseDraft(serializeDraft(VALID));
   assert.deepEqual(initialSetupValues(PROFILE, draft), VALID);
-  // Choosing the dog after an upload is kept, not replaced by the server's.
-  const dog = parseDraft(serializeDraft({ ...VALID, avatarKey: null }));
+  // The default picture after an upload is kept, not replaced by the server's.
+  const reset = parseDraft(serializeDraft({ ...VALID, avatarKey: null }));
   assert.equal(
-    initialSetupValues({ ...PROFILE, avatarKey: UPLOAD }, dog).avatarKey,
+    initialSetupValues({ ...PROFILE, avatarKey: UPLOAD }, reset).avatarKey,
     null,
   );
 });
