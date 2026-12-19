@@ -76,7 +76,9 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
     normalizedAnswer: string;
   } | null>(null);
 
-  const words = wordsQuery.data?.words ?? [];
+  const words = (wordsQuery.data?.words ?? []).filter(
+    (w) => w.isBonus || (w.day !== null && w.day <= 3),
+  );
   const activeWord =
     words.find((w) => w.id === selectedWordId) ?? words[0] ?? null;
   const activeDraft = activeWord
@@ -200,7 +202,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
         <div>
           <h2 className="text-xl font-bold">
-            จัดการเกม Wordle (4 วัน + Bonus)
+            จัดการเกม Wordle (3 วัน + Bonus)
           </h2>
           <p className="text-plain-cream/65 mt-0.5 text-xs">
             แก้ไขคำศัพท์ปริศนา คำใบ้ เวลาเปิด-ปิด (Asia/Bangkok)
@@ -279,7 +281,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
         </div>
       )}
 
-      {/* ===== TAB 1: Manage 5 Words ===== */}
+      {/* ===== TAB 1: Manage 3 Daily Words + Bonus ===== */}
       {activeTab === "words" && words.length > 0 && (
         <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
           {/* Word Selector Sidebar */}
@@ -462,7 +464,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                 {activeWord.isBonus ? (
                   <p className="border-plain-mint/25 bg-plain-mint/10 text-plain-mint rounded-xl border px-3.5 py-2.5 text-xs">
                     คำโบนัสไม่ใช้เวลาเปิด-ปิดแบบรายวัน
-                    แต่จะปลดล็อกอัตโนมัติให้น้องที่ตอบคำประจำวันที่ 4 ถูกต้อง
+                    แต่จะปลดล็อกอัตโนมัติให้น้องที่ตอบคำประจำวันที่ 3 ถูกต้อง
                   </p>
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -583,9 +585,6 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                     <th className="px-2 py-2 text-center font-semibold">
                       Day 3 (ถูก/ตอบ)
                     </th>
-                    <th className="px-2 py-2 text-center font-semibold">
-                      Day 4 (ถูก/ตอบ)
-                    </th>
                     <th className="text-plain-mint py-2 pl-3 text-right font-semibold">
                       Bonus ผ่าน
                     </th>
@@ -609,7 +608,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                       <td className="text-plain-cream/80 px-2 py-2.5 text-center tabular-nums">
                         {house.memberCount}
                       </td>
-                      {([1, 2, 3, 4] as const).map((dayNum) => {
+                      {([1, 2, 3] as const).map((dayNum) => {
                         const stat = house.days.find((d) => d.day === dayNum);
                         return (
                           <td
