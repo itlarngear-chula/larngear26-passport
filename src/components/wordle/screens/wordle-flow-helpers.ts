@@ -72,11 +72,13 @@ export function formatSpacedWordlePreview(
 export function formatBangkokTimeLabel(iso: string): string {
   const ms = Date.parse(iso);
   if (Number.isNaN(ms)) return "18:00 น.";
-  const formatted = new Intl.DateTimeFormat("th-TH", {
+  const parts = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
-    hour12: false,
+    hourCycle: "h23",
     timeZone: "Asia/Bangkok",
-  }).format(new Date(ms));
-  return `${formatted} น.`;
+  }).formatToParts(new Date(ms));
+  const hour = parts.find((part) => part.type === "hour")?.value ?? "18";
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
+  return `${hour}:${minute} น.`;
 }

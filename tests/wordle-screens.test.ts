@@ -53,5 +53,6 @@ test("formatSpacedWordlePreview and formatBangkokTimeLabel format confirmation a
   );
   assert.equal(formatBangkokTimeLabel("2026-12-19T18:00:00+07:00"), "18:00 น.");
   assert.equal(formatBangkokTimeLabel("2026-12-19T23:59:00+07:00"), "23:59 น.");
+  assert.equal(formatBangkokTimeLabel("2026-12-19T00:05:00+07:00"), "00:05 น.");
   assert.equal(formatBangkokTimeLabel("invalid"), "18:00 น.");
 });
