@@ -15,6 +15,7 @@ import { BioCard } from "./BioCard";
 import { EditProfileDialog } from "./EditProfileDialog";
 import { ProfileActions } from "./ProfileActions";
 import { ProfileHeader } from "./ProfileHeader";
+import { ShareDialog } from "./share/ShareDialog";
 
 const TABS = [
   { id: "main", label: "หลัก" },
@@ -35,7 +36,7 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
   const { data } = useProfile();
   const [tab, setTab] = useState<ProfileTab>(initialTab);
   const [dialog, setDialog] = useState<
-    "edit" | "bio" | "avatar" | "logout" | null
+    "edit" | "bio" | "avatar" | "share" | "logout" | null
   >(null);
   // The photo just uploaded, shown without waiting for the download. The
   // mock needs it too: it has nowhere to store the photo.
@@ -47,18 +48,19 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
   if (!data) return null;
   const { profile } = data;
   const closeDialog = () => setDialog(null);
+  const avatarUrl =
+    uploaded?.avatarKey === profile.avatarKey
+      ? uploaded.url
+      : resolveAvatarUrl(profile.avatarKey);
 
   return (
     // pb-28 keeps the logout button above the fixed bottom navigation.
     <main className="bg-background-900 min-h-dvh flex-1 overflow-x-clip pb-28">
       <ProfileHeader
         profile={profile}
-        avatarUrl={
-          uploaded?.avatarKey === profile.avatarKey
-            ? uploaded.url
-            : resolveAvatarUrl(profile.avatarKey)
-        }
+        avatarUrl={avatarUrl}
         onChangeAvatar={() => setDialog("avatar")}
+        onShare={() => setDialog("share")}
       />
 
       <div className="mx-auto max-w-[600px]">
@@ -113,6 +115,9 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
           }
           onClose={closeDialog}
         />
+      )}
+      {dialog === "share" && (
+        <ShareDialog data={data} avatarUrl={avatarUrl} onClose={closeDialog} />
       )}
       <LogoutDialog open={dialog === "logout"} onOpenChange={closeDialog} />
       <HomeBottomNavigation />

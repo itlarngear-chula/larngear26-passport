@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera } from "lucide-react";
+import { Camera, Share } from "lucide-react";
 import Image from "next/image";
 import { useHouseTheme } from "@/hooks/useHouseTheme";
 import { DEFAULT_AVATAR_URL } from "@/lib/camper/avatar-keys";
@@ -11,6 +11,7 @@ type ProfileHeaderProps = {
   profile: CamperProfile;
   avatarUrl: string;
   onChangeAvatar: () => void;
+  onShare: () => void;
 };
 
 // Figma "Profile Content" (UI page, 1066:2043).
@@ -18,12 +19,22 @@ export function ProfileHeader({
   profile,
   avatarUrl,
   onChangeAvatar,
+  onShare,
 }: ProfileHeaderProps) {
   return (
     <header className="relative">
       <Cover />
       <div className="relative mx-auto max-w-[600px] px-6 pt-24.5 md:pt-39.5">
         <HouseFlag />
+        {/* before: makes the area to tap 44px. */}
+        <button
+          type="button"
+          aria-label="แชร์โปรไฟล์"
+          onClick={onShare}
+          className="bg-background-900/60 text-plain-sky focus-visible:outline-neon-cyan absolute top-4 left-6 flex size-8 items-center justify-center rounded-full before:absolute before:-inset-1.5 focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          <Share aria-hidden className="size-5" />
+        </button>
 
         <div className="border-background-900 relative size-30 rounded-full border-4">
           {/* eslint-disable-next-line @next/next/no-img-element -- uploads
