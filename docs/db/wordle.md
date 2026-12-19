@@ -97,10 +97,10 @@ A camper's first correct bonus guess.
 
 | Slot  | Answer        | Pattern     | Open (Bangkok time)               |
 | ----- | ------------- | ----------- | --------------------------------- |
-| Day 1 | `ADMISSION`   | `{9}`       | 22 Dec 2026 00:00 to 23 Dec 00:00 |
-| Day 2 | `SIXSEVEN`    | `{8}`       | 23 Dec 2026 00:00 to 24 Dec 00:00 |
-| Day 3 | `NIAOKAI`     | `{7}`       | 24 Dec 2026 00:00 to 25 Dec 00:00 |
-| Day 4 | `SEEYOUATCU`  | `{3,3,2,2}` | 25 Dec 2026 00:00 to 26 Dec 00:00 |
-| Bonus | `ITIMSKIBIDI` | `{4,7}`     | 22 Dec 2026 00:00 to 26 Dec 00:00 |
+| Day 1 | `ADMISSION`   | `{9}`       | 22 Dec 2026 18:00 to 23:59        |
+| Day 2 | `SIXSEVEN`    | `{8}`       | 23 Dec 2026 18:00 to 23:59        |
+| Day 3 | `NIAOKAI`     | `{7}`       | 24 Dec 2026 18:00 to 23:59        |
+| Day 4 | `SEEYOUATCU`  | `{3,3,2,2}` | 25 Dec 2026 18:00 to 23:59        |
+| Bonus | `ITIMSKIBIDI` | `{4,7}`     | 22 Dec 2026 18:00 to 25 Dec 23:59 |
 
 Hints are empty for now. Edit `WORDLE_WORD_SEEDS` before the first seed, or update the rows afterwards; re-running the seed does not overwrite existing rows.
