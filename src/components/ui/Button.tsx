@@ -49,7 +49,11 @@ export function buttonClassName({
  * Sparkle artwork on CTA buttons: a crop of one illustration, placed
  * top-left on navy and rotated on the right edge on cream (per Figma).
  */
-function Sparkle({ variant }: { variant: "ctaNavy" | "ctaCream" }) {
+export function ButtonSparkle({
+  variant,
+}: {
+  variant: "ctaNavy" | "ctaCream";
+}) {
   return (
     <span
       aria-hidden
@@ -89,7 +93,7 @@ export function Button({
       {...props}
     >
       {(variant === "ctaNavy" || variant === "ctaCream") && (
-        <Sparkle variant={variant} />
+        <ButtonSparkle variant={variant} />
       )}
       {leftIcon}
       <span className="relative">{children}</span>
