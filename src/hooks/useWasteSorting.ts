@@ -8,6 +8,8 @@ import { wasteSortingApi } from "@/lib/api/waste-sorting";
 import type {
   PlaysResponse,
   StartAttemptResponse,
+  SubmitResultRequest,
+  SubmitResultResponse,
 } from "@/types/waste-sorting";
 
 /** Includes the camper id, so the next camper on this device loads their own. */
@@ -55,6 +57,34 @@ export function useStartAttempt() {
     retry: shouldRetry,
     // Short, because the round may already be running on the server.
     retryDelay: 500,
+    onSettled: () => void queryClient.invalidateQueries({ queryKey }),
+  });
+  useRecheckSessionOn401(mutation.error);
+  return mutation;
+}
+
+/**
+ * Saves the score of a finished round. Tries twice more by itself, then the
+ * camper can call it again with the same body: the server saves it only once.
+ */
+export function useSubmitResult() {
+  const queryClient = useQueryClient();
+  const queryKey = usePlaysQueryKey();
+
+  const mutation = useMutation<
+    SubmitResultResponse,
+    ApiError,
+    SubmitResultRequest
+  >({
+    mutationFn: (body) => wasteSortingApi.submitResult(body),
+    networkMode: "always",
+    retry: (failureCount, error) =>
+      // The server's clock is a little behind ours: waiting is enough.
+      error.code === "ATTEMPT_IN_PROGRESS"
+        ? failureCount < 2
+        : shouldRetry(failureCount, error),
+    retryDelay: 1000,
+    // So the plays left on the result screen are the server's latest.
     onSettled: () => void queryClient.invalidateQueries({ queryKey }),
   });
   useRecheckSessionOn401(mutation.error);

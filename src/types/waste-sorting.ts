@@ -28,3 +28,18 @@ export type StartAttemptResponse = {
   /** Time left in the round when the server answered. 0 = already over. */
   remainingMs: number;
 };
+
+/** POST /api/games/waste-sorting/results body. */
+export type SubmitResultRequest = {
+  attemptId: string;
+  /** A multiple of 50 from 0 to 5,000. */
+  finalScore: number;
+};
+
+/** The saved result. Sending the same result again returns the same one. */
+export type SubmitResultResponse = {
+  resultId: string;
+  attemptId: string;
+  finalScore: number;
+  submittedAt: string;
+};
