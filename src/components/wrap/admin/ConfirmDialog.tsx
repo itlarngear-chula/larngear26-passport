@@ -88,7 +88,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--admin-backdrop)] p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="wrap-confirm-title"
@@ -100,14 +100,14 @@ export function ConfirmDialog({
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-2xl border border-white/15 bg-[#0f1d45] p-6 text-[#FEFFED] shadow-2xl outline-none"
+        className="w-full max-w-md rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 text-[var(--admin-ink)] shadow-2xl outline-none"
       >
         <h3 id="wrap-confirm-title" className="text-th-h2 font-bold">
           {title}
         </h3>
         <p
           id="wrap-confirm-desc"
-          className="text-body mt-2 leading-relaxed text-[#FEFFED]/80"
+          className="text-body mt-2 leading-relaxed text-[var(--admin-ink-secondary)]"
         >
           {description}
         </p>
@@ -117,7 +117,7 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="text-button rounded-xl border border-white/20 px-4 py-2 font-medium hover:bg-white/10 disabled:opacity-50"
+            className="text-button rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-4 py-2 font-medium text-[var(--admin-ink)] hover:bg-[var(--admin-surface-hover)] disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -127,8 +127,8 @@ export function ConfirmDialog({
             onClick={onConfirm}
             className={`text-button rounded-xl px-4 py-2 font-semibold disabled:opacity-50 ${
               danger
-                ? "bg-rose-500 text-white hover:bg-rose-600"
-                : "bg-[#FCACC9] text-[#081738] hover:opacity-90"
+                ? "bg-[var(--admin-danger)] text-[var(--admin-danger-ink)] hover:bg-[var(--admin-danger-hover)]"
+                : "bg-[var(--admin-primary)] text-[var(--admin-primary-ink)] hover:bg-[var(--admin-primary-hover)]"
             }`}
           >
             {busy ? "กำลังดำเนินการ…" : confirmLabel}

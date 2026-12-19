@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
@@ -6,6 +7,7 @@ import { usePathname } from "next/navigation";
 import {
   BarChart3,
   Flag,
+  Gamepad2,
   HelpCircle,
   History,
   LayoutGrid,
@@ -13,6 +15,9 @@ import {
   Mail,
   Menu,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
+  QrCode,
   ShieldCheck,
   User,
   Users,
@@ -40,6 +45,8 @@ function NavIcon({ icon }: { icon: AdminNavIconKey }) {
       return <Users className={cls} aria-hidden="true" />;
     case "houses":
       return <Flag className={cls} aria-hidden="true" />;
+    case "badges":
+      return <QrCode className={cls} aria-hidden="true" />;
     case "messages":
       return <MessageSquare className={cls} aria-hidden="true" />;
     case "wrap":
@@ -48,6 +55,8 @@ function NavIcon({ icon }: { icon: AdminNavIconKey }) {
       return <Mail className={cls} aria-hidden="true" />;
     case "faq":
       return <HelpCircle className={cls} aria-hidden="true" />;
+    case "wordle":
+      return <Gamepad2 className={cls} aria-hidden="true" />;
     case "audit":
       return <History className={cls} aria-hidden="true" />;
     case "admins":
@@ -63,6 +72,7 @@ export function AdminShell({ children }: AdminShellProps) {
   const pathname = usePathname() ?? "/admin";
   const { user } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement | null>(null);
 
@@ -136,31 +146,47 @@ export function AdminShell({ children }: AdminShellProps) {
   return (
     <NotifyProvider>
       <div className="flex min-h-dvh w-full bg-[var(--admin-bg)] text-[var(--admin-ink)]">
-        {/* Desktop Sidebar */}
-        <aside className="relative hidden w-[232px] shrink-0 flex-col overflow-hidden bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-ink)] lg:flex print:hidden">
-          <div className="px-5 pt-6 pb-4">
-            <Link
-              href="/admin"
-              className="block focus-visible:outline-2 focus-visible:outline-[var(--admin-sidebar-accent)]"
-            >
-              <p className="font-serif text-base font-bold tracking-[0.14em] text-[var(--admin-sidebar-accent)]">
-                LG PASSPORT
-              </p>
-              <p className="mt-0.5 text-xs text-[var(--admin-sidebar-muted)]">
-                ระบบผู้ดูแล
-              </p>
-            </Link>
-          </div>
-
-          <div className="relative z-10 flex flex-1 flex-col overflow-y-auto">
-            {renderNavList()}
-          </div>
-
-          {/* Subtle bottom ambient glow matching UXUI-01 sidebar */}
+        {/* Desktop Sidebar (collapsible slide in/out) */}
+        <aside
+          id="admin-desktop-sidebar"
+          aria-hidden={!sidebarOpen}
+          className={`sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-ink)] transition-[width,visibility] duration-300 ease-in-out motion-reduce:transition-none lg:flex print:hidden ${
+            sidebarOpen ? "visible w-[232px]" : "invisible w-0"
+          }`}
+        >
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-16 -left-16 h-56 w-56 rounded-full bg-[var(--admin-primary)] opacity-25 blur-3xl"
-          />
+            className={`relative flex h-full w-[232px] flex-col transition-all duration-300 ease-in-out motion-reduce:transition-none ${
+              sidebarOpen
+                ? "translate-x-0 opacity-100"
+                : "-translate-x-4 opacity-0"
+            }`}
+          >
+            <div className="relative z-10 px-5 pt-6 pb-4">
+              <Link
+                href="/admin"
+                className="block min-w-0 focus-visible:outline-2 focus-visible:outline-[var(--admin-sidebar-accent)]"
+              >
+                <p className="truncate font-serif text-base font-bold tracking-[0.14em] text-[var(--admin-sidebar-accent)]">
+                  LG PASSPORT
+                </p>
+                <p className="mt-0.5 text-xs text-[var(--admin-sidebar-muted)]">
+                  ระบบผู้ดูแล
+                </p>
+              </Link>
+            </div>
+
+            <div className="relative z-10 flex flex-1 flex-col overflow-y-auto">
+              {renderNavList()}
+            </div>
+
+            {/* Figma pastel swirl CI artwork at bottom-left of navy sidebar */}
+            <img
+              src="/images/admin/sidebar-swirl.png"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute right-0 bottom-0 left-0 z-0 h-[340px] w-full [mask-image:linear-gradient(to_top,black_60%,transparent_100%)] object-cover object-bottom opacity-55 select-none"
+            />
+          </div>
         </aside>
 
         {/* Mobile / Tablet Slide-In Drawer */}
@@ -179,9 +205,15 @@ export function AdminShell({ children }: AdminShellProps) {
             <div
               ref={drawerRef}
               tabIndex={-1}
-              className="flex h-full w-72 max-w-[85vw] flex-col bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-ink)] shadow-2xl focus:outline-none"
+              className="relative flex h-full w-72 max-w-[85vw] flex-col overflow-hidden bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-ink)] shadow-2xl focus:outline-none"
             >
-              <div className="flex items-center justify-between px-5 pt-6 pb-4">
+              <img
+                src="/images/admin/sidebar-swirl.png"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute right-0 bottom-0 left-0 z-0 h-[320px] w-full object-cover object-bottom opacity-50 select-none"
+              />
+              <div className="relative z-10 flex items-center justify-between px-5 pt-6 pb-4">
                 <div>
                   <p className="font-serif text-base font-bold tracking-[0.14em] text-[var(--admin-sidebar-accent)]">
                     LG PASSPORT
@@ -200,11 +232,11 @@ export function AdminShell({ children }: AdminShellProps) {
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto">
+              <div className="relative z-10 flex-1 overflow-y-auto">
                 {renderNavList(() => setDrawerOpen(false))}
               </div>
 
-              <div className="border-t border-[var(--admin-sidebar-surface)] p-4">
+              <div className="relative z-10 border-t border-[var(--admin-sidebar-surface)] p-4">
                 <div className="flex items-center justify-between gap-3 rounded-xl bg-[var(--admin-sidebar-surface)] px-3.5 py-2.5">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-[var(--admin-sidebar-ink)]">
@@ -243,6 +275,24 @@ export function AdminShell({ children }: AdminShellProps) {
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--admin-border)] text-[var(--admin-ink)] hover:bg-[var(--admin-surface-hover)] lg:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSidebarOpen((open) => !open)}
+                aria-controls="admin-desktop-sidebar"
+                aria-expanded={sidebarOpen}
+                aria-label={
+                  sidebarOpen ? "ซ่อนแถบเมนูด้านข้าง" : "แสดงแถบเมนูด้านข้าง"
+                }
+                title={sidebarOpen ? "ซ่อนเมนู" : "เปิดเมนู"}
+                className="hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--admin-border)] text-[var(--admin-ink)] transition hover:bg-[var(--admin-surface-hover)] focus-visible:outline-2 focus-visible:outline-[var(--admin-primary)] lg:flex"
+              >
+                {sidebarOpen ? (
+                  <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                )}
               </button>
 
               <nav aria-label="Breadcrumb" className="min-w-0">
@@ -303,6 +353,7 @@ export function AdminShell({ children }: AdminShellProps) {
               <button
                 type="button"
                 onClick={() => setLogoutOpen(true)}
+                aria-label="ออกจากระบบ"
                 className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 text-xs font-semibold text-[var(--admin-ink)] transition hover:bg-[var(--admin-surface-subtle)] focus-visible:outline-2 focus-visible:outline-[var(--admin-primary)]"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

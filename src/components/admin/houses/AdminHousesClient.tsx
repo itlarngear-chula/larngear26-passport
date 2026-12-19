@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Flag } from "lucide-react";
 import { AdminPermissionGate } from "@/components/admin/AdminPermissionGate";
 import { AdminPageHeader, ErrorState } from "@/components/admin/ui";
 import { useAdminHouses } from "@/hooks/useAdminHouses";
@@ -46,12 +45,18 @@ function OnboardingRing({ percent }: { percent: number }) {
   );
 }
 
+const FALLBACK_HOUSE_MASCOT = "/images/badges/mascot-stamp.png";
+
 function HouseOverviewCard({ house }: { house: AdminHouse }) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const percent = computeOnboardingPercent(
     house.memberCount,
     house.onboardingCompleted,
   );
+  const mascotSrc =
+    house.imageReference && failedSrc !== house.imageReference
+      ? house.imageReference
+      : FALLBACK_HOUSE_MASCOT;
 
   return (
     <Link
@@ -60,27 +65,22 @@ function HouseOverviewCard({ house }: { house: AdminHouse }) {
     >
       {/* Top Color Band + Mascot */}
       <div
-        className="relative flex h-24 items-end justify-end overflow-hidden px-4 pt-3"
+        className="relative flex h-24 items-end justify-end overflow-hidden px-4 pt-2"
         style={{
           backgroundColor: house.color || "var(--admin-primary-soft)",
         }}
       >
-        {house.imageReference && !imgFailed ? (
-          <img
-            src={house.imageReference}
-            alt=""
-            aria-hidden="true"
-            onError={() => setImgFailed(true)}
-            className="h-20 w-20 object-contain drop-shadow-sm transition group-hover:scale-105"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--admin-surface)] text-[var(--admin-ink)] opacity-85"
-          >
-            <Flag className="h-5 w-5" />
-          </span>
-        )}
+        <img
+          src={mascotSrc}
+          alt=""
+          aria-hidden="true"
+          onError={() => {
+            if (mascotSrc !== FALLBACK_HOUSE_MASCOT) {
+              setFailedSrc(mascotSrc);
+            }
+          }}
+          className="-mb-1 h-22 w-22 object-contain drop-shadow-sm transition group-hover:scale-105"
+        />
       </div>
 
       {/* Card Body */}

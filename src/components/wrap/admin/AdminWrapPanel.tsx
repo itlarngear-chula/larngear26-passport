@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import "@/styles/admin-theme.css";
 import { WRAP_SLIDE_REGISTRY } from "@/components/wrap/registry";
 import { resolveWrapHouseTheme } from "@/components/wrap/theme/wrap-themes";
 import { WrapViewer } from "@/components/wrap/viewer/WrapViewer";
@@ -56,24 +57,24 @@ function houseStatusLabel(summary: AdminWrapHouseSummary): {
   if (summary.publishedSnapshot && summary.draftSnapshot) {
     return {
       label: `Published v${summary.publishedSnapshot.version} + Draft v${summary.draftSnapshot.version}`,
-      tone: "bg-amber-400/20 text-amber-200",
+      tone: "border border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] text-[var(--admin-warning)]",
     };
   }
   if (summary.publishedSnapshot) {
     return {
       label: `Published v${summary.publishedSnapshot.version}`,
-      tone: "bg-emerald-400/20 text-emerald-200",
+      tone: "border border-[var(--admin-success-border)] bg-[var(--admin-success-soft)] text-[var(--admin-success)]",
     };
   }
   if (summary.draftSnapshot) {
     return {
       label: `Draft v${summary.draftSnapshot.version}`,
-      tone: "bg-sky-400/20 text-sky-200",
+      tone: "border border-[var(--admin-info-border)] bg-[var(--admin-info-soft)] text-[var(--admin-info)]",
     };
   }
   return {
     label: "Not generated",
-    tone: "bg-white/10 text-white/60",
+    tone: "border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] text-[var(--admin-ink-muted)]",
   };
 }
 
@@ -374,7 +375,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
   if (listQuery.isLoading) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-[#0d193b] p-6 text-[#FEFFED]">
+      <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 text-sm text-[var(--admin-ink-muted)] shadow-xs">
         กำลังโหลดข้อมูล LG Wrap ของทั้ง 8 บ้าน…
       </div>
     );
@@ -382,17 +383,17 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
   if (listQuery.error || !listQuery.data) {
     return (
-      <div className="rounded-2xl border border-rose-500/30 bg-rose-950/30 p-6 text-[#FEFFED]">
-        <p className="text-th-h3 font-semibold">
+      <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] p-6 text-[var(--admin-ink)]">
+        <p className="text-th-h3 font-semibold text-[var(--admin-danger)]">
           โหลดข้อมูล Admin Wrap ไม่สำเร็จ
         </p>
-        <p className="text-body mt-1 opacity-80">
+        <p className="text-body mt-1 text-[var(--admin-ink-secondary)]">
           {getWrapErrorMessage(listQuery.error)}
         </p>
         <button
           type="button"
           onClick={() => void listQuery.refetch()}
-          className="text-button mt-4 rounded-xl bg-white/15 px-4 py-2 font-medium hover:bg-white/25"
+          className="text-button mt-4 rounded-xl bg-[var(--admin-primary)] px-4 py-2 font-semibold text-[var(--admin-primary-ink)] hover:bg-[var(--admin-primary-hover)]"
         >
           ลองใหม่อีกครั้ง
         </button>
@@ -403,37 +404,42 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
   const settings = listQuery.data.settings;
 
   return (
-    <section className="space-y-6 text-[#FEFFED]">
-      {/* Global Wrap Settings & Bulk Controls */}
-      <div className="rounded-2xl border border-white/10 bg-[#0d193b] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-th-h2 font-bold">ตั้งค่า LG Wrap ทั้งระบบ</h2>
-            <p className="text-body-sm mt-0.5 text-[#FEFFED]/70">
-              ตัวเลขทั้งหมดคำนวณจากฐานข้อมูล หน้านี้ใช้สำหรับตรวจสอบ ปรับแก้
-              Preview และเผยแพร่
-            </p>
-          </div>
+    <section className="space-y-6 text-[var(--admin-ink)]">
+      {/* Page Title */}
+      <div>
+        <h2 className="text-2xl font-extrabold tracking-tight text-[var(--admin-ink)]">
+          ตั้งค่า LG Wrap ทั้งระบบ
+        </h2>
+        <p className="mt-1 text-sm text-[var(--admin-ink-muted)]">
+          ตัวเลขทั้งหมดคำนวณจากฐานข้อมูล หน้านี้ใช้สำหรับตรวจสอบ ปรับแก้ Preview
+          และเผยแพร่
+        </p>
+      </div>
 
+      {/* Global Wrap Settings & Bulk Controls */}
+      <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={settingsMutation.isPending}
               onClick={() => void handleToggleGlobalOpen()}
-              className={`text-button rounded-xl px-4 py-2 font-semibold transition disabled:opacity-50 ${
+              className={`text-button rounded-xl border px-4 py-2 font-semibold transition disabled:opacity-50 ${
                 settings.isOpen
-                  ? "bg-emerald-400/20 text-emerald-200 hover:bg-emerald-400/30"
-                  : "bg-rose-400/20 text-rose-200 hover:bg-rose-400/30"
+                  ? "border-[var(--admin-success-border)] bg-[var(--admin-success-soft)] text-[var(--admin-success)] hover:brightness-95"
+                  : "border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] text-[var(--admin-danger)] hover:brightness-95"
               }`}
             >
               {settings.isOpen ? "สถานะ: เปิดให้ชมอยู่" : "สถานะ: ปิดอยู่"}
             </button>
+          </div>
 
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={generateMutation.isPending}
               onClick={() => requestGenerate("all")}
-              className="text-button rounded-xl border border-white/20 px-4 py-2 font-medium hover:bg-white/10 disabled:opacity-50"
+              className="text-button rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-4 py-2 font-semibold text-[var(--admin-ink)] transition hover:bg-[var(--admin-surface-hover)] disabled:opacity-50"
             >
               Generate Draft ทุกบ้าน
             </button>
@@ -447,31 +453,31 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                   targets: draftTargetsForPublishAll,
                 })
               }
-              className="text-button rounded-xl bg-[#FCACC9] px-4 py-2 font-semibold text-[#081738] hover:opacity-90 disabled:opacity-40"
+              className="text-button rounded-xl bg-[var(--admin-primary)] px-4 py-2 font-semibold text-[var(--admin-primary-ink)] shadow-xs transition hover:bg-[var(--admin-primary-hover)] disabled:opacity-40"
             >
               Publish All ({draftTargetsForPublishAll.length})
             </button>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-white/10 pt-4">
+        <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-[var(--admin-border-subtle)] pt-4">
           <label className="flex flex-col gap-1">
-            <span className="text-caption text-[#FEFFED]/70">
+            <span className="text-xs font-semibold text-[var(--admin-ink-secondary)]">
               วันเวลาเปิดให้ชม (ISO 8601, เว้นว่างได้)
             </span>
             <input
               type="text"
               value={opensAtDraft ?? settings.opensAt ?? ""}
               onChange={(e) => setOpensAtDraft(e.target.value)}
-              placeholder="2026-12-20T09:00:00.000Z"
-              className="text-body w-72 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-[#FEFFED] placeholder:text-white/30"
+              placeholder="2026-12-24T23:59:00+07:00"
+              className="text-body w-72 rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-2 text-[var(--admin-ink)] placeholder:text-[var(--admin-ink-faint)] focus:border-[var(--admin-primary)] focus:outline-none"
             />
           </label>
           <button
             type="button"
             disabled={settingsMutation.isPending}
             onClick={() => void handleSaveOpensAt()}
-            className="text-button rounded-xl border border-white/20 px-4 py-2 font-medium hover:bg-white/10 disabled:opacity-50"
+            className="text-button rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-4 py-2 font-semibold text-[var(--admin-ink)] transition hover:bg-[var(--admin-surface-hover)] disabled:opacity-50"
           >
             บันทึกเวลาเปิด
           </button>
@@ -481,8 +487,8 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
       {/* Main Split: 8-House Selector + Per-Slide Editor */}
       <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
         {/* House Selector */}
-        <aside className="space-y-2 rounded-2xl border border-white/10 bg-[#0d193b] p-4">
-          <h3 className="text-th-h4 px-2 font-semibold text-[#FEFFED]/80">
+        <aside className="space-y-2 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-4 shadow-xs">
+          <h3 className="px-2 text-xs font-bold tracking-wide text-[var(--admin-ink-muted)] uppercase">
             เลือกบ้าน ({houses.length})
           </h3>
           <div className="space-y-1.5">
@@ -497,23 +503,26 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                     setSelectedHouseId(item.house.id);
                     setValidationErrors({});
                   }}
-                  className={`flex w-full flex-col items-start gap-1 rounded-xl border px-3 py-2.5 text-left transition ${
+                  className={`flex w-full flex-col items-start gap-1.5 rounded-xl border px-3 py-2.5 text-left transition ${
                     selected
-                      ? "border-[#FCACC9] bg-white/10"
-                      : "border-transparent bg-white/5 hover:bg-white/10"
+                      ? "border-[var(--admin-primary-border)] bg-[var(--admin-primary-soft)] shadow-xs"
+                      : "border-transparent bg-[var(--admin-surface-subtle)] hover:bg-[var(--admin-surface-hover)]"
                   }`}
                 >
                   <div className="flex w-full items-center gap-2">
                     <span
-                      className="h-3 w-3 shrink-0 rounded-full"
-                      style={{ backgroundColor: item.house.color ?? "#FCACC9" }}
+                      className="h-3 w-3 shrink-0 rounded-full ring-1 ring-black/10"
+                      style={{
+                        backgroundColor:
+                          item.house.color ?? "var(--admin-primary)",
+                      }}
                     />
-                    <span className="text-body truncate font-semibold">
+                    <span className="text-body truncate font-bold text-[var(--admin-ink)]">
                       บ้าน{item.house.name}
                     </span>
                   </div>
                   <span
-                    className={`text-caption rounded-full px-2 py-0.5 ${badge.tone}`}
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge.tone}`}
                   >
                     {badge.label}
                   </span>
@@ -524,33 +533,35 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
         </aside>
 
         {/* House Detail & Slide Editor */}
-        <div className="space-y-4 rounded-2xl border border-white/10 bg-[#0d193b] p-5">
+        <div className="space-y-4 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-xs">
           {detailQuery.isLoading ? (
-            <p className="text-body opacity-75">กำลังโหลดข้อมูลบ้าน…</p>
+            <p className="text-body text-[var(--admin-ink-muted)]">
+              กำลังโหลดข้อมูลบ้าน…
+            </p>
           ) : activeHouseId && !detailQuery.data ? (
-            <div className="rounded-xl border border-rose-500/30 bg-rose-950/30 p-5 text-[#FEFFED]">
-              <p className="text-th-h3 font-semibold">
+            <div className="rounded-xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] p-5 text-[var(--admin-ink)]">
+              <p className="text-th-h3 font-semibold text-[var(--admin-danger)]">
                 โหลดข้อมูลบ้าน{activeHouseSummary?.name ?? ""}ไม่สำเร็จ
               </p>
-              <p className="text-body mt-1 opacity-80">
+              <p className="text-body mt-1 text-[var(--admin-ink-secondary)]">
                 {getWrapErrorMessage(detailQuery.error)}
               </p>
               <button
                 type="button"
                 onClick={() => void detailQuery.refetch()}
-                className="text-button mt-4 rounded-xl bg-white/15 px-4 py-2 font-medium hover:bg-white/25"
+                className="text-button mt-4 rounded-xl bg-[var(--admin-primary)] px-4 py-2 font-semibold text-[var(--admin-primary-ink)] hover:bg-[var(--admin-primary-hover)]"
               >
                 ลองใหม่อีกครั้ง
               </button>
             </div>
           ) : (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--admin-border-subtle)] pb-4">
                 <div>
-                  <h3 className="text-th-h2 font-bold">
+                  <h3 className="text-xl font-extrabold text-[var(--admin-ink)]">
                     บ้าน{activeHouseSummary?.name ?? "-"}
                   </h3>
-                  <p className="text-body-sm text-[#FEFFED]/70">
+                  <p className="text-xs text-[var(--admin-ink-muted)]">
                     {activeDraft
                       ? `กำลังแก้ไข Draft v${activeDraft.version}`
                       : activePublished
@@ -564,7 +575,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                     type="button"
                     disabled={generateMutation.isPending || !activeHouseId}
                     onClick={() => requestGenerate(activeHouseId)}
-                    className="text-button rounded-xl border border-white/20 px-3.5 py-2 font-medium hover:bg-white/10 disabled:opacity-50"
+                    className="text-button rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3.5 py-2 font-semibold text-[var(--admin-ink)] transition hover:bg-[var(--admin-surface-hover)] disabled:opacity-50"
                   >
                     {activeDraft ? "สร้าง Draft ใหม่" : "สร้าง Draft"}
                   </button>
@@ -573,7 +584,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                     <button
                       type="button"
                       onClick={() => setPreviewOpen(true)}
-                      className="text-button rounded-xl border border-[#DBBCF5]/50 bg-[#DBBCF5]/15 px-3.5 py-2 font-medium text-[#DBBCF5] hover:bg-[#DBBCF5]/25"
+                      className="text-button rounded-xl border border-[var(--admin-primary-border)] bg-[var(--admin-primary-soft)] px-3.5 py-2 font-semibold text-[var(--admin-primary)] transition hover:brightness-95"
                     >
                       Preview
                     </button>
@@ -585,7 +596,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                         type="button"
                         disabled={updateSnapshotMutation.isPending}
                         onClick={() => void handleSaveDraft()}
-                        className="text-button rounded-xl bg-white/15 px-3.5 py-2 font-semibold hover:bg-white/25 disabled:opacity-50"
+                        className="text-button rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface-subtle)] px-3.5 py-2 font-semibold text-[var(--admin-ink)] transition hover:bg-[var(--admin-surface-hover)] disabled:opacity-50"
                       >
                         {updateSnapshotMutation.isPending
                           ? "กำลังบันทึก…"
@@ -600,7 +611,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                             houseName: activeHouseSummary?.name ?? "",
                           })
                         }
-                        className="text-button rounded-xl bg-[#FCACC9] px-3.5 py-2 font-semibold text-[#081738] hover:opacity-90"
+                        className="text-button rounded-xl bg-[var(--admin-primary)] px-3.5 py-2 font-semibold text-[var(--admin-primary-ink)] shadow-xs transition hover:bg-[var(--admin-primary-hover)]"
                       >
                         Publish
                       </button>
@@ -617,7 +628,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                           houseName: activeHouseSummary?.name ?? "",
                         })
                       }
-                      className="text-button rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2 font-medium text-rose-200 hover:bg-rose-500/25"
+                      className="text-button rounded-xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] px-3.5 py-2 font-semibold text-[var(--admin-danger)] transition hover:brightness-95"
                     >
                       Unpublish
                     </button>
@@ -627,18 +638,21 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
               {/* Guard banner when viewing a published snapshot without a draft */}
               {!isEditingDraft && activePublished && (
-                <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3.5 text-amber-100">
-                  <p className="text-body-sm font-medium">
+                <div className="rounded-xl border border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] p-3.5 text-[var(--admin-ink)]">
+                  <p className="text-xs leading-relaxed font-medium">
                     ไม่สามารถแก้ไข Wrap ที่เผยแพร่แล้วโดยตรงได้ กดปุ่ม{" "}
-                    <strong>&ldquo;สร้าง Draft&rdquo;</strong> ด้านบนเพื่อสร้าง
-                    Draft ใหม่ก่อนแก้ไขและเผยแพร่ทับเวอร์ชันเดิม
+                    <strong className="text-[var(--admin-warning)]">
+                      &ldquo;สร้าง Draft&rdquo;
+                    </strong>{" "}
+                    ด้านบนเพื่อสร้าง Draft
+                    ใหม่ก่อนแก้ไขและเผยแพร่ทับเวอร์ชันเดิม
                   </p>
                 </div>
               )}
 
               {!displayedSnapshot ? (
-                <div className="rounded-xl border border-dashed border-white/20 p-8 text-center">
-                  <p className="text-body opacity-75">
+                <div className="rounded-xl border border-dashed border-[var(--admin-border-strong)] bg-[var(--admin-surface-subtle)] p-8 text-center">
+                  <p className="text-body text-[var(--admin-ink-muted)]">
                     ยังไม่มี Wrap Snapshot ของบ้านนี้ กด &ldquo;สร้าง
                     Draft&rdquo; เพื่อคำนวณตัวเลขจากฐานข้อมูล
                   </p>
@@ -653,21 +667,21 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                     return (
                       <div
                         key={slide.id}
-                        className="rounded-xl border border-white/10 bg-white/5 p-4"
+                        className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] p-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="text-caption rounded-md bg-white/10 px-2 py-0.5 font-mono uppercase">
+                            <span className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--admin-ink)] uppercase">
                               {index + 1}. {slide.type}
                             </span>
                             {hasAnyOverride && (
-                              <span className="text-caption rounded-full bg-amber-400/20 px-2.5 py-0.5 font-semibold text-amber-200">
+                              <span className="rounded-full border border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--admin-warning)]">
                                 Overridden
                               </span>
                             )}
                           </div>
 
-                          <label className="flex items-center gap-2 text-sm">
+                          <label className="flex items-center gap-2 text-xs font-medium text-[var(--admin-ink-secondary)]">
                             <input
                               type="checkbox"
                               disabled={!isEditingDraft}
@@ -679,14 +693,14 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                 }))
                               }
                             />
-                            <span className="opacity-80">ซ่อนสไลด์นี้</span>
+                            <span>ซ่อนสไลด์นี้</span>
                           </label>
                         </div>
 
                         <div className="mt-3 space-y-3">
                           {slide.type === "camp_intro" && (
                             <label className="flex flex-col gap-1">
-                              <span className="text-caption opacity-75">
+                              <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
                                 จำนวนวัน (days)
                                 {overridden.has("days") && " · Overridden"}
                               </span>
@@ -710,10 +724,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                       : prev,
                                   )
                                 }
-                                className="text-body w-36 rounded-lg border border-white/15 bg-black/20 px-3 py-1.5 disabled:opacity-50"
+                                className="text-body w-36 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
                               />
                               {validationErrors[`${slide.id}.days`] && (
-                                <span className="text-caption text-rose-300">
+                                <span className="text-xs font-medium text-[var(--admin-danger)]">
                                   {validationErrors[`${slide.id}.days`]}
                                 </span>
                               )}
@@ -722,7 +736,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
                           {slide.type === "badges" && (
                             <label className="flex flex-col gap-1">
-                              <span className="text-caption opacity-75">
+                              <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
                                 จำนวน Badges (เว้นว่าง = null ซ่อนสไลด์)
                                 {overridden.has("count") && " · Overridden"}
                               </span>
@@ -747,10 +761,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                       : prev,
                                   )
                                 }
-                                className="text-body w-44 rounded-lg border border-white/15 bg-black/20 px-3 py-1.5 disabled:opacity-50"
+                                className="text-body w-44 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
                               />
                               {validationErrors[`${slide.id}.count`] && (
-                                <span className="text-caption text-rose-300">
+                                <span className="text-xs font-medium text-[var(--admin-danger)]">
                                   {validationErrors[`${slide.id}.count`]}
                                 </span>
                               )}
@@ -759,7 +773,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
                           {slide.type === "game_score" && (
                             <label className="flex flex-col gap-1">
-                              <span className="text-caption opacity-75">
+                              <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
                                 คะแนนเกม (เว้นว่าง = null ซ่อนสไลด์)
                                 {overridden.has("points") && " · Overridden"}
                               </span>
@@ -784,10 +798,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                       : prev,
                                   )
                                 }
-                                className="text-body w-44 rounded-lg border border-white/15 bg-black/20 px-3 py-1.5 disabled:opacity-50"
+                                className="text-body w-44 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
                               />
                               {validationErrors[`${slide.id}.points`] && (
-                                <span className="text-caption text-rose-300">
+                                <span className="text-xs font-medium text-[var(--admin-danger)]">
                                   {validationErrors[`${slide.id}.points`]}
                                 </span>
                               )}
@@ -796,7 +810,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
                           {slide.type === "house_messages" && (
                             <label className="flex flex-col gap-1">
-                              <span className="text-caption opacity-75">
+                              <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
                                 จำนวนจดหมาย/ข้อความ (เว้นว่าง = null ซ่อนสไลด์)
                                 {overridden.has("count") && " · Overridden"}
                               </span>
@@ -821,10 +835,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                       : prev,
                                   )
                                 }
-                                className="text-body w-44 rounded-lg border border-white/15 bg-black/20 px-3 py-1.5 disabled:opacity-50"
+                                className="text-body w-44 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
                               />
                               {validationErrors[`${slide.id}.count`] && (
-                                <span className="text-caption text-rose-300">
+                                <span className="text-xs font-medium text-[var(--admin-danger)]">
                                   {validationErrors[`${slide.id}.count`]}
                                 </span>
                               )}
@@ -834,7 +848,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                           {slide.type === "staff_letter" && (
                             <div className="space-y-2.5">
                               <label className="flex flex-col gap-1">
-                                <span className="text-caption opacity-75">
+                                <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
                                   ข้อความจดหมายจากพี่บ้าน
                                   {overridden.has("text") && " · Overridden"}
                                 </span>
@@ -857,17 +871,17 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                         : prev,
                                     )
                                   }
-                                  className="text-body w-full rounded-lg border border-white/15 bg-black/20 px-3 py-2 disabled:opacity-50"
+                                  className="text-body w-full rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-2 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
                                 />
                                 {validationErrors[`${slide.id}.text`] && (
-                                  <span className="text-caption text-rose-300">
+                                  <span className="text-xs font-medium text-[var(--admin-danger)]">
                                     {validationErrors[`${slide.id}.text`]}
                                   </span>
                                 )}
                               </label>
 
                               <label className="flex flex-col gap-1">
-                                <span className="text-caption opacity-75">
+                                <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
                                   ลงชื่อท้ายจดหมาย (signoff)
                                   {overridden.has("signoff") && " · Overridden"}
                                 </span>
@@ -890,10 +904,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                         : prev,
                                     )
                                   }
-                                  className="text-body w-full rounded-lg border border-white/15 bg-black/20 px-3 py-1.5 disabled:opacity-50"
+                                  className="text-body w-full rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
                                 />
                                 {validationErrors[`${slide.id}.signoff`] && (
-                                  <span className="text-caption text-rose-300">
+                                  <span className="text-xs font-medium text-[var(--admin-danger)]">
                                     {validationErrors[`${slide.id}.signoff`]}
                                   </span>
                                 )}
@@ -903,7 +917,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
                           {(slide.type === "cover" ||
                             slide.type === "closing") && (
-                            <p className="text-body-sm opacity-65">
+                            <p className="text-xs text-[var(--admin-ink-muted)]">
                               ใช้โครงสร้างมาตรฐานตามธีมบ้าน
                               {activeHouseSummary?.name}
                             </p>

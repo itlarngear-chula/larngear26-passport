@@ -8,10 +8,12 @@ export type AdminNavIconKey =
   | "dashboard"
   | "campers"
   | "houses"
+  | "badges"
   | "messages"
   | "wrap"
   | "letters"
   | "faq"
+  | "wordle"
   | "audit"
   | "admins";
 
@@ -79,6 +81,14 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<AdminNavItem> = [
     permission: "houses.read",
   },
   {
+    id: "badges",
+    label: "เหรียญตรา",
+    href: "/admin/badges",
+    icon: "badges",
+    group: "camp",
+    permission: "badges.read",
+  },
+  {
     id: "messages",
     label: "ข้อความ",
     href: "/admin/messages",
@@ -109,6 +119,14 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<AdminNavItem> = [
     icon: "faq",
     group: "content",
     permission: "faq.manage",
+  },
+  {
+    id: "wordle",
+    label: "Wordle",
+    href: "/admin/wordle",
+    icon: "wordle",
+    group: "content",
+    permission: "wordle.manage",
   },
   {
     id: "admins",
@@ -148,7 +166,8 @@ export function getVisibleAdminNavGroups(
   for (const key of GROUP_ORDER) {
     const items = ADMIN_NAV_ITEMS.filter(
       (item) =>
-        item.group === key && hasAdminRolePermission(adminRole, item.permission),
+        item.group === key &&
+        hasAdminRolePermission(adminRole, item.permission),
     );
     if (items.length > 0) {
       groups.push({
@@ -175,9 +194,7 @@ export function isAdminNavItemActive(
   return normalized === item.href || normalized.startsWith(`${item.href}/`);
 }
 
-export function findAdminNavItemForPath(
-  pathname: string,
-): AdminNavItem | null {
+export function findAdminNavItemForPath(pathname: string): AdminNavItem | null {
   const normalized = normalizePath(pathname);
   // Check non-exact specific prefixes first so `/admin/campers` beats `/admin`
   const specific = ADMIN_NAV_ITEMS.find(
