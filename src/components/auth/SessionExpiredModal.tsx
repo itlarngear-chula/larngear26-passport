@@ -4,7 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authQueryKey } from "@/components/providers/AuthProvider";
-import { Button } from "@/components/ui/Button";
+import { LogIn } from "lucide-react";
+import { SleepyMascotArt } from "@/components/errors/ErrorArt";
+import { errorActionClass } from "@/components/errors/ErrorScreen";
 import { AUTH_ROUTES } from "@/config/routes";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -13,50 +15,6 @@ import {
 } from "@/lib/auth/session-expiry";
 import type { Role } from "@/lib/auth/types";
 import { useDialogFocusTrap } from "./useDialogFocusTrap";
-
-function SessionExpiredIcon() {
-  return (
-    <svg
-      width="58"
-      height="58"
-      viewBox="0 0 40 40"
-      fill="none"
-      aria-hidden
-      className="mb-3"
-    >
-      <circle
-        cx="19"
-        cy="21"
-        r="13.5"
-        fill="#FFD8AF"
-        stroke="#E07B18"
-        strokeWidth="2.5"
-      />
-      <path
-        d="M19 13.5V21L24 23.8"
-        stroke="#081738"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle
-        cx="30"
-        cy="11"
-        r="6"
-        fill="#F43F5E"
-        stroke="#FEFFED"
-        strokeWidth="2"
-      />
-      <path
-        d="M30 8.4V11.3"
-        stroke="#FEFFED"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <circle cx="30" cy="13.8" r="1.1" fill="#FEFFED" />
-    </svg>
-  );
-}
 
 /**
  * Global session-expired modal (IT-01-FE-05).
@@ -125,9 +83,10 @@ export function SessionExpiredModal() {
 
   if (!isOpen) return null;
 
+  // Full-screen takeover in the "swirl" error style (Error pages design).
   return (
     <div
-      className="bg-background-900/60 fixed inset-0 z-50 flex items-center justify-center px-6 backdrop-blur-xs"
+      className="bg-plain-cream text-background-900 fixed inset-0 z-50 overflow-y-auto bg-[url(/images/login-bg.png)] bg-cover bg-center"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="session-expired-title"
@@ -136,30 +95,35 @@ export function SessionExpiredModal() {
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="bg-plain-cream text-background-900 border-background-900/10 w-full max-w-sm rounded-2xl border p-6 shadow-xl outline-none"
+        className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pt-[68px] pb-10 font-sans outline-none"
       >
-        <div className="flex flex-col items-center text-center">
-          <SessionExpiredIcon />
-
-          <h2 id="session-expired-title" className="text-th-h2">
-            เซสชันหมดอายุแล้ว
-          </h2>
-          <p
-            id="session-expired-desc"
-            className="text-body text-background-900/75 mt-2"
-          >
-            กรุณาเข้าสู่ระบบใหม่อีกครั้ง
-          </p>
-
-          <Button
-            variant="navy"
-            size="md"
-            onClick={handleRelogin}
-            className="mt-6 w-full"
-          >
-            เข้าสู่ระบบอีกครั้ง
-          </Button>
+        <div className="flex flex-1 flex-col items-center justify-center gap-6 py-6 text-center">
+          <SleepyMascotArt />
+          <div className="flex flex-col items-center gap-2.5">
+            <h2
+              id="session-expired-title"
+              className="error-sticker text-plain-lavender text-[2rem] leading-normal font-bold"
+            >
+              หมดเวลาเข้าสู่ระบบ
+            </h2>
+            <p
+              id="session-expired-desc"
+              className="bg-plain-cream/90 max-w-[300px] rounded-2xl px-4 py-3 text-[0.9375rem] leading-relaxed"
+            >
+              เพื่อความปลอดภัย ระบบออกจากบัญชีให้อัตโนมัติ เข้าสู่ระบบใหม่ได้เลย
+              ข้อมูลทั้งหมดยังอยู่ครบ
+            </p>
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={handleRelogin}
+          className={errorActionClass("swirl", "primary")}
+        >
+          <LogIn aria-hidden="true" />
+          เข้าสู่ระบบอีกครั้ง
+        </button>
       </div>
     </div>
   );

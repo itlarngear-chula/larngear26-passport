@@ -9,6 +9,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { Toaster, toast } from "sonner";
 import { SessionExpiredModal } from "@/components/auth/SessionExpiredModal";
+import { OfflineBanner } from "@/components/errors/OfflineBanner";
 import {
   isSessionExpiredError,
   notifySessionExpired,
@@ -66,6 +67,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <HouseThemeProvider>{children}</HouseThemeProvider>
         <SessionExpiredModal />
       </AuthProvider>
+      <OfflineBanner />
       {/* No toast design in Figma yet; styled from the design tokens. */}
       <Toaster
         position="top-center"

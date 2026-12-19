@@ -1,0 +1,105 @@
+/*
+ * Error screens (not-found, error, 403, offline, session expired).
+ * Every animation is decoration only and stops under reduced motion;
+ * each element's resting style is its finished look.
+ */
+
+/* Lavender heading with a navy outline painted under the fill, readable on
+   top of the paint swirls (same treatment as the camper login heading). */
+.error-sticker {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 6px var(--color-background-900);
+  text-shadow: 0 0 12px var(--color-plain-cream);
+}
+
+@keyframes error-float {
+  from {
+    transform: translateY(-8px) rotate(-8deg);
+  }
+  to {
+    transform: translateY(8px) rotate(-4deg);
+  }
+}
+
+@keyframes error-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes error-jam {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(14deg);
+  }
+  82% {
+    transform: rotate(8deg);
+  }
+  88% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes error-ping {
+  from {
+    transform: scale(0.6);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@keyframes error-nod {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+
+@keyframes error-drop-in {
+  from {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+}
+
+.error-float {
+  animation: error-float 3.2s ease-in-out infinite alternate;
+}
+.error-orbit {
+  animation: error-spin 40s linear infinite;
+}
+.error-jam {
+  animation: error-jam 3s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+.error-ping {
+  opacity: 0;
+  animation: error-ping 2.2s ease-out infinite;
+}
+.error-nod {
+  animation: error-nod 2.4s ease-in-out infinite alternate;
+  transform-origin: 50% 90%;
+}
+.error-drop-in {
+  animation: error-drop-in 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error-float,
+  .error-orbit,
+  .error-jam,
+  .error-ping,
+  .error-nod,
+  .error-drop-in {
+    animation: none;
+  }
+}

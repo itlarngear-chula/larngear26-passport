@@ -4,6 +4,7 @@ import { ChevronLeft, Star } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { InlineError, InlineErrorRow } from "@/components/errors/InlineError";
 import { Button } from "@/components/ui/Button";
 import { IconButton } from "@/components/ui/IconButton";
 import { TextField } from "@/components/ui/TextField";
@@ -124,6 +125,28 @@ export default function ComponentPreview() {
         <Button size="sm" onClick={() => failing.mutate()}>
           mutation meta.errorMessage
         </Button>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-th-h2 text-background-900">InlineError</h2>
+        <div className="bg-background-900 rounded-3xl bg-[url(/images/badges/bg-cosmos.png)] bg-cover p-6">
+          <InlineError
+            tone="dark"
+            title="โหลดต้นคริสต์มาสไม่สำเร็จ"
+            description="ข้อมูลยังมาไม่ถึง ลองโหลดใหม่อีกครั้งนะ"
+            onRetry={() => toast("retry")}
+          />
+        </div>
+        <InlineError
+          tone="light"
+          title="ดึงรายชื่อสมาชิกบ้านไม่ได้"
+          description="ลองใหม่อีกครั้ง ถ้ายังไม่ได้ให้แจ้งพี่สตาฟ"
+          onRetry={() => toast("retry")}
+        />
+        <InlineErrorRow
+          message="ส่งข้อความไม่สำเร็จ"
+          onRetry={() => toast("retry")}
+        />
       </section>
     </main>
   );
