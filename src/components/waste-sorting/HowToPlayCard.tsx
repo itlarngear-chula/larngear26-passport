@@ -32,7 +32,7 @@ export function HowToPlayCard({ onClose }: HowToPlayCardProps) {
       }}
     >
       <GameCard
-        isTall
+        picture="card-tall"
         ref={cardRef}
         role="dialog"
         aria-modal="true"
