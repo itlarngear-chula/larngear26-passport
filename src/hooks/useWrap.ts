@@ -49,6 +49,11 @@ export function useMyWrap(options?: { enabled?: boolean }): UseMyWrapResult {
     queryFn: getMyWrap,
     enabled: options?.enabled ?? true,
     staleTime: 5 * 60 * 1000,
+    // The API owns the opening gate. Recheck a closed Wrap periodically so a
+    // camper already on Home sees it once it opens, without using device time.
+    refetchInterval: (query) =>
+      query.state.data?.status === "ready" ? false : 60 * 1000,
+    refetchOnWindowFocus: true,
     retry: shouldRetryWrapQuery,
   });
 

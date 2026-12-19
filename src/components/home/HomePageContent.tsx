@@ -8,6 +8,7 @@ import { HomeFaqSection } from "./HomeFaqSection";
 import { HomeHeader } from "./HomeHeader";
 import LoginButton from "./LoginButton";
 import { HomeSponsorsSection } from "./HomeSponsorsSection";
+import { HomeWrapEntry } from "./HomeWrapEntry";
 
 export function HomePageContent() {
   const { status } = useAuth();
@@ -21,10 +22,12 @@ export function HomePageContent() {
       >
         {isCamper && <HomeHeader />}
 
+        {isCamper && <HomeWrapEntry />}
+
         {/* Hero: top at y=204 in Figma (header is 56px tall for campers) */}
         <section
           className={`relative z-10 flex w-full flex-col items-center gap-6 px-6 text-center ${
-            isCamper ? "mt-[148px]" : "mt-[204px]"
+            isCamper ? "" : "mt-[204px]"
           }`}
         >
           <Image
@@ -43,6 +46,8 @@ export function HomePageContent() {
             </p>
           </div>
         </section>
+
+        {/* {isCamper && <HomeWrapEntry />} */}
 
         {/* Login button: 354×56, 165px below the hero */}
         {showLogin && (
