@@ -1,5 +1,5 @@
 /**
- * Seeds the 5 starting Wordle words ([12] IT-12-BE-01 / IT-209).
+ * Seeds the 4 starting Wordle words (3 daily + bonus) ([12] IT-12-BE-01 / IT-209).
  *
  * Idempotent: rows are upserted on (kind, day) with ignoreDuplicates, so
  * running it again adds nothing and keeps any edits an Admin made since.
@@ -15,7 +15,7 @@ export type WordleKind = "daily" | "bonus";
 
 export interface WordleWordSeed {
   kind: WordleKind;
-  /** 1-4 for daily words, null for the bonus word. */
+  /** 1-3 for daily words, null for the bonus word. */
   day: number | null;
   /** As players read it, with spaces between words, e.g. "SEE YOU AT CU". */
   phrase: string;
@@ -35,8 +35,9 @@ export interface WordleWordRow {
 }
 
 /**
- * Camp runs 22-25 December 2026, Bangkok time. Each daily word opens at 18:00
- * and closes at 23:59 of the same camp day (closes_at is exclusive).
+ * Wordle runs on camp Days 1-3 (22-24 December 2026, Bangkok time). Each daily
+ * word opens at 18:00 and closes at 23:59 of the same day (closes_at is
+ * exclusive).
  */
 function campDay(day: number): Pick<WordleWordSeed, "opens_at" | "closes_at"> {
   const date = `2026-12-${String(21 + day).padStart(2, "0")}`;
@@ -50,14 +51,14 @@ export const WORDLE_WORD_SEEDS: ReadonlyArray<WordleWordSeed> = [
   { kind: "daily", day: 1, phrase: "ADMISSION", hint: null, ...campDay(1) },
   { kind: "daily", day: 2, phrase: "SIXSEVEN", hint: null, ...campDay(2) },
   { kind: "daily", day: 3, phrase: "NIAOKAI", hint: null, ...campDay(3) },
-  { kind: "daily", day: 4, phrase: "SEE YOU AT CU", hint: null, ...campDay(4) },
   {
     kind: "bonus",
     day: null,
     phrase: "ITIM SKIBIDI",
     hint: null,
     opens_at: campDay(1).opens_at,
-    closes_at: campDay(4).closes_at,
+    // Unlocked by a correct Day 3 answer; closes with Day 3.
+    closes_at: campDay(3).closes_at,
   },
 ];
 
@@ -88,8 +89,8 @@ export function validateWordleSeedData(seeds: ReadonlyArray<WordleWordSeed>): {
     const before = errors.length;
 
     if (seed.kind === "daily") {
-      if (!Number.isInteger(seed.day) || seed.day! < 1 || seed.day! > 4) {
-        errors.push(`${label}: a daily word needs day 1-4.`);
+      if (!Number.isInteger(seed.day) || seed.day! < 1 || seed.day! > 3) {
+        errors.push(`${label}: a daily word needs day 1-3.`);
       }
     } else if (seed.kind === "bonus") {
       if (seed.day !== null)

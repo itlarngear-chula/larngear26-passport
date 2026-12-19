@@ -2,9 +2,10 @@
 
 - Migration: `supabase/migrations/20261219100000_wordle.sql`
 - Seed script: `scripts/seed-wordle.ts` (`pnpm seed:wordle`)
-- Tests: `supabase/tests/wordle.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
+- Gear view: `supabase/migrations/20261219100100_wordle_gear_stats.sql`
+- Tests: `supabase/tests/wordle.test.sql` and `supabase/tests/wordle_gear_stats.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
 
-Wordle has 4 daily words (one per camp day) and one bonus word. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
+Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still accepts `day` 1-4, but the game uses Days 1-3 only and the API ignores any Day 4 row. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
 
 ## Access
 
@@ -16,7 +17,7 @@ All four tables have RLS enabled with no policies, and `anon` and `authenticated
 
 ### `public.wordle_words`
 
-The 4 daily words and the bonus word.
+The daily words and the bonus word.
 
 | Column       | Type          | Constraints / Notes                                                                                            |
 | ------------ | ------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -91,16 +92,31 @@ A camper's first correct bonus guess.
 
 ---
 
+## Views
+
+### `public.wordle_gear_stats`
+
+What the mini-game Gear recalculation (`gear_game_inputs()`, IT-204) reads for Wordle. Only **Day 1 and Day 2** award Gear (10,000 each, at most 20,000 per house), so the view has rows for those days only. Day 3 and the bonus word award no Gear; recalculation sees no row for them and sets their target to 0. This is kept apart from `gear_config.gear_days`, which Waste Sorting shares and which still includes Day 3.
+
+| Column            | Type      | Notes                                                                          |
+| ----------------- | --------- | ------------------------------------------------------------------------------ |
+| `house_id`        | `uuid`    | The camper's **current** house                                                 |
+| `day`             | `integer` | `1` or `2`, from the word                                                      |
+| `correct_campers` | `integer` | Active campers (`deactivated_at IS NULL`) whose answer for that day is correct |
+
+Campers are counted by their current house and active status, the same roster recalculation uses for the denominator, so the fraction cannot go above 1. A house with no correct answers for a day has no row. No client or API role can read the view, `service_role` included; only the `SECURITY DEFINER` recalculation function reads it.
+
+---
+
 ## Seed
 
-`pnpm seed:wordle` upserts the 5 starting words on `(kind, day)` with `ignoreDuplicates`, so running it again adds nothing and keeps changes an Admin made. `--dry-run` prints the words without touching the database. It needs `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) and `SUPABASE_SERVICE_ROLE_KEY`.
+`pnpm seed:wordle` upserts the 4 starting words on `(kind, day)` with `ignoreDuplicates`, so running it again adds nothing and keeps changes an Admin made. `--dry-run` prints the words without touching the database. It needs `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) and `SUPABASE_SERVICE_ROLE_KEY`.
 
-| Slot  | Answer        | Pattern     | Open (Bangkok time)               |
-| ----- | ------------- | ----------- | --------------------------------- |
-| Day 1 | `ADMISSION`   | `{9}`       | 22 Dec 2026 18:00 to 23:59        |
-| Day 2 | `SIXSEVEN`    | `{8}`       | 23 Dec 2026 18:00 to 23:59        |
-| Day 3 | `NIAOKAI`     | `{7}`       | 24 Dec 2026 18:00 to 23:59        |
-| Day 4 | `SEEYOUATCU`  | `{3,3,2,2}` | 25 Dec 2026 18:00 to 23:59        |
-| Bonus | `ITIMSKIBIDI` | `{4,7}`     | 22 Dec 2026 18:00 to 25 Dec 23:59 |
+| Slot  | Answer        | Pattern | Open (Bangkok time)               |
+| ----- | ------------- | ------- | --------------------------------- |
+| Day 1 | `ADMISSION`   | `{9}`   | 22 Dec 2026 18:00 to 23:59        |
+| Day 2 | `SIXSEVEN`    | `{8}`   | 23 Dec 2026 18:00 to 23:59        |
+| Day 3 | `NIAOKAI`     | `{7}`   | 24 Dec 2026 18:00 to 23:59        |
+| Bonus | `ITIMSKIBIDI` | `{4,7}` | 22 Dec 2026 18:00 to 24 Dec 23:59 |
 
 Hints are empty for now. Edit `WORDLE_WORD_SEEDS` before the first seed, or update the rows afterwards; re-running the seed does not overwrite existing rows.

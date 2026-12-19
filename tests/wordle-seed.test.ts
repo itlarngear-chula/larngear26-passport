@@ -7,7 +7,7 @@ import {
   type WordleWordSeed,
 } from "../scripts/seed-wordle.ts";
 
-test("the seed has the 5 starting words with their patterns", () => {
+test("the seed has 3 daily words and the bonus with their patterns", () => {
   const { rows, errors } = validateWordleSeedData(WORDLE_WORD_SEEDS);
   assert.deepEqual(errors, []);
   assert.deepEqual(
@@ -16,7 +16,6 @@ test("the seed has the 5 starting words with their patterns", () => {
       ["daily", 1, "ADMISSION", [9]],
       ["daily", 2, "SIXSEVEN", [8]],
       ["daily", 3, "NIAOKAI", [7]],
-      ["daily", 4, "SEEYOUATCU", [3, 3, 2, 2]],
       ["bonus", null, "ITIMSKIBIDI", [4, 7]],
     ],
   );
@@ -25,14 +24,14 @@ test("the seed has the 5 starting words with their patterns", () => {
 test("each daily word opens 18:00 and closes 23:59 Bangkok time", () => {
   const { rows } = validateWordleSeedData(WORDLE_WORD_SEEDS);
   for (const r of rows.filter((w) => w.kind === "daily")) {
-    const date = `2026-12-${20 + r.day! + 1}`;
-    // 18:00 and 23:59 +07:00 are 11:00 and 16:59 UTC on the same date.
+    const date = `2026-12-${21 + r.day!}`;
+    // 18:00 and 23:59 at +07:00 are 11:00 and 16:59 UTC on the same date.
     assert.equal(new Date(r.opens_at).toISOString(), `${date}T11:00:00.000Z`);
     assert.equal(new Date(r.closes_at).toISOString(), `${date}T16:59:00.000Z`);
   }
 });
 
-test("the bonus word spans Day 1 opening to Day 4 closing", () => {
+test("the bonus word opens with Day 1 and closes with Day 3", () => {
   const { rows } = validateWordleSeedData(WORDLE_WORD_SEEDS);
   const bonus = rows.find((w) => w.kind === "bonus")!;
   assert.equal(
@@ -41,7 +40,7 @@ test("the bonus word spans Day 1 opening to Day 4 closing", () => {
   );
   assert.equal(
     new Date(bonus.closes_at).toISOString(),
-    "2026-12-25T16:59:00.000Z",
+    "2026-12-24T16:59:00.000Z",
   );
 });
 
@@ -63,15 +62,15 @@ test("validateWordleSeedData rejects bad words", () => {
   };
   const { rows, errors } = validateWordleSeedData([
     { ...base, phrase: "lower" },
-    { ...base, day: 5 },
+    { ...base, day: 4 },
     { ...base, day: 1, phrase: "TWO  SPACES" },
     { ...base, kind: "bonus", day: 2 },
     { ...base, day: 3, closes_at: base.opens_at },
-    { ...base, day: 4, hint: "  " },
+    { ...base, day: 2, hint: "  " },
   ]);
   assert.equal(rows.length, 0);
   assert.ok(errors.some((e) => e.includes("uppercase")));
-  assert.ok(errors.some((e) => e.includes("day 1-4")));
+  assert.ok(errors.some((e) => e.includes("day 1-3")));
   assert.ok(errors.some((e) => e.includes("duplicate daily:1")));
   assert.ok(errors.some((e) => e.includes("bonus word has no day")));
   assert.ok(errors.some((e) => e.includes("before closes_at")));
