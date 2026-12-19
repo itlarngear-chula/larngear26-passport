@@ -54,6 +54,41 @@ test("validateAdminWordleDraft accepts valid multi-word answers and rejects inva
   assert.ok(tooLong.errors.answer);
   assert.equal(tooLong.errors.opensAtLocal, undefined);
 
+  // Rejects single word >11 letters, accepts 11-letter word and 32-letter multi-word
+  const tooLongWord = validateAdminWordleDraft(
+    {
+      answer: "ENGINEERINGG",
+      hint: "คำใบ้",
+      opensAtLocal: "",
+      closesAtLocal: "",
+    },
+    true,
+  );
+  assert.ok(tooLongWord.errors.answer?.includes("11"));
+
+  const maxSingleWord = validateAdminWordleDraft(
+    {
+      answer: "ENGINEERING",
+      hint: "คำใบ้",
+      opensAtLocal: "",
+      closesAtLocal: "",
+    },
+    true,
+  );
+  assert.deepEqual(maxSingleWord.errors, {});
+
+  const maxMultiWord = validateAdminWordleDraft(
+    {
+      answer: "AAAAAAAA BBBBBBBB CCCCCCCC DDDDDDDD",
+      hint: "คำใบ้",
+      opensAtLocal: "",
+      closesAtLocal: "",
+    },
+    true,
+  );
+  assert.deepEqual(maxMultiWord.errors, {});
+  assert.equal(maxMultiWord.totalLetters, 32);
+
   // Rejects blank hint and inverted schedule window
   const badSchedule = validateAdminWordleDraft(
     {
