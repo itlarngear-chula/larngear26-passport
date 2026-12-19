@@ -36,5 +36,7 @@ export function useTree() {
     // Every load picks new messages, so load again only when the camper asks.
     staleTime: Infinity,
     retry: shouldRetry,
+    // Offline, fail and tell the camper instead of waiting silently.
+    networkMode: "always",
   });
 }

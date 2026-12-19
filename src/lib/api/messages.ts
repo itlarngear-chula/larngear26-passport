@@ -10,10 +10,16 @@ import { ApiError, apiRequest } from "./request";
 
 const MESSAGES_PATH = "/api/messages";
 
+/** When the server never answers, fail so the camper can try again. */
+export const LOAD_TIMEOUT_MS = 10_000;
+const POST_TIMEOUT_MS = 15_000;
+
 const realMessagesApi = {
   /** Today's tree. Every call picks other campers' messages again. */
   getTree(): Promise<TreeResponse> {
-    return apiRequest<TreeResponse>(MESSAGES_PATH);
+    return apiRequest<TreeResponse>(MESSAGES_PATH, {
+      signal: AbortSignal.timeout(LOAD_TIMEOUT_MS),
+    });
   },
 
   /**
@@ -24,6 +30,7 @@ const realMessagesApi = {
     return apiRequest<PostMessageResponse>(MESSAGES_PATH, {
       method: "POST",
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(POST_TIMEOUT_MS),
     });
   },
 };
