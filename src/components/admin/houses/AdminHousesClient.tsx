@@ -47,7 +47,13 @@ function OnboardingRing({ percent }: { percent: number }) {
 
 const FALLBACK_HOUSE_MASCOT = "/images/badges/mascot-stamp.png";
 
-function HouseOverviewCard({ house }: { house: AdminHouse }) {
+function HouseOverviewCard({
+  house,
+  index,
+}: {
+  house: AdminHouse;
+  index: number;
+}) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const percent = computeOnboardingPercent(
     house.memberCount,
@@ -57,30 +63,60 @@ function HouseOverviewCard({ house }: { house: AdminHouse }) {
     house.imageReference && failedSrc !== house.imageReference
       ? house.imageReference
       : FALLBACK_HOUSE_MASCOT;
+  const houseNumber = String(index + 1).padStart(2, "0");
 
   return (
     <Link
       href={`/admin/houses/${house.id}`}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] transition hover:-translate-y-0.5 hover:border-[var(--admin-primary-border)] hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-primary)]"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] transition hover:-translate-y-0.5 hover:border-[var(--admin-primary-border)] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--admin-primary)]"
     >
-      {/* Top Color Band + Mascot */}
+      {/* Rich Color Band + Blurred Flag Atmosphere + Framed Pennant */}
       <div
-        className="relative flex h-24 items-end justify-end overflow-hidden px-4 pt-2"
+        className="relative flex h-36 items-center justify-between overflow-hidden px-5 py-3"
         style={{
           backgroundColor: house.color || "var(--admin-primary-soft)",
         }}
       >
+        {/* Soft blurred flag backdrop */}
         <img
           src={mascotSrc}
           alt=""
           aria-hidden="true"
-          onError={() => {
-            if (mascotSrc !== FALLBACK_HOUSE_MASCOT) {
-              setFailedSrc(mascotSrc);
-            }
-          }}
-          className="-mb-1 h-22 w-22 object-contain drop-shadow-sm transition group-hover:scale-105"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-35 blur-md select-none"
         />
+        {/* Subtle scrim for crisp left-side number & badge */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[var(--admin-backdrop)] via-transparent to-transparent opacity-65"
+        />
+
+        {/* Left: Decorative House Number */}
+        <div className="relative z-10 flex flex-col justify-between self-stretch py-1">
+          <span className="inline-flex w-fit items-center rounded-full bg-[var(--admin-surface)]/90 px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-ink)] shadow-xs backdrop-blur-xs">
+            บ้าน {index + 1}
+          </span>
+          <span
+            aria-hidden="true"
+            className="font-mono text-4xl leading-none font-black tracking-tight text-[var(--admin-sidebar-ink)] drop-shadow-sm select-none"
+          >
+            {houseNumber}
+          </span>
+        </div>
+
+        {/* Right: Framed Hanging Flag */}
+        <div className="relative z-10 flex h-28 shrink-0 rotate-2 items-center justify-center overflow-hidden rounded-xl bg-[var(--admin-surface)]/90 p-1 shadow-lg ring-2 ring-[var(--admin-surface)]/80 transition duration-200 group-hover:scale-105 group-hover:rotate-0">
+          <img
+            src={mascotSrc}
+            alt=""
+            aria-hidden="true"
+            onError={() => {
+              if (mascotSrc !== FALLBACK_HOUSE_MASCOT) {
+                setFailedSrc(mascotSrc);
+              }
+            }}
+            className="h-full w-auto max-w-[92px] rounded-lg object-cover"
+          />
+        </div>
       </div>
 
       {/* Card Body */}
@@ -149,8 +185,8 @@ export function AdminHousesClient() {
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {houses.map((house) => (
-              <HouseOverviewCard key={house.id} house={house} />
+            {houses.map((house, index) => (
+              <HouseOverviewCard key={house.id} house={house} index={index} />
             ))}
           </div>
         )}
