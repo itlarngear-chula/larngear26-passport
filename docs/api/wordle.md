@@ -1,8 +1,9 @@
 # Wordle API Contract (`[12]`)
 
 - Schema: [`docs/db/wordle.md`](../db/wordle.md) (`IT-12-BE-01`)
-- Server code: `src/lib/wordle/*`, `src/app/api/wordle/*`
-- FE types: `src/types/wordle.ts` (`IT-12-FE-01`). Server wire types in `src/lib/wordle/types.ts` mirror them field for field.
+- Server code: `src/lib/wordle/*`, `src/app/api/wordle/*`, `src/app/api/admin/wordle/*`
+- FE types: `src/types/wordle.ts` (`IT-12-FE-01`). Server wire types in `src/lib/wordle/types.ts` mirror them field for field. Admin wire types (`AdminWordle*`) are in `src/lib/wordle/types.ts`.
+- Sections: [Camper Endpoints](#camper-endpoints-it-12-be-02) · [Admin Endpoints](#admin-endpoints-it-12-be-03)
 
 ## Camper Endpoints (`IT-12-BE-02`)
 
@@ -306,3 +307,263 @@ Cache-Control: no-store
 
 { "error": { "code": "RATE_LIMITED", "retryAfter": 4 } }
 ```
+
+---
+
+## Admin Endpoints (`IT-12-BE-03`)
+
+Admins use these endpoints to manage the 3 daily words and the bonus word, and to see per-house results. The dashboard UI is `[07]`; FE integration is `IT-12-FE-05`.
+
+### Rules that apply to every Admin endpoint
+
+- Every endpoint needs an **Admin session** with the `wordle.manage` permission. Both Admin roles (`staff` and `super_admin`) have it (see [`docs/api/admin.md`](admin.md#permissions)). The route calls `requireAdminPermission`, which calls `requireAdmin()`. **A Camper session gets `403 FORBIDDEN`** on every route, and nothing is read or written.
+- `PUT` also needs a same-origin request (`Origin` / `Sec-Fetch-Site`). A cross-origin `PUT` gets `403 FORBIDDEN` before the database is touched.
+- Every response is `Cache-Control: no-store`.
+- **These responses contain the answers.** Never cache them or show them to Campers.
+- The acting Admin comes from the session, never from the request. Every change is recorded (see [Audit](#audit)).
+- Timestamps in responses are ISO-8601 UTC strings. Errors use the [error body](#error-body) above.
+
+### Admin error codes
+
+| Code                | HTTP | When                                                                                                       | `details`                                     |
+| ------------------- | ---- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `VALIDATION_ERROR`  | 400  | Bad JSON or non-object body, missing/unknown field, invalid `answer`, `hint`, times, or `id`               | field name -> message                         |
+| `WORD_HAS_ANSWERS`  | 409  | The new answer changes the **letters** of a word campers have answered, and `confirmRegrade` is not `true` | `answerCount`, `confirmRegrade` (explanation) |
+| `NOT_FOUND`         | 404  | No Day 1-3 or bonus word has this `id` (a Day 4 row cannot be edited)                                      | `id`                                          |
+| `FORBIDDEN`         | 403  | Camper session, or cross-origin `PUT`                                                                      |                                               |
+| `UNAUTHORIZED`      | 401  | No session                                                                                                 |                                               |
+| `SESSION_EXPIRED`   | 401  | Session expired                                                                                            |                                               |
+| `PAYLOAD_TOO_LARGE` | 413  | `PUT` body over 4 KiB                                                                                      |                                               |
+| `INTERNAL_ERROR`    | 500  | Unexpected server or database error                                                                        |                                               |
+
+---
+
+### `GET /api/admin/wordle/words`
+
+Lists the Day 1, Day 2 and Day 3 words in that order, then the bonus word. A Day 4 row, if one is left in the database, is not listed.
+
+**Response `200 OK`**
+
+```json
+{
+  "words": [
+    {
+      "id": "6f9139f0-4dc5-448b-871c-a52414fda71f",
+      "kind": "daily",
+      "day": 1,
+      "answer": "ADMISSION",
+      "pattern": [9],
+      "totalLength": 9,
+      "hint": "A way in",
+      "opensAt": "2026-12-22T11:00:00.000Z",
+      "closesAt": "2026-12-22T16:59:00.000Z",
+      "awardsGear": true,
+      "answerCount": 42,
+      "updatedAt": "2026-12-20T03:15:00.000Z",
+      "updatedBy": "34034794-e8dc-4a76-b406-d80b0260a86d"
+    },
+    {
+      "id": "7acaa27f-89c4-4f45-812e-6ea03c6cf672",
+      "kind": "bonus",
+      "day": null,
+      "answer": "ITIM SKIBIDI",
+      "pattern": [4, 7],
+      "totalLength": 11,
+      "hint": null,
+      "opensAt": "2026-12-22T11:00:00.000Z",
+      "closesAt": "2026-12-24T16:59:00.000Z",
+      "awardsGear": false,
+      "answerCount": 0,
+      "updatedAt": "2026-12-19T00:00:00.000Z",
+      "updatedBy": null
+    }
+  ]
+}
+```
+
+| Field         | Meaning                                                                                                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `day`         | `1`-`3` for a daily word, `null` for the bonus word                                                                                                                               |
+| `answer`      | The answer with a space between words (from `pattern`), so it can be sent back unchanged in `PUT`                                                                                 |
+| `awardsGear`  | `true` for Days 1 and 2 only                                                                                                                                                      |
+| `answerCount` | Answers already stored: submissions for a daily word, **all bonus guesses** for the bonus word. Above `0` means the [edit rule](#editing-a-word-that-already-has-answers) applies |
+| `updatedBy`   | Admin who last edited the word through this API, or `null`                                                                                                                        |
+
+---
+
+### `PUT /api/admin/wordle/words/:id`
+
+Replaces the word's answer, hint and open/close times. Every editable field is required: send back what you got from `GET` and change what you need. `pattern` is never sent; it is **derived from the spaces in `answer`**.
+
+**Request** (`Content-Type: application/json`, max 4 KiB)
+
+```json
+{
+  "answer": "see you at cu",
+  "hint": "What we say on the last day",
+  "opensAt": "2026-12-22T18:00:00+07:00",
+  "closesAt": "2026-12-22T23:59:00+07:00"
+}
+```
+
+| Field            | Type           | Rules                                                                                                                                                                                                                                                                          |
+| ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `answer`         | string         | Required. **Only letters `A-Z` (any case) and the space character.** At most **128 characters** as sent, at most **64 letters** (spaces not counted) and at most **8 words**. Normalized: uppercased, leading/trailing spaces dropped, a run of spaces counts as one separator |
+| `hint`           | string \| null | Required. Trimmed; at most **300 characters**. `null`, `""` or only whitespace clears the hint                                                                                                                                                                                 |
+| `opensAt`        | string         | Required. ISO-8601 **with a timezone** (`Z` or `+07:00`), e.g. `2026-12-22T18:00:00+07:00`                                                                                                                                                                                     |
+| `closesAt`       | string         | Required. Same format; must be after `opensAt`. Exclusive: campers can answer until just before it                                                                                                                                                                             |
+| `confirmRegrade` | boolean        | Optional, default `false`. See [the edit rule](#editing-a-word-that-already-has-answers)                                                                                                                                                                                       |
+
+Any other field (including `pattern`, `kind` and `day`) is a `VALIDATION_ERROR`. The word's slot (Day 1-3 or bonus) cannot be changed.
+
+**Normalization examples**
+
+| `answer` sent         | Stored `answer` | Derived `pattern` | Returned `answer` |
+| --------------------- | --------------- | ----------------- | ----------------- |
+| `"niaokai"`           | `NIAOKAI`       | `[7]`             | `NIAOKAI`         |
+| `" itim  skibidi "`   | `ITIMSKIBIDI`   | `[4, 7]`          | `ITIM SKIBIDI`    |
+| `"See You At CU"`     | `SEEYOUATCU`    | `[3, 3, 2, 2]`    | `SEE YOU AT CU`   |
+| `"ADM1SSION"`         | rejected        |                   |                   |
+| `"ÉCOLE"`, `"สวัสดี"` | rejected        |                   |                   |
+
+**Response `200 OK`**
+
+```json
+{
+  "word": {
+    "id": "6f9139f0-4dc5-448b-871c-a52414fda71f",
+    "kind": "daily",
+    "day": 1,
+    "answer": "SEE YOU AT CU",
+    "pattern": [3, 3, 2, 2],
+    "totalLength": 10,
+    "hint": "What we say on the last day",
+    "opensAt": "2026-12-22T11:00:00.000Z",
+    "closesAt": "2026-12-22T16:59:00.000Z",
+    "awardsGear": true,
+    "answerCount": 0,
+    "updatedAt": "2026-12-20T03:15:00.000Z",
+    "updatedBy": "34034794-e8dc-4a76-b406-d80b0260a86d"
+  },
+  "changedFields": ["answer", "pattern", "hint"],
+  "regradedCount": 0
+}
+```
+
+- `changedFields`: which of `answer`, `pattern`, `hint`, `opensAt` and `closesAt` changed. `[]` means the request matched what was stored: nothing is written and nothing is audited.
+- `regradedCount`: stored answers whose `isCorrect` changed because of this edit (only non-zero with `confirmRegrade`).
+
+**Validation error example** (`400`)
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "details": {
+      "answer": "answer may contain only letters A-Z and spaces.",
+      "closesAt": "closesAt must be after opensAt."
+    }
+  }
+}
+```
+
+All invalid fields are reported together. Possible `answer` messages: must be a string; only letters A-Z and spaces; at least one letter; at most 128 characters including spaces; at most 8 words; at most 64 letters.
+
+#### Editing a word that already has answers
+
+**Decision: changing the answer's letters after campers have answered is rejected unless the request explicitly confirms a regrade.**
+
+| Change                                                                               | No answers yet | Has answers (`answerCount > 0`)                                                        |
+| ------------------------------------------------------------------------------------ | -------------- | -------------------------------------------------------------------------------------- |
+| `hint`, `opensAt`, `closesAt`                                                        | Allowed        | Allowed                                                                                |
+| Spacing only, same letters (e.g. `ITIMSKIBIDI` -> `ITIM SKIBIDI`; changes `pattern`) | Allowed        | Allowed: no answer's correctness changes                                               |
+| Different letters                                                                    | Allowed        | `409 WORD_HAS_ANSWERS`, nothing changes. Resend with `"confirmRegrade": true` to apply |
+
+With `"confirmRegrade": true`, in **one transaction**:
+
+- **Daily word:** every submission for that word is regraded: `isCorrect` becomes `guess == new answer`. A guess whose length no longer matches is simply incorrect. Campers keep their one submission; they cannot answer again.
+- **Bonus word:** every bonus guess is regraded, and the solves are rebuilt from each camper's first correct guess (so `solvedAt` becomes that guess's time).
+- Gear (Days 1-2) follows automatically: the Gear recalculation reads the regraded results.
+- Regrading **Day 3** changes who has the bonus unlocked. Bonus guesses and solves already stored are kept.
+- Camper feedback is computed at read time, so `GET /api/wordle/status` shows feedback against the new answer straight away.
+
+The edit locks the word row (and, for the bonus, blocks new bonus guesses) until it commits, so every answer already stored is counted and regraded. Known limit: the Camper endpoints grade a guess before storing it, so a guess graded in the few milliseconds before the edit commits, and stored just after it, keeps the grade from the old answer. Edit a word while it is open only when you must.
+
+```json
+{
+  "error": {
+    "code": "WORD_HAS_ANSWERS",
+    "details": {
+      "answerCount": "42",
+      "confirmRegrade": "Campers have already answered this word. Send confirmRegrade: true to change the answer and regrade their answers."
+    }
+  }
+}
+```
+
+The FE should show `answerCount` in a confirmation dialog and resend the same body with `"confirmRegrade": true` only after the Admin confirms.
+
+#### Audit
+
+Every edit that changes something writes one `admin_audit_log` entry in the same transaction as the change, readable through `GET /api/admin/audit?action=wordle.words.update` (Super Admin):
+
+```json
+{
+  "adminId": "34034794-e8dc-4a76-b406-d80b0260a86d",
+  "action": "wordle.words.update",
+  "entityType": "wordle_word",
+  "entityId": "6f9139f0-4dc5-448b-871c-a52414fda71f",
+  "meta": {
+    "changedFields": ["answer", "pattern", "hint"],
+    "before": { "answer": "ADMISSION", "pattern": [9] },
+    "after": { "answer": "SEEYOUATCU", "pattern": [3, 3, 2, 2] },
+    "answerCount": 0,
+    "regradedCount": 0
+  }
+}
+```
+
+`before` / `after` hold the changed `answer`, `pattern`, `opensAt` and `closesAt`. The hint is free text, so the log records only that it changed (in `changedFields`), not its content. The word itself also keeps `updatedBy` / `updatedAt`.
+
+**Errors:** `VALIDATION_ERROR`, `WORD_HAS_ANSWERS`, `NOT_FOUND`, `FORBIDDEN`, `PAYLOAD_TOO_LARGE`, plus the shared session errors.
+
+---
+
+### `GET /api/admin/wordle/summary`
+
+Per-house results. **No camper names, IDs or guesses are included.**
+
+**Response `200 OK`**
+
+```json
+{
+  "generatedAt": "2026-12-24T13:10:00.000Z",
+  "houses": [
+    {
+      "houseId": "11111111-1111-4111-8111-111111111209",
+      "name": "Alpha",
+      "color": "#3366ff",
+      "members": 30,
+      "days": [
+        { "day": 1, "answered": 28, "correct": 21 },
+        { "day": 2, "answered": 25, "correct": 9 },
+        { "day": 3, "answered": 4, "correct": 2 }
+      ],
+      "bonusSolves": 1
+    }
+  ]
+}
+```
+
+| Field             | Meaning                                                              |
+| ----------------- | -------------------------------------------------------------------- |
+| `houses`          | Every house, sorted by `name`, including houses with no answers      |
+| `members`         | Active campers currently in the house                                |
+| `days`            | Always Days 1, 2 and 3 in order, with zeros before a day has answers |
+| `days[].answered` | Those members who have submitted that day's answer                   |
+| `days[].correct`  | Those members whose answer is correct                                |
+| `bonusSolves`     | Those members who have solved the bonus                              |
+
+Counts use each camper's **current** house and only **active** (not deactivated) campers, the same roster the Gear recalculation uses (`wordle_gear_stats`). So `correct` never exceeds `members`, and a reassigned camper's answers move with them.
+
+**Errors:** `FORBIDDEN`, plus the shared session errors.

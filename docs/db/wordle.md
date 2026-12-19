@@ -3,7 +3,8 @@
 - Migration: `supabase/migrations/20261219100000_wordle.sql`
 - Seed script: `scripts/seed-wordle.ts` (`pnpm seed:wordle`)
 - Gear view: `supabase/migrations/20261219100100_wordle_gear_stats.sql`
-- Tests: `supabase/tests/wordle.test.sql` and `supabase/tests/wordle_gear_stats.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
+- Admin views and edit function: `supabase/migrations/20261219100200_wordle_admin.sql` (`IT-12-BE-03`; API in [`docs/api/wordle.md`](../api/wordle.md#admin-endpoints-it-12-be-03))
+- Tests: `supabase/tests/wordle.test.sql`, `supabase/tests/wordle_gear_stats.test.sql` and `supabase/tests/wordle_admin.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
 
 Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still accepts `day` 1-4, but the game uses Days 1-3 only and the API ignores any Day 4 row. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
 
@@ -30,6 +31,7 @@ The daily words and the bonus word.
 | `opens_at`   | `timestamptz` | `NOT NULL`, when campers can start answering                                                                   |
 | `closes_at`  | `timestamptz` | `NOT NULL`, after `opens_at`; submissions are no longer accepted from this time                                |
 | `updated_at` | `timestamptz` | `NOT NULL DEFAULT now()`, kept current by `trg_wordle_words_updated_at`                                        |
+| `updated_by` | `uuid`        | Nullable, FK -> `public.admins(id) ON DELETE SET NULL`. Admin who last edited the word through the Admin API   |
 
 **Constraints:**
 
@@ -105,6 +107,14 @@ What the mini-game Gear recalculation (`gear_game_inputs()`, IT-204) reads for W
 | `correct_campers` | `integer` | Active campers (`deactivated_at IS NULL`) whose answer for that day is correct |
 
 Campers are counted by their current house and active status, the same roster recalculation uses for the denominator, so the fraction cannot go above 1. A house with no correct answers for a day has no row. No client or API role can read the view, `service_role` included; only the `SECURITY DEFINER` recalculation function reads it.
+
+### Admin views and `admin_update_wordle_word`
+
+Admin only (`IT-12-BE-03`). `service_role` can `SELECT` the views and `EXECUTE` the function; `anon` and `authenticated` have no access. The views contain the answers.
+
+- **`admin_wordle_words`**: the Day 1-3 words and the bonus word (a Day 4 row is left out), with `answer_count`. For a daily word, this is its submissions; for the bonus word, all bonus guesses.
+- **`admin_wordle_house_summary`**: one row per house with `members`, `days` (jsonb, Days 1-3: `answered`, `correct`) and `bonus_solves`. Counts use active campers by their current house, the same roster as `wordle_gear_stats`.
+- **`admin_update_wordle_word(p_admin, p_word, p_answer, p_pattern, p_hint, p_opens_at, p_closes_at, p_confirm_regrade)`**: in one transaction, it locks the word, applies the edit rule (new letters on a word with answers need `p_confirm_regrade`), updates the row and `updated_by`, regrades `wordle_submissions.is_correct` (daily) or `wordle_bonus_guesses.is_correct` plus rebuilt `wordle_bonus_solves` (bonus), and writes the `wordle.words.update` row in `admin_audit_log`. Returns `jsonb` with `status` set to `not_found`, `needs_confirmation`, `unchanged` or `updated`.
 
 ---
 

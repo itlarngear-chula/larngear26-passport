@@ -10,7 +10,7 @@ The Admin UI and API share `ADMIN_PERMISSIONS` in `src/config/admin-permissions.
 | `campers.write`                                                                                        | Yes             | Yes                         |
 | `campers.import.preview`                                                                               | Yes             | Yes                         |
 | `houses.write`, `campers.import`, `campers.deactivate`, `campers.reassign`, `campers.onboarding.reset` |                 | Yes                         |
-| `messages.manage`, `letters.moderate`, `faq.manage`, `wrap.edit`                                       | Yes             | Yes                         |
+| `messages.manage`, `letters.moderate`, `faq.manage`, `wrap.edit`, `wordle.manage`                      | Yes             | Yes                         |
 | `letters.settings`, `wrap.publish`, `audit.read`                                                       |                 | Yes                         |
 
 Permissions for feature modules are available for those routes to adopt. In each Admin handler, call the guard before reading or writing application data.
@@ -28,15 +28,15 @@ Use `auth.user.id` as the acting Admin ID. The guard returns `401 UNAUTHORIZED` 
 
 Requires `audit.read` (Super Admin). The response is read-only and uses `Cache-Control: no-store`.
 
-| Optional query parameter | Meaning                                                                                                                                                  |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adminId`                | Acting Admin UUID                                                                                                                                        |
-| `action`                 | `campers.update`, `campers.deactivate`, `campers.reactivate`, `campers.reset_onboarding`, `campers.import.preview`, `campers.import`, or `houses.update` |
-| `entityType`             | `camper`, `house`, or `camper_import_batch`                                                                                                              |
-| `entityId`               | Record or batch UUID                                                                                                                                     |
-| `from`, `to`             | Inclusive ISO 8601 timestamps with an explicit timezone                                                                                                  |
-| `limit`                  | Page size from 1–100. Defaults to 25.                                                                                                                    |
-| `cursor`                 | Opaque `nextCursor` from the previous response. Keep the same filters when requesting the next page.                                                     |
+| Optional query parameter | Meaning                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `adminId`                | Acting Admin UUID                                                                                                                                                               |
+| `action`                 | `campers.update`, `campers.deactivate`, `campers.reactivate`, `campers.reset_onboarding`, `campers.import.preview`, `campers.import`, `houses.update`, or `wordle.words.update` |
+| `entityType`             | `camper`, `house`, `camper_import_batch`, or `wordle_word`                                                                                                                      |
+| `entityId`               | Record or batch UUID                                                                                                                                                            |
+| `from`, `to`             | Inclusive ISO 8601 timestamps with an explicit timezone                                                                                                                         |
+| `limit`                  | Page size from 1–100. Defaults to 25.                                                                                                                                           |
+| `cursor`                 | Opaque `nextCursor` from the previous response. Keep the same filters when requesting the next page.                                                                            |
 
 ```json
 {
@@ -61,11 +61,12 @@ Results sort by `createdAt` descending and then by ID descending. A null `nextCu
 
 Admin mutation handlers should call `logAdminAction(auth.user, event)` with the action, affected record or batch UUID, and the before and after snapshots from the write. The helper derives the entity type from the action and stores only changed values from its allowlist.
 
-| Entity           | Allowed metadata                                                 |
-| ---------------- | ---------------------------------------------------------------- |
-| Camper           | House UUID, active status, and onboarding status                 |
-| House            | Hex color                                                        |
-| CSV import batch | Batch status and created, updated, unchanged, and invalid counts |
+| Entity           | Allowed metadata                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------------- |
+| Camper           | House UUID, active status, and onboarding status                                             |
+| House            | Hex color                                                                                    |
+| CSV import batch | Batch status and created, updated, unchanged, and invalid counts                             |
+| Wordle word      | Written in SQL by `admin_update_wordle_word()`, not by this helper. See `docs/api/wordle.md` |
 
 The log still records the actor, action and entity when all changed fields are excluded from metadata. Keep names, login data, birth dates, deactivation reasons, CSV filenames, raw CSV rows, and other free text out of audit metadata. The helper throws on failed insert so callers can handle the failure. A route that guarantees an atomic mutation and audit entry must use a database transaction that covers both writes. Audit entries are append-only and the API exposes only GET.
 

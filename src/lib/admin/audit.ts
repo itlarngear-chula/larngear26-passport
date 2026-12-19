@@ -14,6 +14,8 @@ const auditEntities = {
   "campers.import.preview": "camper_import_batch",
   "campers.import": "camper_import_batch",
   "houses.update": "house",
+  // Written in SQL by admin_update_wordle_word() together with the edit.
+  "wordle.words.update": "wordle_word",
 } as const;
 
 type AuditAction = keyof typeof auditEntities;
@@ -33,6 +35,8 @@ const validAuditFields = {
       value === null ||
       (typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value)),
   },
+  // Not written through logAdminAction; listed so audit filters accept it.
+  wordle_word: {},
   camper_import_batch: {
     status: (value: unknown) =>
       value === "previewed" || value === "committed" || value === "failed",

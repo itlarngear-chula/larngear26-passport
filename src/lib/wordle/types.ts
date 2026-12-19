@@ -61,3 +61,74 @@ export interface SubmitWordleBonusGuessResponse {
   solved: boolean;
   submittedAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// /api/admin/wordle/* (Admin, IT-12-BE-03). Contract: docs/api/wordle.md
+// "Admin Endpoints".
+// ---------------------------------------------------------------------------
+
+export interface AdminWordleWord {
+  id: string;
+  kind: "daily" | "bonus";
+  /** 1-3 for a daily word, null for the bonus word. */
+  day: WordleDayNumber | null;
+  /** Display form with a space between words, e.g. "ITIM SKIBIDI". */
+  answer: string;
+  pattern: Array<number>;
+  totalLength: number;
+  hint: string | null;
+  opensAt: string;
+  closesAt: string;
+  awardsGear: boolean;
+  /** Stored answers: submissions for a daily word, all guesses for the bonus. */
+  answerCount: number;
+  updatedAt: string;
+  /** Admin who last edited the word; null if never edited through the API. */
+  updatedBy: string | null;
+}
+
+export interface AdminWordleWordsResponse {
+  words: Array<AdminWordleWord>;
+}
+
+export interface UpdateAdminWordleWordRequest {
+  /** Letters A-Z (any case) and spaces; spaces separate words. */
+  answer: string;
+  /** null or blank clears the hint. */
+  hint: string | null;
+  opensAt: string;
+  closesAt: string;
+  /** Required (true) to change the letters of a word that has answers. */
+  confirmRegrade?: boolean;
+}
+
+export type AdminWordleEditableField =
+  "answer" | "pattern" | "hint" | "opensAt" | "closesAt";
+
+export interface UpdateAdminWordleWordResponse {
+  word: AdminWordleWord;
+  /** Empty when the request matched what was stored (nothing written). */
+  changedFields: Array<AdminWordleEditableField>;
+  /** Stored answers whose correctness changed because of this edit. */
+  regradedCount: number;
+}
+
+export interface AdminWordleDaySummary {
+  day: WordleDayNumber;
+  answered: number;
+  correct: number;
+}
+
+export interface AdminWordleHouseSummary {
+  houseId: string;
+  name: string;
+  color: string | null;
+  members: number;
+  days: Array<AdminWordleDaySummary>;
+  bonusSolves: number;
+}
+
+export interface AdminWordleSummaryResponse {
+  generatedAt: string;
+  houses: Array<AdminWordleHouseSummary>;
+}
