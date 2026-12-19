@@ -116,7 +116,7 @@ export function BoardScreen() {
           variant="ctaCream"
           disabled={!data || hasPostedToday}
           onClick={() => setIsComposing(true)}
-          className="w-full max-w-[354px] mb-30"
+          className="mb-30 w-full max-w-[354px]"
         >
           ตกแต่งต้นคริสต์มาส
         </Button>
@@ -124,7 +124,7 @@ export function BoardScreen() {
 
       {/* Stays open until onClose: hasPostedToday turns true while sending. */}
       {isComposing && <MessageComposer onClose={() => setIsComposing(false)} />}
-      <HomeBottomNavigation/>
+      <HomeBottomNavigation />
     </main>
   );
 }
