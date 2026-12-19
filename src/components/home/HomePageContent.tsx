@@ -8,6 +8,7 @@ import { HomeFaqSection } from "./HomeFaqSection";
 import { HomeHeader } from "./HomeHeader";
 import LoginButton from "./LoginButton";
 import { HomeSponsorsSection } from "./HomeSponsorsSection";
+import { LeaderboardEntryCard } from "../leaderboard/LeaderboardEntryCard";
 
 export function HomePageContent() {
   const { status } = useAuth();
@@ -45,6 +46,12 @@ export function HomePageContent() {
             </p>
           </div>
         </section>
+
+        {isCamper && (
+          <div className="mt-16 w-full px-6">
+            <LeaderboardEntryCard />
+          </div>
+        )}
 
         {/* Login button: 354×56, 165px below the hero */}
         {showLogin && (

@@ -1,0 +1,120 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  formatGear,
+  getChangedHouseIds,
+  getLeaderboardLayout,
+} from "@/components/leaderboard/leaderboard-view";
+import {
+  MOCK_OWN_HOUSE_ID,
+  MOCK_SCENARIOS,
+  getFixture,
+  rankHouses,
+} from "@/mocks/leaderboard/fixtures";
+import { createLeaderboardMock } from "@/mocks/leaderboard/mock";
+import type { LeaderboardHouse } from "@/types/leaderboard";
+
+const house = (rank: number, gear: number, id = `h${rank}-${gear}`) =>
+  ({
+    rank,
+    houseId: id,
+    houseName: id,
+    themeKey: null,
+    gear,
+  }) satisfies LeaderboardHouse;
+
+test("podium only when the top three are ranks 1, 2, 3", () => {
+  const distinct = [house(1, 30), house(2, 20), house(3, 10), house(4, 5)];
+  const layout = getLeaderboardLayout(distinct);
+  assert.equal(layout.kind, "podium");
+  assert.deepEqual(
+    layout.kind === "podium" && layout.podium.map((h) => h.rank),
+    [1, 2, 3],
+  );
+  assert.deepEqual(
+    layout.rest.map((h) => h.rank),
+    [4],
+  );
+
+  for (const tied of [
+    [house(1, 30, "a"), house(1, 30, "b"), house(3, 10), house(4, 5)],
+    [house(1, 30), house(2, 20, "a"), house(2, 20, "b"), house(4, 5)],
+    [house(1, 30), house(2, 20), house(3, 10, "a"), house(3, 10, "b")],
+  ]) {
+    const fallback = getLeaderboardLayout(tied);
+    assert.equal(fallback.kind, "list");
+    assert.equal(fallback.rest.length, 4);
+  }
+
+  assert.equal(getLeaderboardLayout([house(1, 1), house(2, 0)]).kind, "list");
+});
+
+test("formatGear adds thousands separators", () => {
+  assert.equal(formatGear(0), "0");
+  assert.equal(formatGear(12_305), "12,305");
+  assert.equal(formatGear(1_000_000), "1,000,000");
+});
+
+test("getChangedHouseIds flags Gear or rank changes, never the first load", () => {
+  const before = [house(1, 30, "a"), house(2, 20, "b"), house(3, 10, "c")];
+  assert.equal(getChangedHouseIds(undefined, before).size, 0);
+  assert.equal(getChangedHouseIds(before, before).size, 0);
+
+  const after = [house(1, 35, "a"), house(2, 20, "c"), house(3, 15, "b")];
+  assert.deepEqual([...getChangedHouseIds(before, after)].sort(), [
+    "a",
+    "b",
+    "c",
+  ]);
+});
+
+test("rankHouses matches the view: Gear desc, ties share a rank", () => {
+  const ranked = rankHouses([
+    { houseId: "a", houseName: "ก", themeKey: null, gear: 50 },
+    { houseId: "b", houseName: "ข", themeKey: null, gear: 100 },
+    { houseId: "c", houseName: "ค", themeKey: null, gear: 100 },
+  ]);
+  assert.deepEqual(
+    ranked.map((h) => [h.houseId, h.rank]),
+    [
+      ["b", 1],
+      ["c", 1],
+      ["a", 3],
+    ],
+  );
+});
+
+test("mock fixtures cover the IT-238 scenarios", () => {
+  for (const scenario of MOCK_SCENARIOS) {
+    if (scenario === "loading" || scenario === "error" || scenario === "live")
+      continue;
+    const { houses } = getFixture(scenario);
+    assert.equal(houses.length, 8, scenario);
+  }
+  assert.deepEqual(
+    getFixture("tie")
+      .houses.slice(0, 3)
+      .map((h) => h.rank),
+    [1, 1, 3],
+  );
+  assert.ok(getFixture("zero").houses.some((h) => h.gear === 0));
+  assert.ok(getFixture("large").houses.every((h) => h.gear >= 100_000));
+  assert.equal(getFixture("no_house").ownHouseId, null);
+  assert.equal(getFixture("normal").ownHouseId, MOCK_OWN_HOUSE_ID);
+  assert.ok(getFixture("no_theme").houses.some((h) => h.themeKey === null));
+});
+
+test("mock error rejects, and live mode lifts the own house to rank 1", async () => {
+  await assert.rejects(createLeaderboardMock("error", 0).getLeaderboard(), {
+    code: "INTERNAL_ERROR",
+  });
+
+  const live = createLeaderboardMock("live", 0);
+  const own = (response: Awaited<ReturnType<typeof live.getLeaderboard>>) =>
+    response.houses.find((h) => h.houseId === MOCK_OWN_HOUSE_ID)?.rank;
+  assert.notEqual(own(await live.getLeaderboard()), 1);
+  let rank: number | undefined;
+  for (let i = 0; i < 6 && rank !== 1; i++)
+    rank = own(await live.getLeaderboard());
+  assert.equal(rank, 1);
+});

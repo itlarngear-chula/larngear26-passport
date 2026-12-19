@@ -1,0 +1,19 @@
+/* A changed row glows once, then fades. Nothing under reduced motion. */
+@keyframes leaderboardFlash {
+  0% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.leaderboard-flash {
+  animation: leaderboardFlash 1.4s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard-flash {
+    display: none;
+  }
+}
