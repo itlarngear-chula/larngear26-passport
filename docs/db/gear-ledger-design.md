@@ -17,3 +17,7 @@ RLS and grants prevent browser roles from reading or writing Gear directly. The 
 ## Local verification
 
 Run `supabase/tests/gear-ledger.sql` against a local database with the migrations applied. It covers account creation, amounts, permissions, retries, conflicts and rollback. For concurrency, use independent database connections to submit distinct operation IDs to one house, then repeat with a shared ID and competing debits. Check both the final balance and ledger count after the connections finish.
+
+## Leaderboard view
+
+`gear_leaderboard` ([IT-237](https://linear.app/it-lg26/issue/IT-237), the leaderboard read of IT-233) returns one row per house: `house_id`, `house_name`, `theme_key`, `gear` (the account balance) and `rank`. `rank()` orders by balance descending, so ties share a rank and the next rank is skipped. The view runs as the invoker. Only the service role can select from it, and `GET /api/leaderboard` reads it through that role. `supabase/tests/gear-leaderboard.sql` covers ranks, ties, columns, null theme keys, grants and a balance change.
