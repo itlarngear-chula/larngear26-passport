@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { BinRow } from "./BinRow";
 import { GameHud } from "./GameHud";
 import { HowToPlayCard } from "./HowToPlayCard";
+import { PlayField } from "./PlayField";
 import { StartCard } from "./StartCard";
 import { useWasteSortingGame } from "./useWasteSortingGame";
 
@@ -19,8 +20,15 @@ import { useWasteSortingGame } from "./useWasteSortingGame";
  */
 export function WasteSortingGame() {
   const { user } = useAuth();
-  const { state, plays, canStart, start, openInstructions, closeInstructions } =
-    useWasteSortingGame();
+  const {
+    state,
+    plays,
+    canStart,
+    start,
+    openInstructions,
+    closeInstructions,
+    score,
+  } = useWasteSortingGame();
   const { phase } = state;
 
   // Loaded while the start screen is open, so no picture shows up late.
@@ -74,7 +82,9 @@ export function WasteSortingGame() {
             {Math.max(1, state.count)}
           </p>
         )}
-        {/* TRACKED-IT-197: the falling items go here while playing. */}
+        {phase === "playing" && (
+          <PlayField endsAt={state.endsAt} onScore={score} />
+        )}
         {/* TRACKED-IT-199: the result goes here when the round is over. */}
       </div>
     </div>
