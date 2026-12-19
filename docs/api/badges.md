@@ -155,3 +155,125 @@ Records a badge collection for the authenticated camper using either a camera QR
 | `403` | `FORBIDDEN`         | Non-camper role (e.g. Admin calling Camper endpoint) or cross-origin `POST` |
 | `413` | `PAYLOAD_TOO_LARGE` | Request body exceeds maximum allowed size                                   |
 | `500` | `INTERNAL_ERROR`    | Unexpected database or server failure                                       |
+
+---
+
+## Admin Endpoints (`IT-10-BE-03`)
+
+All Admin endpoints require an active Admin session (`requireAdmin`, returning `403 FORBIDDEN` for Campers and `401` for unauthenticated/expired sessions). Mutating endpoints (`PUT`, `POST`) also enforce `requireSameOrigin` and record `updated_by = admin.id` on `badge_booths`. All responses include `Cache-Control: no-store`.
+
+### `GET /api/admin/badges/booths`
+
+Lists all 18 booths in ascending `number` order with `name`, `abbreviation`, `badgeImage`, `isActive`, `qrToken`, `manualCode`, `scanCount`, `updatedAt`, and `updatedBy`.
+
+**Response `200 OK`:**
+
+```json
+{
+  "booths": [
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "number": 1,
+      "name": "วิศวกรรมคอมพิวเตอร์และเทคโนโลยีดิจิทัล",
+      "abbreviation": "CP&CEDT",
+      "badgeImage": null,
+      "isActive": true,
+      "qrToken": "lg26-dev-booth-01-cpcedt-k9m2p7x4",
+      "manualCode": "CP2K7M9X",
+      "scanCount": 42,
+      "updatedAt": "2026-12-18T10:00:00.000Z",
+      "updatedBy": null
+    }
+  ]
+}
+```
+
+### `PUT /api/admin/badges/booths/:id`
+
+Requires Super Admin permission (`badges.write`). Edits one or more of `name`, `abbreviation`, `badgeImage` (relative `/...` path, `https://` URL, or `null`), and `isActive`. Rejects invalid UUIDs (`400 VALIDATION_ERROR`), attempts to modify `qrToken`/`manualCode`/`number`/`id` (`400 VALIDATION_ERROR`), Staff sessions (`403 FORBIDDEN`), or unknown booth IDs (`404 NOT_FOUND`). Records `updated_by` and writes `before`/`after` of edited fields to `admin_audit_log` (`badges.update`, entity `badge_booth`).
+
+**Request body:**
+
+```json
+{
+  "name": "วิศวกรรมคอมพิวเตอร์และเทคโนโลยีดิจิทัล",
+  "badgeImage": "/images/badges/booth-01.png",
+  "isActive": true
+}
+```
+
+**Response `200 OK`:**
+
+```json
+{
+  "booth": {
+    "id": "30000000-0000-4000-8000-000000000001",
+    "number": 1,
+    "name": "วิศวกรรมคอมพิวเตอร์และเทคโนโลยีดิจิทัล",
+    "abbreviation": "CP&CEDT",
+    "badgeImage": "/images/badges/booth-01.png",
+    "isActive": true,
+    "qrToken": "lg26-dev-booth-01-cpcedt-k9m2p7x4",
+    "manualCode": "CP2K7M9X",
+    "scanCount": 42,
+    "updatedAt": "2026-12-18T11:00:00.000Z",
+    "updatedBy": "admin-uuid"
+  }
+}
+```
+
+### `POST /api/admin/badges/booths/:id/qr`
+
+Requires Super Admin permission (`badges.regenerate`). Atomically regenerates **both** `qr_token` and `manual_code` for the booth, records `updated_by`, and writes `badges.regenerate_qr` (entity `badge_booth`, `{ regenerated: true }`, never logging the secret codes) to `admin_audit_log`. Both old codes stop working immediately, while all earlier scans in `badge_scans` remain valid because they reference `booth_id`. Returns `409 CONFLICT` if another Super Admin regenerates the same booth concurrently.
+
+**Response `200 OK`:**
+
+```json
+{
+  "boothId": "30000000-0000-4000-8000-000000000001",
+  "number": 1,
+  "name": "วิศวกรรมคอมพิวเตอร์และเทคโนโลยีดิจิทัล",
+  "abbreviation": "CP&CEDT",
+  "qrPayload": "9xK2mP7qR4tW8vN3cH5jY6bF2zL9dS4a",
+  "manualCode": "K7M9X2P4",
+  "updatedAt": "2026-12-18T11:05:00.000Z",
+  "updatedBy": "admin-uuid"
+}
+```
+
+### `GET /api/admin/badges/summary`
+
+Returns per-booth and per-house unique scan counts plus the per-house booth matrix (counts only, zero camper PII). Houses and booths with no scans report `0`.
+
+**Response `200 OK`:**
+
+```json
+{
+  "totalUniqueScans": 42,
+  "booths": [
+    {
+      "boothId": "30000000-0000-4000-8000-000000000001",
+      "number": 1,
+      "name": "วิศวกรรมคอมพิวเตอร์และเทคโนโลยีดิจิทัล",
+      "abbreviation": "CP&CEDT",
+      "isActive": true,
+      "uniqueScans": 42
+    }
+  ],
+  "houses": [
+    {
+      "houseId": "10000000-0000-4000-8000-000000000001",
+      "houseName": "บาซิล",
+      "color": "#009440",
+      "totalUniqueScans": 12,
+      "booths": [
+        {
+          "boothId": "30000000-0000-4000-8000-000000000001",
+          "number": 1,
+          "uniqueScans": 12
+        }
+      ]
+    }
+  ]
+}
+```
