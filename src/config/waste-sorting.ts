@@ -47,3 +47,15 @@ export const WASTE_ITEMS: ReadonlyArray<WasteItem> = [
   { id: "watermelon", label: "เปลือกแตงโม", bin: "organic" },
   { id: "vegetable", label: "เศษผัก", bin: "organic" },
 ];
+
+// How the items fall. A round starts with the first number and slowly moves to
+// the second. Change these to make the game easier or harder.
+
+/** Time from where an item appears down to the bins. */
+export const FALL_MS = { start: 6000, end: 4500 };
+
+/** Time between two new items. */
+export const SPAWN_GAP_MS = { start: 1500, end: 950 };
+
+/** No new items at the very end, when there is no time left to sort them. */
+export const LAST_SPAWN_MS = 28_000;
