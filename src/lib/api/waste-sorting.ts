@@ -8,13 +8,18 @@ import { apiRequest } from "./request";
 
 const ATTEMPTS_PATH = "/api/games/waste-sorting/attempts";
 
-/** Without this, a bad connection would leave the countdown stuck on 1. */
-const START_TIMEOUT_MS = 5000;
+/**
+ * Without this, a bad connection would leave the start screen loading or the
+ * countdown stuck on 1.
+ */
+const TIMEOUT_MS = 5000;
 
 const realWasteSortingApi = {
   /** How many plays the camper has left today. */
   getPlays(): Promise<PlaysResponse> {
-    return apiRequest<PlaysResponse>(ATTEMPTS_PATH);
+    return apiRequest<PlaysResponse>(ATTEMPTS_PATH, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
   },
 
   /**
@@ -26,7 +31,7 @@ const realWasteSortingApi = {
     return apiRequest<StartAttemptResponse>(ATTEMPTS_PATH, {
       method: "POST",
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(START_TIMEOUT_MS),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   },
 };
