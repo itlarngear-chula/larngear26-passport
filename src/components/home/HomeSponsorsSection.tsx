@@ -2,7 +2,7 @@ import Image from "next/image";
 import { SponsorBackground } from "@/components/home/SponsorBackground";
 
 const FIRST_ROW_SPONSOR = {
-  src: "/images/sponsor/sprinkle.png",
+  src: "/images/sponsor/sprinkle.webp",
   alt: "Sprinkle",
   width: 240,
   height: 58,
@@ -10,13 +10,13 @@ const FIRST_ROW_SPONSOR = {
 
 const SECOND_ROW_SPONSORS = [
   {
-    src: "/images/sponsor/snackjack.jpg",
+    src: "/images/sponsor/snackjack.webp",
     alt: "Snack Jack",
     width: 168,
     height: 168,
   },
   {
-    src: "/images/sponsor/parabola.png",
+    src: "/images/sponsor/parabola.webp",
     alt: "Parabola",
     width: 168,
     height: 168,
@@ -25,7 +25,7 @@ const SECOND_ROW_SPONSORS = [
 ] as const;
 
 const THIRD_ROW_SPONSOR = {
-  src: "/images/sponsor/kohkae.jpeg",
+  src: "/images/sponsor/kohkae.webp",
   alt: "Kohkae",
   width: 168,
   height: 220,

@@ -7,7 +7,7 @@ export function SponsorBackground() {
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
     >
       <Image
-        src="/images/sponsor/sponsor-bg.png"
+        src="/images/sponsor/sponsor-bg.webp"
         alt=""
         width={402}
         height={789}
