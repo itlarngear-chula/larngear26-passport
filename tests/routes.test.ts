@@ -39,7 +39,7 @@ test("matchRouteGroup resolves public, admin, camper, and unknown paths", () => 
 
   assert.equal(matchRouteGroup("/profile"), "camper");
   assert.equal(matchRouteGroup("/board"), "camper");
-  assert.equal(matchRouteGroup("/game"), "camper");
+  assert.equal(matchRouteGroup("/games"), "camper");
   assert.equal(matchRouteGroup("/home"), null);
   assert.equal(matchRouteGroup("/letters/new"), "camper");
   assert.equal(matchRouteGroup("/faq/"), "camper");
