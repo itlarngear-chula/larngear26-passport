@@ -3,7 +3,7 @@
 - Schema: [`docs/db/wordle.md`](../db/wordle.md) (`IT-12-BE-01`)
 - Server code: `src/lib/wordle/*`, `src/app/api/wordle/*`, `src/app/api/admin/wordle/*`
 - FE types: `src/types/wordle.ts` (`IT-12-FE-01`). Server wire types in `src/lib/wordle/types.ts` mirror them field for field. Admin wire types (`AdminWordle*`) are in `src/lib/wordle/types.ts`.
-- Sections: [Camper Endpoints](#camper-endpoints-it-12-be-02) · [Admin Endpoints](#admin-endpoints-it-12-be-03)
+- Sections: [Camper Endpoints](#camper-endpoints-it-12-be-02) · [Admin Endpoints](#admin-endpoints-it-12-be-03) · [Gear](#gear-it-12-be-04)
 
 ## Camper Endpoints (`IT-12-BE-02`)
 
@@ -83,7 +83,7 @@ Other fields:
 - `pattern`: word lengths in order; `[4, 7]` means two words, 11 tiles in total. Shown for every day, including locked ones.
 - `totalLength`: sum of `pattern`.
 - `currentDay`: the day whose window contains `serverNow`, or `null` between windows.
-- `awardsGear`: `true` on Days 1 and 2, `false` on Day 3. The bonus awards no Gear. Gear itself is handled by `IT-12-BE-04`.
+- `awardsGear`: `true` on Days 1, 2 and 3. The bonus awards no Gear. See [Gear](#gear-it-12-be-04).
 
 **Response `200 OK`** (Day 3 evening, Days 1 and 3 answered, bonus unlocked)
 
@@ -137,7 +137,7 @@ Other fields:
       "hint": "Day 3 hint",
       "opensAt": "2026-12-24T11:00:00.000Z",
       "closesAt": "2026-12-24T16:59:00.000Z",
-      "awardsGear": false,
+      "awardsGear": true,
       "submission": {
         "guess": "NIAOKAI",
         "feedback": [
@@ -385,7 +385,7 @@ Lists the Day 1, Day 2 and Day 3 words in that order, then the bonus word. A Day
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `day`         | `1`-`3` for a daily word, `null` for the bonus word                                                                                                                               |
 | `answer`      | The answer with a space between words (from `pattern`), so it can be sent back unchanged in `PUT`                                                                                 |
-| `awardsGear`  | `true` for Days 1 and 2 only                                                                                                                                                      |
+| `awardsGear`  | `true` for Days 1-3, `false` for the bonus word                                                                                                                                   |
 | `answerCount` | Answers already stored: submissions for a daily word, **all bonus guesses** for the bonus word. Above `0` means the [edit rule](#editing-a-word-that-already-has-answers) applies |
 | `updatedBy`   | Admin who last edited the word through this API, or `null`                                                                                                                        |
 
@@ -483,7 +483,7 @@ With `"confirmRegrade": true`, in **one transaction**:
 
 - **Daily word:** every submission for that word is regraded: `isCorrect` becomes `guess == new answer`. A guess whose length no longer matches is simply incorrect. Campers keep their one submission; they cannot answer again.
 - **Bonus word:** every bonus guess is regraded, and the solves are rebuilt from each camper's first correct guess (so `solvedAt` becomes that guess's time).
-- Gear (Days 1-2) follows automatically: the Gear recalculation reads the regraded results.
+- Gear (Days 1-3) follows: the next Gear run reads the regraded results and posts the difference (see [Gear](#gear-it-12-be-04)).
 - Regrading **Day 3** changes who has the bonus unlocked. Bonus guesses and solves already stored are kept.
 - Camper feedback is computed at read time, so `GET /api/wordle/status` shows feedback against the new answer straight away.
 
@@ -567,3 +567,28 @@ Per-house results. **No camper names, IDs or guesses are included.**
 Counts use each camper's **current** house and only **active** (not deactivated) campers, the same roster the Gear recalculation uses (`wordle_gear_stats`). So `correct` never exceeds `members`, and a reassigned camper's answers move with them.
 
 **Errors:** `FORBIDDEN`, plus the shared session errors.
+
+---
+
+## Gear (`IT-12-BE-04`)
+
+Wordle results are credited to house Gear automatically by the Gear recalculation from `IT-204` (scheduled `POST /api/cron/gear`, or the Super Admin recalculate action). Wordle has no endpoint of its own for this. It provides one database view, and the Gear job owns the formula, the schedule and the ledger. Contract on the Gear side: [`docs/api/gear-recalculation.md`](gear-recalculation.md).
+
+| Source         | Gear key                               | Per house and day                               | Max                        |
+| -------------- | -------------------------------------- | ----------------------------------------------- | -------------------------- |
+| `wordle_daily` | `wordle_daily / day-1` through `day-3` | `10,000 × correct ÷ members`, nearest 100       | 10,000 a day, 30,000 total |
+| Bonus word     | none                                   | No Gear. Solves are reported as statistics only | 0                          |
+
+- **Input:** `public.wordle_gear_stats` (`house_id`, `day`, `correct_campers`, `bonus_solvers`). Every house has a row for each of Days 1-3; a house with no answers has `0`, not a missing row or an error. See [`docs/db/wordle.md`](../db/wordle.md#publicwordle_gear_stats).
+- **Who counts:** active campers by their **current** house, the same roster as the Gear job's `members`, so `correct ≤ members`. A deactivated camper's answer stops counting.
+- **The day** is the word's day (`wordle_words.day`), not the time of the submission.
+- **Corrections:** the view reads the stored answers every time. After an Admin regrade (`confirmRegrade`, see above), the next Gear run posts only the difference. A re-run with no new answers posts nothing.
+- **Independence:** the view is read-only and nothing triggers on the Wordle tables, so a Gear failure never affects storing answers.
+- **Privacy:** counts only. No camper IDs, names or guesses. No client or API role can read the view; only the Gear job's `gear_game_inputs()` does.
+
+**Worked example** (the fixture in `supabase/tests/wordle_gear_stats.test.sql`)
+
+| House | Members | Day 1 correct → Gear | Day 2 correct → Gear | Day 3 correct → Gear | Total  |
+| ----- | ------- | -------------------- | -------------------- | -------------------- | ------ |
+| A     | 4       | 3 → 7,500            | 1 → 2,500            | 0 → 0                | 10,000 |
+| B     | 3       | 1 → 3,300            | 2 → 6,700            | 3 → 10,000           | 20,000 |

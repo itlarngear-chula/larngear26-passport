@@ -22,8 +22,11 @@ export const BONUS_UNLOCK_DAY = 3;
 /** Wordle runs on camp Days 1-3. A Day 4 row, if one exists, is ignored. */
 export const LAST_WORDLE_DAY = 3;
 
-/** Days 1 and 2 award Gear (IT-208). Gear itself is BE-04. */
-export const GEAR_DAYS: ReadonlySet<number> = new Set([1, 2]);
+/**
+ * Days 1-3 award Gear (10,000 x correct / members each). The bonus awards none.
+ * Gear is credited by the IT-204 job from public.wordle_gear_stats (IT-212).
+ */
+export const GEAR_DAYS: ReadonlySet<number> = new Set([1, 2, 3]);
 
 export type WordleErrorCode =
   | "VALIDATION_ERROR"

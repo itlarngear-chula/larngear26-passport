@@ -98,15 +98,16 @@ A camper's first correct bonus guess.
 
 ### `public.wordle_gear_stats`
 
-What the mini-game Gear recalculation (`gear_game_inputs()`, IT-204) reads for Wordle. Only **Day 1 and Day 2** award Gear (10,000 each, at most 20,000 per house), so the view has rows for those days only. Day 3 and the bonus word award no Gear; recalculation sees no row for them and sets their target to 0. This is kept apart from `gear_config.gear_days`, which Waste Sorting shares and which still includes Day 3.
+Wordle's input to the mini-game Gear recalculation (`gear_game_inputs()`, IT-204). **Days 1, 2 and 3 all award Gear** (`wordle_daily / day-N`, 10,000 × correct ÷ members each, at most 30,000 per house). The bonus word awards no Gear; `bonus_solvers` is statistics only and the Gear job does not read it.
 
-| Column            | Type      | Notes                                                                          |
-| ----------------- | --------- | ------------------------------------------------------------------------------ |
-| `house_id`        | `uuid`    | The camper's **current** house                                                 |
-| `day`             | `integer` | `1` or `2`, from the word                                                      |
-| `correct_campers` | `integer` | Active campers (`deactivated_at IS NULL`) whose answer for that day is correct |
+| Column            | Type      | Notes                                                                                                     |
+| ----------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| `house_id`        | `uuid`    | Every house                                                                                               |
+| `day`             | `integer` | `1`, `2` or `3`, from the word                                                                            |
+| `correct_campers` | `integer` | Active campers (`deactivated_at IS NULL`) **currently** in the house whose answer for that day is correct |
+| `bonus_solvers`   | `integer` | Active campers currently in the house who solved the bonus word (the same on each day's row)              |
 
-Campers are counted by their current house and active status, the same roster recalculation uses for the denominator, so the fraction cannot go above 1. A house with no correct answers for a day has no row. No client or API role can read the view, `service_role` included; only the `SECURITY DEFINER` recalculation function reads it.
+Every house has exactly one row per day, with `0` when nobody answered, so a house with no submissions is a zero, never a missing row. A Day 4 word is ignored. Campers are counted by their current house and active status, the same roster recalculation uses for `members`, so `correct_campers` cannot exceed it. The view reads the stored answers directly, so a correction (e.g. an Admin regrade) shows up on the next Gear run, which posts only the difference. No client or API role can read the view, `service_role` included; only the `SECURITY DEFINER` recalculation function reads it. Nothing triggers on the Wordle tables, so a Gear failure cannot affect storing answers.
 
 ### Admin views and `admin_update_wordle_word`
 

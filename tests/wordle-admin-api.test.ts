@@ -303,7 +303,7 @@ test("lists Days 1-3 in order then the bonus, with the spaced answer", async () 
     updatedAt: "2026-12-19T00:00:00.000Z",
     updatedBy: ADMIN_ID,
   });
-  assert.equal(words[2].awardsGear, false);
+  assert.equal(words[2].awardsGear, true);
   assert.equal(words[3].answer, "ITIM SKIBIDI");
   assert.equal(words[3].awardsGear, false);
 });
