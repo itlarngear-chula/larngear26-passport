@@ -247,6 +247,7 @@ export function WordleGameFlow({
             }
             inlineError={inlineError}
             rateLimitSeconds={rateLimitSeconds}
+            isModalOpen={showConfirmDaily || showHint || showHowToPlay}
             onSelectDay={handleSelectDay}
             onSelectBonus={handleOpenBonus}
             onLetter={handleLetter}

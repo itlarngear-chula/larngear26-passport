@@ -29,6 +29,7 @@ export interface WordlePlayScreenProps {
   isSubmitting: boolean;
   inlineError: string | null;
   rateLimitSeconds: number;
+  isModalOpen?: boolean;
   onSelectDay: (day: WordleDayNumber) => void;
   onSelectBonus: () => void;
   onLetter: (letter: string) => void;
@@ -50,6 +51,7 @@ export function WordlePlayScreen({
   isSubmitting,
   inlineError,
   rateLimitSeconds,
+  isModalOpen = false,
   onSelectDay,
   onSelectBonus,
   onLetter,
@@ -373,8 +375,9 @@ export function WordlePlayScreen({
         {!isDailyLocked && !isDailyClosed && !isBonusLocked && (
           <WordleKeyboard
             keyStates={keyStates}
-            canSubmit={canSubmit}
-            disabled={isBoardLocked}
+            canSubmit={canSubmit && !isModalOpen}
+            disabled={isBoardLocked || isModalOpen}
+            enableHardwareKeyboard={!isBoardLocked && !isModalOpen}
             onLetter={onLetter}
             onBackspace={onBackspace}
             onSubmit={onRequestSubmit}
