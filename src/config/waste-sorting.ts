@@ -17,3 +17,33 @@ export const ROUND_SECONDS = 30;
 
 /** Rounds a camper can play in one day (Asia/Bangkok). Set by the server. */
 export const PLAYS_PER_DAY = 3;
+
+/** The bins, from left to right. Pictures: /images/waste-sorting/bin-<id>.webp */
+export const WASTE_BINS = [
+  { id: "general", label: "ขยะทั่วไป" },
+  { id: "recycle", label: "รีไซเคิล" },
+  { id: "organic", label: "ขยะเปียก" },
+] as const;
+
+export type WasteBin = (typeof WASTE_BINS)[number]["id"];
+
+export type WasteItem = { id: string; label: string; bin: WasteBin };
+
+/** Every item and the bin it belongs in. Pictures: /images/waste-sorting/<id>.webp */
+export const WASTE_ITEMS: ReadonlyArray<WasteItem> = [
+  { id: "cup", label: "แก้วพลาสติก", bin: "general" },
+  { id: "chips", label: "ซองขนม", bin: "general" },
+  { id: "tissue", label: "ทิชชู่", bin: "general" },
+  { id: "mask", label: "หน้ากากอนามัย", bin: "general" },
+  { id: "plate", label: "จานแตก", bin: "general" },
+  { id: "bottle", label: "ขวดพลาสติก", bin: "recycle" },
+  { id: "can", label: "กระป๋อง", bin: "recycle" },
+  { id: "milk", label: "กล่องนม", bin: "recycle" },
+  { id: "cardboard", label: "กล่องลัง", bin: "recycle" },
+  { id: "paper", label: "กระดาษสี", bin: "recycle" },
+  { id: "banana", label: "เปลือกกล้วย", bin: "organic" },
+  { id: "apple", label: "แกนแอปเปิ้ล", bin: "organic" },
+  { id: "bone", label: "กระดูกไก่", bin: "organic" },
+  { id: "watermelon", label: "เปลือกแตงโม", bin: "organic" },
+  { id: "vegetable", label: "เศษผัก", bin: "organic" },
+];
