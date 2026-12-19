@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import "@/styles/admin-theme.css";
 import {
   AlertTriangle,
   BarChart3,
@@ -198,14 +199,14 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
     : [];
 
   return (
-    <div className="text-plain-cream space-y-6">
+    <div className="space-y-6 text-[var(--admin-ink)]">
       {/* Header & Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">
+          <h2 className="text-2xl font-extrabold tracking-tight text-[var(--admin-ink)]">
             จัดการเกม Wordle (3 วัน + Bonus)
           </h2>
-          <p className="text-plain-cream/65 mt-0.5 text-xs">
+          <p className="mt-1 text-sm text-[var(--admin-ink-muted)]">
             แก้ไขคำศัพท์ปริศนา คำใบ้ เวลาเปิด-ปิด (Asia/Bangkok)
             และดูสรุปผลรายบ้าน
           </p>
@@ -215,23 +216,23 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
           <button
             type="button"
             onClick={() => setActiveTab("words")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
               activeTab === "words"
-                ? "bg-plain-lavender text-background-900"
-                : "text-plain-cream bg-white/10 hover:bg-white/15"
+                ? "bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-ink)] shadow-xs"
+                : "border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-ink-secondary)] hover:bg-[var(--admin-surface-hover)]"
             }`}
           >
             <BookOpen className="h-4 w-4" aria-hidden="true" />
-            <span>จัดการคำศัพท์ (5)</span>
+            <span>จัดการคำศัพท์ ({words.length || 4})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("summary")}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
               activeTab === "summary"
-                ? "bg-plain-lavender text-background-900"
-                : "text-plain-cream bg-white/10 hover:bg-white/15"
+                ? "bg-[var(--admin-sidebar-bg)] text-[var(--admin-sidebar-ink)] shadow-xs"
+                : "border border-[var(--admin-border)] bg-[var(--admin-surface)] text-[var(--admin-ink-secondary)] hover:bg-[var(--admin-surface-hover)]"
             }`}
           >
             <BarChart3 className="h-4 w-4" aria-hidden="true" />
@@ -244,7 +245,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
       {wordsQuery.error && words.length > 0 && (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2.5 text-xs text-amber-200"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] px-4 py-2.5 text-xs text-[var(--admin-warning)]"
         >
           <span>
             อัปเดตข้อมูลล่าสุดไม่สำเร็จ:{" "}
@@ -253,7 +254,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
           <button
             type="button"
             onClick={() => void wordsQuery.refetch()}
-            className="underline"
+            className="font-semibold underline"
           >
             ลองใหม่
           </button>
@@ -262,20 +263,20 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
 
       {/* Initial loading / error states */}
       {wordsQuery.isLoading && words.length === 0 && (
-        <div className="text-plain-cream/70 rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-sm">
+        <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-8 text-center text-sm text-[var(--admin-ink-muted)] shadow-xs">
           กำลังโหลดรายการคำศัพท์ Wordle…
         </div>
       )}
 
       {wordsQuery.error && words.length === 0 && (
-        <div className="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-6 text-center">
-          <p className="text-sm text-rose-200">
+        <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] p-6 text-center">
+          <p className="text-sm font-medium text-[var(--admin-danger)]">
             {getWordleErrorMessage(wordsQuery.error)}
           </p>
           <button
             type="button"
             onClick={() => void wordsQuery.refetch()}
-            className="bg-plain-lavender text-background-900 mt-3 rounded-xl px-4 py-2 text-xs font-semibold"
+            className="mt-3 rounded-xl bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-[var(--admin-primary-ink)] hover:bg-[var(--admin-primary-hover)]"
           >
             โหลดใหม่
           </button>
@@ -284,9 +285,12 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
 
       {/* ===== TAB 1: Manage 3 Daily Words + Bonus ===== */}
       {activeTab === "words" && words.length > 0 && (
-        <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        <div className="grid gap-6 lg:grid-cols-[268px_1fr]">
           {/* Word Selector Sidebar */}
-          <aside className="space-y-1.5 rounded-2xl border border-white/10 bg-white/5 p-3">
+          <aside className="space-y-2 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-3.5 shadow-xs">
+            <p className="px-2 pb-1 text-xs font-bold tracking-wide text-[var(--admin-ink-muted)] uppercase">
+              ชุดคำศัพท์ ({words.length})
+            </p>
             {words.map((word) => {
               const isSelected = activeWord?.id === word.id;
               const hasUnsaved = Boolean(draftByWordId[word.id]);
@@ -298,31 +302,37 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                     setSelectedWordId(word.id);
                     setValidationErrors({});
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs transition ${
                     isSelected
-                      ? "bg-plain-lavender/20 text-plain-cream ring-plain-lavender ring-1"
-                      : "text-plain-cream/80 hover:bg-white/10"
+                      ? "border-[var(--admin-primary-border)] bg-[var(--admin-primary-soft)] text-[var(--admin-ink)] shadow-xs"
+                      : "border-transparent bg-[var(--admin-surface-subtle)] text-[var(--admin-ink-secondary)] hover:bg-[var(--admin-surface-hover)]"
                   }`}
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-semibold">
+                    <div className="flex items-center gap-1.5 font-bold text-[var(--admin-ink)]">
                       {word.isBonus && (
                         <Sparkles
-                          className="text-plain-mint h-3.5 w-3.5"
+                          className="h-3.5 w-3.5 text-[var(--admin-primary)]"
                           aria-hidden="true"
                         />
                       )}
                       <span>{getSlotLabel(word)}</span>
                       {hasUnsaved && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--admin-warning)]" />
                       )}
                     </div>
-                    <p className="text-plain-cream/65 mt-0.5 truncate font-mono text-[11px]">
+                    <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--admin-ink-muted)]">
                       {word.answer}
                     </p>
                   </div>
 
-                  <span className="text-plain-cream/80 shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10px]">
+                  <span
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      isSelected
+                        ? "bg-[var(--admin-surface)] text-[var(--admin-primary)]"
+                        : "bg-[var(--admin-surface)] text-[var(--admin-ink-muted)]"
+                    }`}
+                  >
                     {word.answeredCount} คน
                   </span>
                 </button>
@@ -332,15 +342,15 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
 
           {/* Word Editor */}
           {activeWord && activeDraft && (
-            <div className="space-y-5 rounded-2xl border border-white/10 bg-[#0d193b] p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-4">
+            <div className="space-y-5 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 shadow-xs">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--admin-border-subtle)] pb-4">
                 <div>
-                  <span className="text-plain-lavender text-xs font-semibold">
+                  <span className="text-xs font-semibold text-[var(--admin-primary)]">
                     {getSlotLabel(activeWord)} · ตอบแล้ว{" "}
                     {activeWord.answeredCount} คน (ถูก {activeWord.correctCount}{" "}
                     คน)
                   </span>
-                  <h3 className="mt-0.5 font-mono text-lg font-bold tracking-wider">
+                  <h3 className="mt-0.5 font-mono text-xl font-extrabold tracking-wider text-[var(--admin-ink)]">
                     {activeWord.answer}
                   </h3>
                 </div>
@@ -349,7 +359,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                   type="button"
                   disabled={updateWordMutation.isPending}
                   onClick={() => void handleSave()}
-                  className="bg-plain-lavender text-background-900 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-[var(--admin-primary-ink)] shadow-xs transition hover:bg-[var(--admin-primary-hover)] disabled:opacity-50"
                 >
                   <Save className="h-4 w-4" aria-hidden="true" />
                   <span>
@@ -362,12 +372,12 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
 
               {/* Warning banner when campers already answered */}
               {activeWord.answeredCount > 0 && (
-                <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 p-3 text-xs text-amber-200">
+                <div className="flex items-start gap-2.5 rounded-xl border border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] p-3.5 text-xs text-[var(--admin-warning)]">
                   <AlertTriangle
                     className="mt-0.5 h-4 w-4 shrink-0"
                     aria-hidden="true"
                   />
-                  <p>
+                  <p className="text-[var(--admin-ink)]">
                     คำนี้มีน้องส่งคำตอบไปแล้ว{" "}
                     <strong>{activeWord.answeredCount} คน</strong>{" "}
                     หากเปลี่ยนตัวคำตอบระบบจะขอการยืนยันอีกครั้งก่อนบันทึก
@@ -377,7 +387,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
 
               <div className="space-y-4">
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-plain-cream/80 text-xs font-medium">
+                  <span className="text-xs font-semibold text-[var(--admin-ink-secondary)]">
                     คำตอบ (A-Z และเว้นวรรคระหว่างคำเท่านั้น, คำละไม่เกิน{" "}
                     {MAX_WORDLE_WORD_LETTERS} ตัว และรวมสูงสุด{" "}
                     {MAX_WORDLE_ANSWER_LETTERS} ตัวอักษร)
@@ -389,21 +399,21 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                       updateDraftField(activeWord, "answer", e.target.value)
                     }
                     placeholder="เช่น SEE YOU AT CU"
-                    className="text-plain-cream focus:border-plain-lavender rounded-xl border border-white/15 bg-black/25 px-3.5 py-2.5 font-mono text-sm uppercase focus:outline-none"
+                    className="rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3.5 py-2.5 font-mono text-sm font-semibold text-[var(--admin-ink)] uppercase focus:border-[var(--admin-primary)] focus:outline-none"
                   />
                   {validationErrors.answer && (
-                    <span className="text-xs text-rose-300">
+                    <span className="text-xs font-medium text-[var(--admin-danger)]">
                       {validationErrors.answer}
                     </span>
                   )}
                 </label>
 
                 {/* Live Derived Pattern Preview */}
-                <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-                  <div className="text-plain-cream/75 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="rounded-xl border border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--admin-ink-secondary)]">
                     <span>
                       ตัวอย่างการจัดช่องคำตอบ (Pattern:{" "}
-                      <code className="text-plain-lavender font-mono">
+                      <code className="font-mono font-semibold text-[var(--admin-primary)]">
                         [{previewPattern.join(", ")}]
                       </code>
                       )
@@ -411,29 +421,29 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                     <span
                       className={`font-mono ${
                         previewTotalLetters > MAX_WORDLE_ANSWER_LETTERS
-                          ? "font-bold text-rose-300"
-                          : "text-plain-cream/70"
+                          ? "font-bold text-[var(--admin-danger)]"
+                          : "text-[var(--admin-ink-muted)]"
                       }`}
                     >
                       {previewTotalLetters}/{MAX_WORDLE_ANSWER_LETTERS} ตัว
                     </span>
                   </div>
 
-                  <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-2">
+                  <div className="mt-3 flex flex-wrap gap-x-3 gap-y-2">
                     {previewGroups.length === 0 ? (
-                      <span className="text-xs text-white/40">
+                      <span className="text-xs text-[var(--admin-ink-faint)]">
                         พิมพ์คำตอบเพื่อดูตัวอย่างช่อง
                       </span>
                     ) : (
                       previewGroups.map((group, gIdx) => (
                         <div
                           key={`${group}-${gIdx}`}
-                          className="inline-flex flex-nowrap gap-1"
+                          className="inline-flex flex-nowrap gap-1.5"
                         >
                           {Array.from(group).map((ch, cIdx) => (
                             <span
                               key={`${gIdx}-${cIdx}`}
-                              className="bg-plain-cream text-background-900 flex h-7 w-7 items-center justify-center rounded font-mono text-xs font-bold"
+                              className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--admin-sidebar-bg)] font-mono text-xs font-bold text-[var(--admin-sidebar-ink)] shadow-xs"
                             >
                               {ch}
                             </span>
@@ -445,7 +455,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                 </div>
 
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-plain-cream/80 text-xs font-medium">
+                  <span className="text-xs font-semibold text-[var(--admin-ink-secondary)]">
                     คำใบ้ (Hint)
                   </span>
                   <textarea
@@ -454,24 +464,24 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                     onChange={(e) =>
                       updateDraftField(activeWord, "hint", e.target.value)
                     }
-                    className="text-plain-cream focus:border-plain-lavender rounded-xl border border-white/15 bg-black/25 px-3.5 py-2.5 text-sm focus:outline-none"
+                    className="rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none"
                   />
                   {validationErrors.hint && (
-                    <span className="text-xs text-rose-300">
+                    <span className="text-xs font-medium text-[var(--admin-danger)]">
                       {validationErrors.hint}
                     </span>
                   )}
                 </label>
 
                 {activeWord.isBonus ? (
-                  <p className="border-plain-mint/25 bg-plain-mint/10 text-plain-mint rounded-xl border px-3.5 py-2.5 text-xs">
+                  <p className="rounded-xl border border-[var(--admin-info-border)] bg-[var(--admin-info-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--admin-info)]">
                     คำโบนัสไม่ใช้เวลาเปิด-ปิดแบบรายวัน
                     แต่จะปลดล็อกอัตโนมัติให้น้องที่ตอบคำประจำวันที่ 3 ถูกต้อง
                   </p>
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="flex flex-col gap-1.5">
-                      <span className="text-plain-cream/80 text-xs font-medium">
+                      <span className="text-xs font-semibold text-[var(--admin-ink-secondary)]">
                         เวลาเปิดให้เล่น &amp; ดู Hint (Asia/Bangkok)
                       </span>
                       <input
@@ -484,17 +494,17 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                             e.target.value,
                           )
                         }
-                        className="text-plain-cream focus:border-plain-lavender rounded-xl border border-white/15 bg-black/25 px-3.5 py-2.5 text-sm focus:outline-none"
+                        className="rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none"
                       />
                       {validationErrors.opensAtLocal && (
-                        <span className="text-xs text-rose-300">
+                        <span className="text-xs font-medium text-[var(--admin-danger)]">
                           {validationErrors.opensAtLocal}
                         </span>
                       )}
                     </label>
 
                     <label className="flex flex-col gap-1.5">
-                      <span className="text-plain-cream/80 text-xs font-medium">
+                      <span className="text-xs font-semibold text-[var(--admin-ink-secondary)]">
                         เวลาปิดรับคำตอบ (Asia/Bangkok)
                       </span>
                       <input
@@ -507,10 +517,10 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                             e.target.value,
                           )
                         }
-                        className="text-plain-cream focus:border-plain-lavender rounded-xl border border-white/15 bg-black/25 px-3.5 py-2.5 text-sm focus:outline-none"
+                        className="rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3.5 py-2.5 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none"
                       />
                       {validationErrors.closesAtLocal && (
-                        <span className="text-xs text-rose-300">
+                        <span className="text-xs font-medium text-[var(--admin-danger)]">
                           {validationErrors.closesAtLocal}
                         </span>
                       )}
@@ -527,20 +537,20 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
       {activeTab === "summary" && (
         <div className="space-y-4">
           {summaryQuery.isLoading && !summaryQuery.data && (
-            <div className="text-plain-cream/70 rounded-2xl border border-white/10 bg-white/5 p-8 text-center text-sm">
+            <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-8 text-center text-sm text-[var(--admin-ink-muted)] shadow-xs">
               กำลังโหลดสรุปผลรายบ้าน…
             </div>
           )}
 
           {summaryQuery.error && !summaryQuery.data && (
-            <div className="rounded-2xl border border-rose-400/40 bg-rose-500/10 p-6 text-center">
-              <p className="text-sm text-rose-200">
+            <div className="rounded-2xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] p-6 text-center">
+              <p className="text-sm font-medium text-[var(--admin-danger)]">
                 {getWordleErrorMessage(summaryQuery.error)}
               </p>
               <button
                 type="button"
                 onClick={() => void summaryQuery.refetch()}
-                className="bg-plain-lavender text-background-900 mt-3 rounded-xl px-4 py-2 text-xs font-semibold"
+                className="mt-3 rounded-xl bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-[var(--admin-primary-ink)] hover:bg-[var(--admin-primary-hover)]"
               >
                 ลองใหม่
               </button>
@@ -548,15 +558,15 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
           )}
 
           {summaryQuery.data && (
-            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-[#0d193b] p-4">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-plain-cream/75 text-xs">
+            <div className="overflow-x-auto rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 shadow-xs">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-[var(--admin-ink-secondary)]">
                   ตอบคำประจำวันรวม{" "}
-                  <strong className="text-plain-lavender">
+                  <strong className="text-[var(--admin-primary)]">
                     {summaryQuery.data.totalCampersAnswered.toLocaleString()}
                   </strong>{" "}
                   คน · ผ่าน Bonus รวม{" "}
-                  <strong className="text-plain-mint">
+                  <strong className="text-[var(--admin-success)]">
                     {summaryQuery.data.totalBonusSolves.toLocaleString()}
                   </strong>{" "}
                   คน (ไม่แสดงชื่อน้อง)
@@ -564,7 +574,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                 <button
                   type="button"
                   onClick={() => void summaryQuery.refetch()}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs hover:bg-white/15"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--admin-ink)] transition hover:bg-[var(--admin-surface-hover)]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>รีเฟรช</span>
@@ -573,41 +583,47 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
 
               <table className="w-full min-w-[640px] border-collapse text-left text-xs">
                 <thead>
-                  <tr className="text-plain-cream/65 border-b border-white/10">
-                    <th className="py-2 pr-3 font-semibold">บ้าน</th>
-                    <th className="px-2 py-2 text-center font-semibold">
+                  <tr className="border-b border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] text-[var(--admin-ink-muted)]">
+                    <th className="rounded-tl-lg px-3 py-2.5 font-semibold">
+                      บ้าน
+                    </th>
+                    <th className="px-2 py-2.5 text-center font-semibold">
                       สมาชิก
                     </th>
-                    <th className="px-2 py-2 text-center font-semibold">
+                    <th className="px-2 py-2.5 text-center font-semibold">
                       Day 1 (ถูก/ตอบ)
                     </th>
-                    <th className="px-2 py-2 text-center font-semibold">
+                    <th className="px-2 py-2.5 text-center font-semibold">
                       Day 2 (ถูก/ตอบ)
                     </th>
-                    <th className="px-2 py-2 text-center font-semibold">
+                    <th className="px-2 py-2.5 text-center font-semibold">
                       Day 3 (ถูก/ตอบ)
                     </th>
-                    <th className="text-plain-mint py-2 pl-3 text-right font-semibold">
+                    <th className="rounded-tr-lg px-3 py-2.5 text-right font-semibold text-[var(--admin-primary)]">
                       Bonus ผ่าน
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-[var(--admin-border-subtle)]">
                   {summaryQuery.data.houses.map((house) => (
-                    <tr key={house.houseId} className="hover:bg-white/5">
-                      <td className="py-2.5 pr-3 font-semibold">
+                    <tr
+                      key={house.houseId}
+                      className="transition hover:bg-[var(--admin-surface-hover)]"
+                    >
+                      <td className="px-3 py-3 font-semibold text-[var(--admin-ink)]">
                         <span className="inline-flex items-center gap-2">
                           <span
                             aria-hidden="true"
                             className="h-2.5 w-2.5 rounded-full"
                             style={{
-                              backgroundColor: house.color ?? "#dbbcf5",
+                              backgroundColor:
+                                house.color ?? "var(--admin-primary)",
                             }}
                           />
                           <span>{house.houseName}</span>
                         </span>
                       </td>
-                      <td className="text-plain-cream/80 px-2 py-2.5 text-center tabular-nums">
+                      <td className="px-2 py-3 text-center text-[var(--admin-ink-secondary)] tabular-nums">
                         {house.memberCount}
                       </td>
                       {([1, 2, 3] as const).map((dayNum) => {
@@ -615,18 +631,18 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                         return (
                           <td
                             key={dayNum}
-                            className="text-plain-cream/90 px-2 py-2.5 text-center tabular-nums"
+                            className="px-2 py-3 text-center tabular-nums"
                           >
-                            <span className="text-status-success font-semibold">
+                            <span className="font-semibold text-[var(--admin-success)]">
                               {stat?.correctCount ?? 0}
                             </span>
-                            <span className="text-plain-cream/45">
+                            <span className="text-[var(--admin-ink-faint)]">
                               /{stat?.answeredCount ?? 0}
                             </span>
                           </td>
                         );
                       })}
-                      <td className="text-plain-mint py-2.5 pl-3 text-right font-bold tabular-nums">
+                      <td className="px-3 py-3 text-right font-bold text-[var(--admin-primary)] tabular-nums">
                         {house.bonusSolves}
                       </td>
                     </tr>
@@ -644,24 +660,28 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="wordle-admin-confirm-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--admin-backdrop)] p-4 backdrop-blur-[1px]"
         >
-          <div className="text-plain-cream w-full max-w-md rounded-2xl border border-amber-400/40 bg-[#0d193b] p-6 shadow-2xl">
-            <div className="flex items-center gap-3 text-amber-300">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-6 text-[var(--admin-ink)] shadow-2xl">
+            <div className="flex items-center gap-3 text-[var(--admin-warning)]">
               <AlertTriangle className="h-6 w-6 shrink-0" aria-hidden="true" />
               <h3
                 id="wordle-admin-confirm-title"
-                className="text-base font-bold"
+                className="text-base font-bold text-[var(--admin-ink)]"
               >
                 ยืนยันแก้ไขคำที่มีน้องตอบไปแล้ว?
               </h3>
             </div>
-            <p className="text-plain-cream/85 mt-3 text-sm leading-relaxed">
-              <strong>{getSlotLabel(confirmAnsweredTarget.word)}</strong>{" "}
+            <p className="mt-3 text-sm leading-relaxed text-[var(--admin-ink-secondary)]">
+              <strong className="text-[var(--admin-ink)]">
+                {getSlotLabel(confirmAnsweredTarget.word)}
+              </strong>{" "}
               มีน้องส่งคำตอบไปแล้ว{" "}
-              <strong>{confirmAnsweredTarget.word.answeredCount} คน</strong>{" "}
+              <strong className="text-[var(--admin-ink)]">
+                {confirmAnsweredTarget.word.answeredCount} คน
+              </strong>{" "}
               การเปลี่ยนคำตอบเป็น{" "}
-              <code className="text-plain-lavender rounded bg-white/10 px-1.5 py-0.5 font-mono">
+              <code className="rounded bg-[var(--admin-primary-soft)] px-1.5 py-0.5 font-mono font-semibold text-[var(--admin-primary)]">
                 {confirmAnsweredTarget.normalizedAnswer}
               </code>{" "}
               อาจทำให้ผลคะแนนของน้องก่อนหน้าไม่สอดคล้องกับคำใหม่
@@ -671,7 +691,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                 type="button"
                 disabled={updateWordMutation.isPending}
                 onClick={() => setConfirmAnsweredTarget(null)}
-                className="rounded-xl bg-white/10 px-4 py-2 text-xs font-semibold hover:bg-white/20"
+                className="rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-4 py-2 text-xs font-semibold text-[var(--admin-ink)] hover:bg-[var(--admin-surface-hover)]"
               >
                 ยกเลิก
               </button>
@@ -686,7 +706,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                     true,
                   )
                 }
-                className="text-background-900 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold hover:bg-amber-300 disabled:opacity-50"
+                className="rounded-xl bg-[var(--admin-warning)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
               >
                 {updateWordMutation.isPending
                   ? "กำลังบันทึก…"

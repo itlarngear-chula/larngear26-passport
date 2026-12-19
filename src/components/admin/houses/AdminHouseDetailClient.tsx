@@ -3,7 +3,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronRight, Flag, Info, Lock, Users } from "lucide-react";
+import { Check, ChevronRight, Info, Lock, Users } from "lucide-react";
 import { AdminPermissionGate } from "@/components/admin/AdminPermissionGate";
 import {
   AdminButton,
@@ -90,6 +90,8 @@ function MascotTile({
   );
 }
 
+const FALLBACK_HOUSE_MASCOT = "/images/badges/mascot-stamp.png";
+
 function HouseMobilePreview({
   house,
   draft,
@@ -97,8 +99,12 @@ function HouseMobilePreview({
   house: AdminHouse;
   draft: HouseEditDraft;
 }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const previewSrc = draft.imageReference || house.imageReference || "";
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const preferredSrc = draft.imageReference || house.imageReference || "";
+  const previewSrc =
+    preferredSrc && failedSrc !== preferredSrc
+      ? preferredSrc
+      : FALLBACK_HOUSE_MASCOT;
 
   return (
     <div className="flex flex-col items-center">
@@ -114,23 +120,18 @@ function HouseMobilePreview({
             backgroundColor: house.color || "var(--admin-primary-soft)",
           }}
         >
-          {previewSrc && !imgFailed ? (
-            <img
-              key={previewSrc}
-              src={previewSrc}
-              alt=""
-              aria-hidden="true"
-              onError={() => setImgFailed(true)}
-              className="h-28 w-28 object-contain drop-shadow-md"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[var(--admin-surface)] text-[var(--admin-ink)] opacity-85"
-            >
-              <Flag className="h-7 w-7" />
-            </span>
-          )}
+          <img
+            key={previewSrc}
+            src={previewSrc}
+            alt=""
+            aria-hidden="true"
+            onError={() => {
+              if (previewSrc !== FALLBACK_HOUSE_MASCOT) {
+                setFailedSrc(previewSrc);
+              }
+            }}
+            className="h-28 w-28 object-contain drop-shadow-md"
+          />
         </div>
 
         {/* Dark Navy House Info Preview */}
@@ -141,7 +142,7 @@ function HouseMobilePreview({
           <p className="mt-1 text-xl font-extrabold text-[var(--admin-sidebar-ink)]">
             {house.name}
           </p>
-          <p className="mt-2 text-xs font-semibold italic text-[var(--admin-sidebar-accent)]">
+          <p className="mt-2 text-xs font-semibold text-[var(--admin-sidebar-accent)] italic">
             {draft.motto.trim()
               ? `“${draft.motto.trim()}”`
               : "“ยังไม่ได้ตั้งคำขวัญ”"}
@@ -151,15 +152,15 @@ function HouseMobilePreview({
           </p>
 
           <div className="mt-5 flex items-center justify-center gap-1.5">
-            {Array.from({ length: Math.min(5, Math.max(1, house.memberCount)) }).map(
-              (_, idx) => (
-                <span
-                  key={idx}
-                  aria-hidden="true"
-                  className="h-5 w-5 rounded-full border border-[var(--admin-sidebar-surface)] bg-[var(--admin-sidebar-accent)] opacity-80"
-                />
-              ),
-            )}
+            {Array.from({
+              length: Math.min(5, Math.max(1, house.memberCount)),
+            }).map((_, idx) => (
+              <span
+                key={idx}
+                aria-hidden="true"
+                className="h-5 w-5 rounded-full border border-[var(--admin-sidebar-surface)] bg-[var(--admin-sidebar-accent)] opacity-80"
+              />
+            ))}
             {house.memberCount > 5 ? (
               <span className="ml-1 text-[11px] font-semibold text-[var(--admin-sidebar-muted)]">
                 +{(house.memberCount - 5).toLocaleString()}
@@ -568,7 +569,8 @@ export function AdminHouseDetailClient({ houseId }: { houseId: string }) {
 
           <section ref={membersSectionRef} className="space-y-3">
             <h2 className="text-base font-extrabold text-[var(--admin-ink)]">
-              สมาชิกใน{house.name} ({house.memberCount.toLocaleString()} คนใช้งาน)
+              สมาชิกใน{house.name} ({house.memberCount.toLocaleString()}{" "}
+              คนใช้งาน)
             </h2>
 
             <AdminDataTable
