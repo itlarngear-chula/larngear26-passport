@@ -48,7 +48,8 @@ export function ProfileHeader({
         </div>
 
         <h1 className="text-th-h1 text-plain-cream mt-3 wrap-anywhere">
-          {profile.displayName}
+          {/* An Admin can clear the display name. */}
+          {profile.displayName ?? profile.nickname ?? profile.lgId}
         </h1>
         <div className="mt-1 flex items-center gap-2">
           <p className="text-input text-plain-cream shrink-0">
