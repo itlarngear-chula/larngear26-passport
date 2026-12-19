@@ -20,5 +20,7 @@ export function useAnnouncements() {
     select: (data) => data.announcements,
     enabled: camperId !== null,
     retry: shouldRetry,
+    // Offline, fail like the tree does: Refresh loads both.
+    networkMode: "always",
   });
 }

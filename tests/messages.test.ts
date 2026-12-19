@@ -1,5 +1,6 @@
 import { afterEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
+import { announcementsApi } from "@/lib/api/announcements";
 import {
   messagesApi,
   toMessageFormErrors,
@@ -132,6 +133,20 @@ test("failed requests become ApiError with a known code", async () => {
     code: "NETWORK_ERROR",
     status: null,
   });
+});
+
+test("a server that never answers becomes a network error", async () => {
+  // The time limit passes at once, and fetch only ends when it is aborted.
+  mock.method(AbortSignal, "timeout", () => AbortSignal.abort());
+  mock.method(globalThis, "fetch", (_url: string, init?: RequestInit) =>
+    init?.signal?.aborted
+      ? Promise.reject(init.signal.reason)
+      : new Promise(() => {}),
+  );
+  const networkError = { code: "NETWORK_ERROR", status: null };
+  await assert.rejects(messagesApi.getTree(), networkError);
+  await assert.rejects(messagesApi.postMessage(BODY), networkError);
+  await assert.rejects(announcementsApi.getAnnouncements(), networkError);
 });
 
 test("only server and network errors are retried, twice at most", () => {

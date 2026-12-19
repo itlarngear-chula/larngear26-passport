@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import Image from "next/image";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
 import type { TreeMessage } from "@/types/message";
 import { DecorationMessagePopup } from "./DecorationMessagePopup";
@@ -25,6 +25,8 @@ export type ChristmasTreeBoardProps = {
   isLoading?: boolean;
   isError?: boolean;
   onRetry?: () => void;
+  /** Top left corner, beside the star. An open message covers it. */
+  corner?: ReactNode;
 };
 
 // Figma Christmas tree (UI page, 707:2107; empty tree 707:3171). Only the
@@ -35,6 +37,7 @@ export function ChristmasTreeBoard({
   isLoading = false,
   isError = false,
   onRetry,
+  corner,
 }: ChristmasTreeBoardProps) {
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -78,6 +81,8 @@ export function ChristmasTreeBoard({
             height: percent(TREE_IMAGE.height, TREE_HEIGHT),
           }}
         />
+
+        {corner && <div className="absolute top-0 left-4">{corner}</div>}
 
         {placedMessages.map(({ message, slot }) => {
           const isOpen = message.id === openId;

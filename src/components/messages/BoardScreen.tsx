@@ -1,12 +1,10 @@
 "use client";
 
-import { ChevronLeft, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
-import { useState } from "react";
+import { useState, type ButtonHTMLAttributes } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
-import { IconButton } from "@/components/ui/IconButton";
 import { useAuth } from "@/hooks/useAuth";
 import { useAnnouncements } from "@/hooks/useAnnouncements";
 import { useTree } from "@/hooks/useMessages";
@@ -15,6 +13,7 @@ import { Announcements } from "./Announcements";
 import { ChristmasTreeBoard } from "./ChristmasTreeBoard";
 import { MessageComposer } from "./MessageComposer";
 import { HomeBottomNavigation } from "../home/HomeBottomNavigation";
+import { HomeHeader } from "../home/HomeHeader";
 
 const REFRESH_FAILED_MESSAGE = "รีเฟรชไม่สำเร็จ กรุณาลองอีกครั้ง";
 
@@ -60,38 +59,42 @@ export function BoardScreen() {
         sizes="100vw"
         className="pointer-events-none -z-10 object-cover object-top"
       />
-      <header className="flex items-center justify-between px-2 pt-2">
-        <Link
-          href="/"
-          aria-label="กลับหน้าหลัก"
-          className="text-plain-cream focus-visible:outline-neon-cyan inline-flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 [&_svg]:size-8"
-        >
-          <ChevronLeft />
-        </Link>
-        <h1 className="text-th-h2 text-plain-cream">ต้นคริสต์มาส</h1>
-        <IconButton
-          label={isRefreshing ? "กำลังรีเฟรช" : "รีเฟรช"}
-          icon={<RefreshCw className={cn(isRefreshing && "animate-spin")} />}
-          disabled={!data || isFetching}
-          onClick={() => void handleRefresh()}
-          className="text-plain-cream"
-        />
-      </header>
-
-      <p className="text-body-sm text-plain-cream/80 px-6 pt-1 text-center">
-        แตะของตกแต่งเพื่ออ่านข้อความ
-      </p>
+      <h1 className="sr-only">ต้นคริสต์มาส</h1>
+      <HomeHeader
+        className="mt-0"
+        left={
+          // TRACKED-IT-238: link it to /leaderboard once that page exists.
+          <Image
+            src="/images/board/trophy.svg"
+            alt=""
+            width={28}
+            height={29}
+            className="ml-2"
+          />
+        }
+      />
 
       <div className="px-6 pt-4">
         <Announcements />
       </div>
 
-      <div className="flex flex-1 flex-col justify-center pt-16 pb-6">
+      <p className="text-body-sm text-plain-cream/80 px-6 pt-3 text-center">
+        แตะของตกแต่งเพื่ออ่านข้อความ
+      </p>
+
+      <div className="flex flex-1 flex-col justify-center pt-3 pb-6">
         <ChristmasTreeBoard
           messages={messages}
           isLoading={isLoading}
           isError={isError && !data}
           onRetry={() => void refetch()}
+          corner={
+            <RefreshButton
+              isRefreshing={isRefreshing}
+              disabled={!data || isFetching}
+              onClick={() => void handleRefresh()}
+            />
+          }
         />
       </div>
 
@@ -112,19 +115,73 @@ export function BoardScreen() {
             วันนี้คุณตกแต่งแล้ว พรุ่งนี้มาตกแต่งใหม่ได้นะ
           </p>
         )}
-        <Button
-          variant="ctaCream"
+        <DecorateButton
           disabled={!data || hasPostedToday}
           onClick={() => setIsComposing(true)}
-          className="mb-30 w-full max-w-[354px]"
-        >
-          ตกแต่งต้นคริสต์มาส
-        </Button>
+        />
       </footer>
 
       {/* Stays open until onClose: hasPostedToday turns true while sending. */}
       {isComposing && <MessageComposer onClose={() => setIsComposing(false)} />}
       <HomeBottomNavigation />
     </main>
+  );
+}
+
+type RefreshButtonProps = {
+  isRefreshing: boolean;
+} & ButtonHTMLAttributes<HTMLButtonElement>;
+
+// Figma "Refresh" (UI page, 707:3058), next to the star of the tree.
+function RefreshButton({ isRefreshing, ...props }: RefreshButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-busy={isRefreshing}
+      className="text-button-lg text-plain-cream focus-visible:outline-neon-cyan flex flex-col items-center rounded-2xl transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
+      {...props}
+    >
+      <span className="bg-plain-lavender flex size-11.5 items-center justify-center rounded-full">
+        <RefreshCw
+          aria-hidden
+          className={cn("size-6", isRefreshing && "animate-spin")}
+        />
+      </span>
+      Refresh
+    </button>
+  );
+}
+
+// Figma decorate button (UI page, 707:2884). The art reaches past the edge of
+// the button, so it lies on top of it instead of inside.
+function DecorateButton({
+  disabled,
+  onClick,
+}: Pick<ButtonHTMLAttributes<HTMLButtonElement>, "disabled" | "onClick">) {
+  return (
+    <div className="relative mb-30 w-full max-w-[354px]">
+      <Button
+        variant="lavender"
+        disabled={disabled}
+        onClick={onClick}
+        className="peer w-full"
+      >
+        ตกแต่งต้นคริสต์มาส
+      </Button>
+      <Image
+        src="/images/board/decorate-stars.webp"
+        alt=""
+        width={93}
+        height={61}
+        className="pointer-events-none absolute top-[-11px] left-[-24px] peer-disabled:opacity-50"
+      />
+      <Image
+        src="/images/board/decorate-mascot.webp"
+        alt=""
+        width={167}
+        height={109}
+        className="pointer-events-none absolute top-[-27px] right-[-55px] max-w-none peer-disabled:opacity-50"
+      />
+    </div>
   );
 }

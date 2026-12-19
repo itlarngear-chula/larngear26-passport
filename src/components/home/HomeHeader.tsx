@@ -2,20 +2,36 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useProfile } from "@/hooks/useProfile";
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from "@/lib/camper/avatar-url";
+import { cn } from "@/lib/cn";
 
-export function HomeHeader() {
+type HomeHeaderProps = {
+  /** Shown on the left side, e.g. an icon. Empty when left out. */
+  left?: ReactNode;
+  className?: string;
+};
+
+export function HomeHeader({ left, className }: HomeHeaderProps) {
   const { data } = useProfile();
   const displayName =
     data?.profile.displayName ?? data?.profile.nickname ?? "แคมเปอร์";
   const avatarUrl = resolveAvatarUrl(data?.profile.avatarKey);
 
   return (
-    <header className="bg-background-400 mt-3 flex w-full items-center justify-end gap-4 px-3 py-1">
+    <header
+      className={cn(
+        "bg-background-400 mt-3 flex w-full items-center justify-end gap-4 px-3 py-1",
+        className,
+      )}
+    >
+      {left && <div className="mr-auto shrink-0">{left}</div>}
       <div className="flex min-w-0 items-center gap-3">
         <div className="min-w-0">
-          <p className="text-th-h3 text-plain-cream truncate">{displayName}</p>
+          <p className="text-button-lg text-plain-cream truncate">
+            {displayName}
+          </p>
         </div>
       </div>
       <Link
