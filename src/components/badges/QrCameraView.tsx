@@ -149,8 +149,20 @@ export function QrCameraView({
         }
       }
 
-      const { default: jsQR } = await import("jsqr");
-      if (cancelled) return;
+      let jsQR: typeof import("jsqr").default;
+      try {
+        ({ default: jsQR } = await import("jsqr"));
+      } catch {
+        cleanup();
+        if (!cancelled) {
+          onErrorRef.current("unavailable");
+        }
+        return;
+      }
+      if (cancelled) {
+        cleanup();
+        return;
+      }
 
       timerId = window.setInterval(() => {
         if (cancelled || detected || pausedRef.current) return;
@@ -181,7 +193,7 @@ export function QrCameraView({
         ctx.drawImage(v, 0, 0, targetW, targetH);
         const imageData = ctx.getImageData(0, 0, targetW, targetH);
         const result = jsQR(imageData.data, targetW, targetH, {
-          inversionAttempts: "attemptBoth",
+          inversionAttempts: "dontInvert",
         });
 
         const raw = result?.data?.trim();
