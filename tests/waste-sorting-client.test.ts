@@ -54,7 +54,7 @@ test("startAttempt POSTs the start request id", async () => {
   assert.equal(init?.body, JSON.stringify({ startRequestId: "id-1" }));
 });
 
-test("startAttempt gives up when the server does not answer", async () => {
+test("both calls give up when the server does not answer", async () => {
   const timeout = new AbortController();
   mock.method(AbortSignal, "timeout", () => timeout.signal);
   mock.method(
@@ -65,9 +65,11 @@ test("startAttempt gives up when the server does not answer", async () => {
         init?.signal?.addEventListener("abort", reject),
       ),
   );
-  const call = wasteSortingApi.startAttempt({ startRequestId: "id-1" });
+  const plays = wasteSortingApi.getPlays();
+  const start = wasteSortingApi.startAttempt({ startRequestId: "id-1" });
   timeout.abort();
-  await assert.rejects(call, hasCode("NETWORK_ERROR"));
+  await assert.rejects(plays, hasCode("NETWORK_ERROR"));
+  await assert.rejects(start, hasCode("NETWORK_ERROR"));
 });
 
 test("startAttempt keeps the codes the game reacts to", async () => {
