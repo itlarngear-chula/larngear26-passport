@@ -242,9 +242,7 @@ export async function main() {
   }
 
   if (dryRun) {
-    console.log(
-      `Dry-run OK: ${rows.length} valid admin row(s) ready to seed.`,
-    );
+    console.log(`Dry-run OK: ${rows.length} valid admin row(s) ready to seed.`);
     return;
   }
 
@@ -337,7 +335,10 @@ export async function main() {
   }
 
   if (outFile && created > 0) {
-    writeFileSync(outFile, `\uFEFF${credentialLines.join("\r\n")}\r\n`, "utf8");
+    writeFileSync(outFile, `\uFEFF${credentialLines.join("\r\n")}\r\n`, {
+      encoding: "utf8",
+      mode: 0o600,
+    });
     console.log(`Wrote ${created} generated credential(s) to ${outFile}`);
   }
 
