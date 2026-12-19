@@ -22,8 +22,10 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+import { useDialogFocusTrap } from "@/components/auth/useDialogFocusTrap";
 import { useMyBadges, useScanBadge } from "@/hooks/useBadges";
 import {
+  BadgeApiError,
   getBadgeErrorMessage,
   getBadgeScanStatusMessage,
   type BadgeScanMethod,
@@ -50,11 +52,13 @@ type ScanScreenPhase =
   | { kind: "error"; message: string }; // B5
 
 export interface BadgeScanExperienceProps {
-  /** Back link target (defaults to `/profile?tab=badges`). */
+  /** Back link target (defaults to `/` until `/profile` lands in IT-130). */
   backHref?: string;
   /** Optional QR token from `/badges/scan?token=...` (native phone camera deep link). */
   initialQrToken?: string;
 }
+
+const MAX_SCAN_CODE_LENGTH = 128;
 
 function formatCountdownClock(seconds: number): string {
   const safe = Math.max(0, Math.floor(seconds));
@@ -64,10 +68,10 @@ function formatCountdownClock(seconds: number): string {
 }
 
 /**
- * Complete `/badges/scan` experience matching Figma IT-224 (A1-A6, B1-B5, and 5-item bottom nav).
+ * Complete `/badges/scan` experience matching Figma IT-224 (A1-A6, B1-B5, and 4-item bottom nav).
  */
 export function BadgeScanExperience({
-  backHref = "/profile?tab=badges",
+  backHref = "/",
   initialQrToken,
 }: BadgeScanExperienceProps) {
   const { data: collection } = useMyBadges();
@@ -86,14 +90,32 @@ export function BadgeScanExperience({
     code: string;
     method: BadgeScanMethod;
   } | null>(() =>
-    initialDeepLinkCode
-      ? { code: initialDeepLinkCode, method: "qr" }
-      : null,
+    initialDeepLinkCode ? { code: initialDeepLinkCode, method: "qr" } : null,
   );
   const [countdownSec, setCountdownSec] = useState(0);
   const handledInitialTokenRef = useRef<string | null>(null);
   const isMountedRef = useRef(true);
   const scanMutateAsyncRef = useRef(scanMutation.mutateAsync);
+  const activeDialogRef = useRef<HTMLElement | null>(null);
+
+  const isDialogPhase =
+    phase.kind === "manual_sheet" ||
+    phase.kind === "result" ||
+    phase.kind === "error";
+
+  useDialogFocusTrap(activeDialogRef, isDialogPhase);
+
+  useEffect(() => {
+    if (!isDialogPhase) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPhase({ kind: "scanning" });
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isDialogPhase]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -116,6 +138,17 @@ export function BadgeScanExperience({
       window.history.replaceState(null, "", window.location.pathname);
     }
 
+    if (initialDeepLinkCode.length > MAX_SCAN_CODE_LENGTH) {
+      queueMicrotask(() => {
+        if (!isMountedRef.current) return;
+        setPhase({
+          kind: "result",
+          response: { status: "invalid", badge: null },
+        });
+      });
+      return;
+    }
+
     void scanMutateAsyncRef
       .current({ code: initialDeepLinkCode, method: "qr" })
       .then((response) => {
@@ -127,6 +160,13 @@ export function BadgeScanExperience({
       })
       .catch((err: unknown) => {
         if (!isMountedRef.current) return;
+        if (err instanceof BadgeApiError && err.code === "VALIDATION_ERROR") {
+          setPhase({
+            kind: "result",
+            response: { status: "invalid", badge: null },
+          });
+          return;
+        }
         setPhase({ kind: "error", message: getBadgeErrorMessage(err) });
       });
   }, [initialDeepLinkCode]);
@@ -163,6 +203,20 @@ export function BadgeScanExperience({
       method === "manual"
         ? normalizeTypedBoothCode(trimmed)
         : extractBadgeQrToken(trimmed);
+    if (codeToSend.length > MAX_SCAN_CODE_LENGTH) {
+      if (method === "manual") {
+        setPhase({
+          kind: "manual_sheet",
+          inlineError: getBadgeScanStatusMessage("invalid"),
+        });
+      } else {
+        setPhase({
+          kind: "result",
+          response: { status: "invalid", badge: null },
+        });
+      }
+      return;
+    }
     setLastAttempt({ code: codeToSend, method });
     setPhase({ kind: "verifying", viaCamera: options?.viaCamera ?? true });
 
@@ -189,6 +243,20 @@ export function BadgeScanExperience({
       setManualInput("");
       setPhase({ kind: "result", response });
     } catch (err) {
+      if (err instanceof BadgeApiError && err.code === "VALIDATION_ERROR") {
+        if (method === "manual") {
+          setPhase({
+            kind: "manual_sheet",
+            inlineError: getBadgeScanStatusMessage("invalid"),
+          });
+        } else {
+          setPhase({
+            kind: "result",
+            response: { status: "invalid", badge: null },
+          });
+        }
+        return;
+      }
       setPhase({ kind: "error", message: getBadgeErrorMessage(err) });
     }
   };
@@ -443,19 +511,26 @@ export function BadgeScanExperience({
         {phase.kind === "manual_sheet" && (
           <div className="fixed inset-0 z-30 flex items-end justify-center bg-[#060a1a]/65 sm:absolute">
             <form
+              ref={(node) => {
+                activeDialogRef.current = node;
+              }}
+              tabIndex={-1}
               onSubmit={(e) => {
                 e.preventDefault();
                 void submitCode(manualInput, "manual");
               }}
               role="dialog"
               aria-modal="true"
-              aria-label="พิมพ์รหัสบูธ"
-              className="w-full max-w-[402px] rounded-t-[28px] border-t border-[#dbbcf5]/30 bg-[#171b4a] px-6 pt-3 pb-9 text-[#feffed] shadow-2xl"
+              aria-labelledby="manual-sheet-title"
+              className="w-full max-w-[402px] rounded-t-[28px] border-t border-[#dbbcf5]/30 bg-[#171b4a] px-6 pt-3 pb-9 text-[#feffed] shadow-2xl focus:outline-none"
             >
               <div className="mx-auto h-[5px] w-10 rounded-full bg-[#feffed]/30" />
 
               <div className="mt-4 flex items-center justify-between">
-                <h2 className="text-xl font-semibold text-[#feffed]">
+                <h2
+                  id="manual-sheet-title"
+                  className="text-xl font-semibold text-[#feffed]"
+                >
                   พิมพ์รหัสบูธ
                 </h2>
                 <button
@@ -536,7 +611,7 @@ export function BadgeScanExperience({
             aria-live="polite"
           >
             <div className="flex flex-col items-center rounded-2xl border border-[#dbbcf5]/30 bg-[#171b4a] px-8 py-6 text-center shadow-2xl">
-              <Loader2 className="h-10 w-10 animate-spin text-[#dbbcf5]" />
+              <Loader2 className="h-10 w-10 text-[#dbbcf5] motion-safe:animate-spin" />
               <p className="mt-3 text-base font-semibold text-[#feffed]">
                 กำลังตรวจสอบรหัสบูธ…
               </p>
@@ -548,10 +623,18 @@ export function BadgeScanExperience({
         {phase.kind === "result" && (
           <div className="fixed inset-0 z-30 flex items-end justify-center bg-[#060a1a]/72 sm:absolute">
             <div
+              ref={(node) => {
+                activeDialogRef.current = node;
+              }}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
-              className="relative w-full max-w-[402px] overflow-hidden rounded-t-[28px] border-t border-[#dbbcf5]/30 bg-[#171b4a] px-6 pt-3 pb-8 text-[#feffed] shadow-2xl"
+              aria-label={getBadgeScanStatusMessage(phase.response.status)}
+              className="relative w-full max-w-[402px] overflow-hidden rounded-t-[28px] border-t border-[#dbbcf5]/30 bg-[#171b4a] px-6 pt-3 pb-8 text-[#feffed] shadow-2xl focus:outline-none"
             >
+              <p className="sr-only" role="status" aria-live="polite">
+                {getBadgeScanStatusMessage(phase.response.status)}
+              </p>
               <div className="mx-auto h-[5px] w-10 rounded-full bg-[#feffed]/30" />
 
               {/* ===== B1: ได้เหรียญใหม่ ===== */}
@@ -866,9 +949,14 @@ export function BadgeScanExperience({
         {phase.kind === "error" && (
           <div className="fixed inset-0 z-30 flex items-end justify-center bg-[#060a1a]/72 sm:absolute">
             <div
+              ref={(node) => {
+                activeDialogRef.current = node;
+              }}
+              tabIndex={-1}
               role="dialog"
               aria-modal="true"
-              className="w-full max-w-[402px] rounded-t-[28px] border-t border-[#dbbcf5]/30 bg-[#171b4a] px-6 pt-3 pb-8 text-left text-[#feffed] shadow-2xl"
+              aria-labelledby="error-sheet-title"
+              className="w-full max-w-[402px] rounded-t-[28px] border-t border-[#dbbcf5]/30 bg-[#171b4a] px-6 pt-3 pb-8 text-left text-[#feffed] shadow-2xl focus:outline-none"
             >
               <div className="mx-auto h-[5px] w-10 rounded-full bg-[#feffed]/30" />
 
@@ -877,11 +965,14 @@ export function BadgeScanExperience({
                   <WifiOff className="h-6 w-6" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-[#feffed]">
+                  <h2
+                    id="error-sheet-title"
+                    className="text-xl font-bold text-[#feffed]"
+                  >
                     เชื่อมต่อไม่ได้
                   </h2>
-                  <p className="mt-0.5 text-xs text-[#b3cee9]">
-                    เน็ตอาจหลุด หรือระบบกำลังยุ่งอยู่
+                  <p className="mt-0.5 text-xs text-[#b3cee9]" role="alert">
+                    {phase.message}
                   </p>
                 </div>
               </div>
@@ -963,7 +1054,7 @@ export function BadgeScanExperience({
           </Link>
           <Link
             href="/profile"
-            aria-current="page"
+            aria-current="true"
             className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] bg-[#3f3f95] text-[#feffed] transition hover:opacity-95"
           >
             <User className="h-5 w-5" />

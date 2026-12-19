@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import { BadgeScanExperience } from "@/components/badges/BadgeScanExperience";
+
+export const metadata: Metadata = {
+  title: "สแกนรับเหรียญตรา | LG26 Passport",
+};
 
 interface CamperBadgeScanPageProps {
   searchParams: Promise<{ token?: string | Array<string> }>;
