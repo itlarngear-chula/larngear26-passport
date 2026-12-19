@@ -17,5 +17,10 @@ export default async function CamperBadgeScanPage({
     ? resolved.token[0]
     : resolved.token;
 
-  return <BadgeScanExperience initialQrToken={rawToken?.trim() || undefined} />;
+  return (
+    <BadgeScanExperience
+      backHref="/profile?tab=badges"
+      initialQrToken={rawToken?.trim() || undefined}
+    />
+  );
 }
