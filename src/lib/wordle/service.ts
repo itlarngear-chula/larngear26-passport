@@ -23,7 +23,7 @@ export const BONUS_UNLOCK_DAY = 3;
 export const LAST_WORDLE_DAY = 3;
 
 /** Days 1 and 2 award Gear (IT-208). Gear itself is BE-04. */
-const GEAR_DAYS = new Set([1, 2]);
+export const GEAR_DAYS: ReadonlySet<number> = new Set([1, 2]);
 
 export type WordleErrorCode =
   | "VALIDATION_ERROR"
@@ -34,7 +34,8 @@ export type WordleErrorCode =
   | "BONUS_LOCKED"
   | "RATE_LIMITED"
   | "NOT_FOUND"
-  | "FORBIDDEN";
+  | "FORBIDDEN"
+  | "WORD_HAS_ANSWERS";
 
 export const WORDLE_ERROR_STATUS: Record<WordleErrorCode, number> = {
   VALIDATION_ERROR: 400,
@@ -46,6 +47,7 @@ export const WORDLE_ERROR_STATUS: Record<WordleErrorCode, number> = {
   RATE_LIMITED: 429,
   NOT_FOUND: 404,
   FORBIDDEN: 403,
+  WORD_HAS_ANSWERS: 409,
 };
 
 export interface WordleFailure {
