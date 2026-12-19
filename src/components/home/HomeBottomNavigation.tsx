@@ -1,15 +1,17 @@
 import { Gamepad2, House, Star, UserRound } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AUTH_ROUTES } from "@/config/routes";
 
 const NAV_ITEMS = [
   { href: AUTH_ROUTES.camperHome, label: "Home", Icon: House },
-  { href: "/game", label: "Game", Icon: Gamepad2 },
+  { href: "/games", label: "Game", Icon: Gamepad2 },
   { href: "/board", label: "Board", Icon: Star },
   { href: "/profile", label: "Profile", Icon: UserRound },
 ] as const;
 
 export function HomeBottomNavigation() {
+  const pathname = usePathname();
   return (
     <nav
       aria-label="Main navigation"
@@ -17,7 +19,8 @@ export function HomeBottomNavigation() {
     >
       <ul className="flex h-full w-full items-center px-7">
         {NAV_ITEMS.map(({ href, label, Icon }) => {
-          const active = label === "Home";
+          const active =
+            href === "/" ? pathname === "/" : pathname.startsWith(href);
           return (
             <li key={label} className="flex-1">
               <Link

@@ -32,7 +32,7 @@ export const ROUTE_GROUPS: Record<RouteGroup, ReadonlyArray<string>> = {
 
   /** Routes requiring an authenticated Camper session. */
   camper: [
-    "/game",
+    "/games",
     "/setup",
     "/profile",
     "/house",

@@ -13,7 +13,7 @@ Feature tickets (`[02]`–`[07]`) should **only add route prefixes to `ROUTE_GRO
 export const ROUTE_GROUPS: Record<RouteGroup, ReadonlyArray<string>> = {
   public: ["/", "/login", "/admin/login", "/403", "/component-preview"],
   camper: [
-    "/game",
+    "/games",
     "/setup",
     "/profile",
     "/house",
