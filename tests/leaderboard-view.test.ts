@@ -4,6 +4,7 @@ import {
   formatGear,
   getChangedHouseIds,
   getLeaderboardLayout,
+  reachedFirstPlace,
 } from "@/components/leaderboard/leaderboard-view";
 import {
   MOCK_OWN_HOUSE_ID,
@@ -117,4 +118,16 @@ test("mock error rejects, and live mode lifts the own house to rank 1", async ()
   for (let i = 0; i < 6 && rank !== 1; i++)
     rank = own(await live.getLeaderboard());
   assert.equal(rank, 1);
+});
+
+test("reachedFirstPlace fires only when the own house climbs to rank 1", () => {
+  const second = [house(1, 30, "a"), house(2, 20, "own")];
+  const first = [house(1, 35, "own"), house(2, 30, "a")];
+  const tiedFirst = [house(1, 30, "a"), house(1, 30, "own")];
+  assert.equal(reachedFirstPlace(second, first, "own"), true);
+  assert.equal(reachedFirstPlace(second, tiedFirst, "own"), true);
+  assert.equal(reachedFirstPlace(first, first, "own"), false);
+  assert.equal(reachedFirstPlace(undefined, first, "own"), false);
+  assert.equal(reachedFirstPlace(second, first, null), false);
+  assert.equal(reachedFirstPlace(first, second, "own"), false);
 });

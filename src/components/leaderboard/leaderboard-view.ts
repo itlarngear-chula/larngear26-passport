@@ -47,3 +47,15 @@ export function getChangedHouseIds(
       .map((house) => house.houseId),
   );
 }
+
+/** The camper's house moved up to rank 1 (shared or not) since the last response. */
+export function reachedFirstPlace(
+  previous: Array<LeaderboardHouse> | undefined,
+  next: Array<LeaderboardHouse>,
+  ownHouseId: string | null,
+): boolean {
+  if (!previous || !ownHouseId) return false;
+  const before = previous.find((house) => house.houseId === ownHouseId);
+  const after = next.find((house) => house.houseId === ownHouseId);
+  return Boolean(before && after && before.rank > 1 && after.rank === 1);
+}
