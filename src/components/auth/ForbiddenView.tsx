@@ -1,48 +1,22 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { Button, buttonClassName } from "@/components/ui/Button";
+import { LockedDoorArt } from "@/components/errors/ErrorArt";
+import { ErrorScreen, errorActionClass } from "@/components/errors/ErrorScreen";
 import { AUTH_ROUTES } from "@/config/routes";
 import { useAuth } from "@/hooks/useAuth";
 import { LogoutDialog } from "./LogoutDialog";
 
-function ForbiddenIcon() {
-  return (
-    <svg
-      width="68"
-      height="68"
-      viewBox="0 0 42 42"
-      fill="none"
-      aria-hidden
-      className="mb-4"
-    >
-      <path
-        d="M21 4L34 9.5V20.5C34 28.8 28.4 35.6 21 38C13.6 35.6 8 28.8 8 20.5V9.5L21 4Z"
-        fill="#FDD3EB"
-        stroke="#F43F5E"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
-      />
-      <rect x="15.5" y="19.5" width="11" height="8.5" rx="2.5" fill="#F43F5E" />
-      <path
-        d="M17.5 19.5V16.8C17.5 14.87 19.07 13.3 21 13.3C22.93 13.3 24.5 14.87 24.5 16.8V19.5"
-        stroke="#F43F5E"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-      <circle cx="21" cy="23.7" r="1.4" fill="#FEFFED" />
-    </svg>
-  );
-}
-
 /**
  * Client view for `/403` (IT-01-FE-05).
  * Adapts navigation actions to the viewer's current role and lets signed-in
- * users sign out if they need to switch accounts.
+ * users sign out if they need to switch accounts. Shows who is signed in,
+ * since "wrong account" is the usual reason for landing here.
  */
 export function ForbiddenView() {
-  const { role, status } = useAuth();
+  const { user, role, status } = useAuth();
   const [logoutOpen, setLogoutOpen] = useState(false);
 
   const primaryHref =
@@ -59,54 +33,68 @@ export function ForbiddenView() {
         ? "กลับหน้าหลัก"
         : "ไปหน้าเข้าสู่ระบบ";
 
+  const accountName =
+    user?.role === "camper"
+      ? [user.nickname ?? user.firstName, user.lgId].filter(Boolean).join(" · ")
+      : user?.role === "admin"
+        ? "ผู้ดูแลระบบ"
+        : null;
+
   return (
-    <main className="bg-plain-cream text-background-900 flex min-h-dvh flex-1 flex-col items-center justify-center px-6 py-12">
-      <div className="flex w-full max-w-md flex-col items-center text-center">
-        <ForbiddenIcon />
-
-        <p className="text-en-display text-background-400">403</p>
-        <h1 className="text-th-h1 mt-2">คุณไม่มีสิทธิ์เข้าถึงหน้านี้</h1>
-        <p className="text-body text-background-900/75 mt-2">
-          บัญชีของคุณไม่มีสิทธิ์เข้าถึงหน้านี้
-        </p>
-
-        <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-          <Link
-            href={primaryHref}
-            className={buttonClassName({
-              variant: "navy",
-              size: "md",
-              className: "w-full sm:w-auto",
-            })}
-          >
-            {primaryLabel}
-          </Link>
-
-          {status === "authenticated" ? (
-            <Button
-              variant="ctaCream"
-              size="md"
-              onClick={() => setLogoutOpen(true)}
-              className="border-background-900/20 w-full border sm:w-auto"
-            >
-              ออกจากระบบ
-            </Button>
-          ) : (
+    <>
+      <ErrorScreen
+        tone="cosmos"
+        code="403"
+        title="ประตูนี้ยังไม่เปิดให้"
+        description="บัญชีที่ใช้อยู่เข้าหน้านี้ไม่ได้ ถ้าคิดว่าผิดพลาด ลองออกจากระบบแล้วเข้าใหม่ด้วยบัญชีที่ถูกต้อง"
+        art={<LockedDoorArt />}
+        extra={
+          accountName && (
+            <div className="bg-plain-cream/8 border-plain-lavender/30 flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left">
+              <span
+                aria-hidden="true"
+                className="bg-plain-lavender text-background-900 flex size-8 items-center justify-center rounded-full text-[0.8125rem] font-bold"
+              >
+                {accountName.charAt(0).toUpperCase()}
+              </span>
+              <span className="flex flex-col">
+                <span className="text-plain-cream/70 text-xs">
+                  เข้าสู่ระบบในชื่อ
+                </span>
+                <span className="text-sm font-semibold">{accountName}</span>
+              </span>
+            </div>
+          )
+        }
+        actions={
+          <>
             <Link
-              href={AUTH_ROUTES.camperHome}
-              className={buttonClassName({
-                variant: "ctaCream",
-                size: "md",
-                className: "border-background-900/20 w-full border sm:w-auto",
-              })}
+              href={primaryHref}
+              className={errorActionClass("cosmos", "primary")}
             >
-              กลับหน้าหลัก
+              {primaryLabel}
             </Link>
-          )}
-        </div>
-      </div>
-
+            {status === "authenticated" ? (
+              <button
+                type="button"
+                onClick={() => setLogoutOpen(true)}
+                className={errorActionClass("cosmos", "danger")}
+              >
+                <LogOut aria-hidden="true" />
+                ออกจากระบบ
+              </button>
+            ) : (
+              <Link
+                href={AUTH_ROUTES.camperHome}
+                className={errorActionClass("cosmos", "secondary")}
+              >
+                กลับหน้าหลัก
+              </Link>
+            )}
+          </>
+        }
+      />
       <LogoutDialog open={logoutOpen} onOpenChange={setLogoutOpen} />
-    </main>
+    </>
   );
 }
