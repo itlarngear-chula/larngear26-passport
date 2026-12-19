@@ -114,8 +114,11 @@ export function CamperLoginForm() {
           height={98}
           priority
         />
-        {/* Figma "Welcome Text": Noto Sans Thai 700, 32/48, no token yet. */}
-        <h1 className="text-plain-lavender text-center font-sans text-[2rem] leading-12 font-bold">
+        {/* Figma "Welcome Text": Noto Sans Thai 700, 32/48, no token yet.
+            Lavender alone washes out over the paint swirls behind it, so it
+            gets a navy outline (stroke painted under the fill) and a soft
+            cream glow, like a sticker sitting on top of the artwork. */}
+        <h1 className="text-plain-lavender text-center font-sans text-[2rem] leading-12 font-bold [-webkit-text-stroke:6px_var(--color-background-900)] [paint-order:stroke_fill] [text-shadow:0_0_12px_var(--color-plain-cream)]">
           ยินดีต้อนรับ
         </h1>
       </div>
