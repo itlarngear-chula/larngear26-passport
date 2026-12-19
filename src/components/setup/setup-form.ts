@@ -28,7 +28,7 @@ export type SetupField = (typeof SETUP_FIELDS)[number];
 export type SetupValues = {
   displayName: string;
   department: DepartmentChoice;
-  /** null is the default dog mascot. */
+  /** null is the default picture (DEFAULT_AVATAR_KEY). */
   avatarKey: string | null;
 };
 
@@ -148,17 +148,26 @@ export function isSetupAvatarKey(key: unknown): key is string | null {
   );
 }
 
+/** The first of these keys that is an upload; null when none is. */
+export function findUploadedKey(
+  ...keys: ReadonlyArray<string | null>
+): string | null {
+  return (
+    keys.find((key) => key?.startsWith("storage:") && isSetupAvatarKey(key)) ??
+    null
+  );
+}
+
 /**
- * The carousel, left to right: the camper's upload (if any), the default
- * dog (null), then the presets. A saved key the page doesn't know, such as
- * an old dog preset, is shown as the default dog.
+ * The carousel, left to right: the camper's upload (if any), then the
+ * presets. The upload stays when another one is chosen, so the camper can go
+ * back to it.
  */
-export function avatarChoices(avatarKey: string | null): Array<string | null> {
-  const upload =
-    avatarKey?.startsWith("storage:") && isSetupAvatarKey(avatarKey)
-      ? [avatarKey]
-      : [];
-  return [...upload, null, ...AVATAR_PRESETS.map((p) => p.key)];
+export function avatarChoices(uploadedKey: string | null): Array<string> {
+  return [
+    ...(uploadedKey === null ? [] : [uploadedKey]),
+    ...AVATAR_PRESETS.map((p) => p.key),
+  ];
 }
 
 // ---- Resume draft ----

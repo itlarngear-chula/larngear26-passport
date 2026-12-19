@@ -57,6 +57,8 @@ function useProfileMutation<TBody>(
   const queryClient = useQueryClient();
   const mutation = useMutation<CamperProfileResponse, ApiError, TBody>({
     mutationFn: save,
+    // Offline, fail and tell the camper instead of pausing the form.
+    networkMode: "always",
     onSuccess: (data) => {
       queryClient.setQueryData(profileQueryKey, data);
       // displayName/avatar show up in the house member list too.
@@ -85,6 +87,7 @@ export function useUploadAvatar() {
   const queryClient = useQueryClient();
   const mutation = useMutation<AvatarUploadResponse, ApiError, Blob>({
     mutationFn: (image) => camperApi.uploadAvatar(image),
+    networkMode: "always",
     onSuccess: ({ avatarKey }) => {
       queryClient.setQueryData<CamperProfileResponse>(
         profileQueryKey,

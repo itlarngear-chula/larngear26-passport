@@ -11,7 +11,7 @@ import {
   type ChangeEvent,
   type KeyboardEvent,
 } from "react";
-import { AVATAR_PRESETS } from "@/config/avatars";
+import { AVATAR_PRESETS, DEFAULT_AVATAR_KEY } from "@/config/avatars";
 import { DEFAULT_AVATAR_URL, resolveAvatarUrl } from "@/lib/camper/avatar-keys";
 import { cn } from "@/lib/cn";
 import { avatarChoices } from "./setup-form";
@@ -20,15 +20,16 @@ const LABELS = new Map<string, string>(
   AVATAR_PRESETS.map((p) => [p.key, p.label]),
 );
 
-function choiceLabel(key: string | null) {
-  if (key === null) return "น้องหมาลานเกียร์ (รูปเริ่มต้น)";
+function choiceLabel(key: string) {
   return LABELS.get(key) ?? "รูปที่อัปโหลด";
 }
 
 type AvatarPickerProps = {
-  /** The chosen avatar key; null is the default dog. */
+  /** The chosen avatar key; null is the default picture. */
   value: string | null;
-  onChange: (key: string | null) => void;
+  onChange: (key: string) => void;
+  /** The camper's upload, chosen or not; null when there is none. */
+  uploadedKey: string | null;
   /** Local preview of the upload, shown instead of its storage URL. */
   uploadPreview: string | null;
   onPickFile: (file: File) => void;
@@ -45,36 +46,42 @@ type AvatarPickerProps = {
 export function AvatarPicker({
   value,
   onChange,
+  uploadedKey,
   uploadPreview,
   onPickFile,
   uploading,
   error,
   disabled,
 }: AvatarPickerProps) {
-  const choices = avatarChoices(value);
-  const selected = Math.max(choices.indexOf(value), 0);
+  const choices = avatarChoices(uploadedKey);
+  const chosenKey = value ?? DEFAULT_AVATAR_KEY;
+  const selected = Math.max(choices.indexOf(chosenKey), 0);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const settleTimer = useRef<number | undefined>(undefined);
   const firstScroll = useRef(true);
+  // Where our own scroll is going; null when the camper is scrolling.
+  const autoScrollTo = useRef<number | null>(null);
 
   // Centre the chosen avatar: at once on first render, smoothly after.
   useLayoutEffect(() => {
     const scroller = scrollerRef.current;
     const item = itemRefs.current[selected];
     if (!scroller || !item) return;
+    const isFirst = firstScroll.current;
+    firstScroll.current = false;
     const left =
       item.offsetLeft - (scroller.clientWidth - item.offsetWidth) / 2;
     if (Math.abs(scroller.scrollLeft - left) < 2) return;
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
+    autoScrollTo.current = left;
     scroller.scrollTo({
       left,
-      behavior: firstScroll.current || reduceMotion ? "instant" : "smooth",
+      behavior: isFirst || reduceMotion ? "instant" : "smooth",
     });
-    firstScroll.current = false;
   }, [selected, choices.length]);
 
   useEffect(() => () => window.clearTimeout(settleTimer.current), []);
@@ -85,6 +92,12 @@ export function AvatarPicker({
     settleTimer.current = window.setTimeout(() => {
       const scroller = scrollerRef.current;
       if (!scroller || disabled) return;
+      // A slow phone can pause our own scroll halfway: don't choose the avatar
+      // it is passing.
+      if (autoScrollTo.current !== null) {
+        if (Math.abs(scroller.scrollLeft - autoScrollTo.current) >= 2) return;
+        autoScrollTo.current = null;
+      }
       const centre = scroller.scrollLeft + scroller.clientWidth / 2;
       let nearest = selected;
       let best = Infinity;
@@ -93,8 +106,14 @@ export function AvatarPicker({
         const d = Math.abs(item.offsetLeft + item.offsetWidth / 2 - centre);
         if (d < best) [best, nearest] = [d, i];
       });
-      if (nearest !== selected) onChange(choices[nearest] ?? null);
+      const key = choices[nearest];
+      if (key && nearest !== selected) onChange(key);
     }, 120);
+  }
+
+  /** The camper touched the row, so their scroll decides from here. */
+  function onTakeOver() {
+    autoScrollTo.current = null;
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -105,9 +124,10 @@ export function AvatarPicker({
         : e.key === "End"
           ? choices.length - 1
           : selected + step;
-    if (to === selected || to < 0 || to >= choices.length) return;
+    const key = choices[to];
+    if (!key || to === selected) return;
     e.preventDefault();
-    onChange(choices[to] ?? null);
+    onChange(key);
     itemRefs.current[to]?.focus({ preventScroll: true });
   }
 
@@ -126,6 +146,8 @@ export function AvatarPicker({
           aria-label="รูปโปรไฟล์"
           aria-disabled={disabled || undefined}
           onScroll={onScroll}
+          onPointerDown={onTakeOver}
+          onWheel={onTakeOver}
           onKeyDown={onKeyDown}
           // Side padding lets the first and last avatars reach the centre.
           className="flex snap-x snap-mandatory [scrollbar-width:none] overflow-x-auto overscroll-x-contain px-[calc(50%-5rem)] [&::-webkit-scrollbar]:hidden"
@@ -133,12 +155,12 @@ export function AvatarPicker({
           {choices.map((key, i) => {
             const isSelected = i === selected;
             const src =
-              key !== null && key === value && uploadPreview
+              key === uploadedKey && uploadPreview
                 ? uploadPreview
                 : resolveAvatarUrl(key);
             return (
               <button
-                key={key ?? "default"}
+                key={key}
                 ref={(el) => {
                   itemRefs.current[i] = el;
                 }}
@@ -153,8 +175,6 @@ export function AvatarPicker({
                   // 160px circles; neighbours shrink to 96px with ~20px gaps.
                   "focus-visible:outline-neon-cyan -mx-1.5 size-40 shrink-0 snap-center overflow-hidden rounded-full transition-transform duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:transition-none",
                   isSelected ? "scale-100" : "scale-60",
-                  key === null &&
-                    "border-plain-lavender border-2 border-dashed bg-[#F5F5F5]",
                 )}
               >
                 <img
@@ -202,7 +222,7 @@ export function AvatarPicker({
         ) : uploading ? (
           <span className="text-background-900/60">กำลังอัปโหลดรูป…</span>
         ) : (
-          <span className="sr-only">{choiceLabel(value)}</span>
+          <span className="sr-only">{choiceLabel(chosenKey)}</span>
         )}
       </p>
     </div>

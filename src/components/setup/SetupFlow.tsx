@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/SelectField";
@@ -22,6 +22,7 @@ import { AvatarPicker } from "./AvatarPicker";
 import {
   MESSAGES,
   draftStorageKey,
+  findUploadedKey,
   initialSetupValues,
   isSetupField,
   localizeFieldError,
@@ -79,6 +80,11 @@ function SetupForm({ data }: { data: CamperProfileResponse }) {
   );
   const [errors, setErrors] = useState<SetupFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  // The server saves an upload at once, so it can also be in the profile while
+  // the draft has another choice.
+  const [uploadedKey, setUploadedKey] = useState(() =>
+    findUploadedKey(values.avatarKey, data.profile.avatarKey),
+  );
   const [uploadPreview, setUploadPreview] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [preparing, setPreparing] = useState(false);
@@ -88,6 +94,8 @@ function SetupForm({ data }: { data: CamperProfileResponse }) {
   const uploading = preparing || upload.isPending;
   // Saving, or done and waiting for OnboardingGate to leave /setup.
   const busy = complete.isPending || complete.isSuccess;
+  // isPending updates a moment later, so very fast taps would send twice.
+  const savingRef = useRef(false);
 
   // Resume: keep the draft in step with what's on screen.
   useEffect(() => {
@@ -121,6 +129,7 @@ function SetupForm({ data }: { data: CamperProfileResponse }) {
     }
     try {
       const { avatarKey } = await upload.mutateAsync(image);
+      setUploadedKey(avatarKey);
       setUploadPreview(URL.createObjectURL(image));
       update("avatarKey", avatarKey);
     } catch (err) {
@@ -129,6 +138,8 @@ function SetupForm({ data }: { data: CamperProfileResponse }) {
   }
 
   async function save(body: Parameters<typeof complete.mutateAsync>[0]) {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setFormError(null);
     try {
       await complete.mutateAsync(body);
@@ -136,6 +147,7 @@ function SetupForm({ data }: { data: CamperProfileResponse }) {
       toast.success("สร้างโปรไฟล์เรียบร้อย ยินดีต้อนรับ!");
       // OnboardingGate sees onboardingCompleted and leaves /setup.
     } catch (err) {
+      savingRef.current = false;
       const result = toProfileFormErrors(err);
       const fieldErrors: SetupFieldErrors = {};
       let otherError: string | null = null;
@@ -205,6 +217,7 @@ function SetupForm({ data }: { data: CamperProfileResponse }) {
             setUploadError(null);
             update("avatarKey", key);
           }}
+          uploadedKey={uploadedKey}
           uploadPreview={uploadPreview}
           onPickFile={(file) => void pickFile(file)}
           uploading={uploading}

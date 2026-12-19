@@ -1,7 +1,6 @@
 /**
  * Preset profile pictures (UXUI-02): 12 zodiac mascots, in the order the
- * setup carousel shows them after the default dog. Images are in
- * public/images/avatars/. `avatarKey` is what `campers.avatar_key` stores.
+ * setup carousel shows them. Images are in public/images/avatars/. `avatarKey` is what `campers.avatar_key` stores.
  *
  * Add a preset by adding an image and a row here; existing keys must never
  * change, because campers' saved avatars point to them.
@@ -19,6 +18,9 @@ const preset = (name: string, label: string): AvatarPreset => ({
   label,
   src: `/images/avatars/${name}.png`,
 });
+
+/** Shown when a camper has no picture (`avatarKey` null): the first preset. */
+export const DEFAULT_AVATAR_KEY = "preset:capricorn";
 
 export const AVATAR_PRESETS: ReadonlyArray<AvatarPreset> = [
   preset("capricorn", "ราศีมังกร"),
