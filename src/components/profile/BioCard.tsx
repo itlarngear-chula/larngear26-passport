@@ -1,6 +1,6 @@
 import { Pencil } from "lucide-react";
-import Image from "next/image";
 import { cn } from "@/lib/cn";
+import { CardArt } from "./CardArt";
 
 type BioCardProps = {
   bio: string | null;
@@ -12,13 +12,7 @@ export function BioCard({ bio, onEdit }: BioCardProps) {
   return (
     // #171b4a is Figma background/800; the token in globals.css is darker.
     <section className="text-base-white relative isolate overflow-hidden rounded-2xl bg-[#171b4a] p-4">
-      <Image
-        src="/images/profile/card-wave.webp"
-        alt=""
-        fill
-        sizes="552px"
-        className="-z-1 object-cover"
-      />
+      <CardArt variant="wave" />
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-th-h3">ประวัติ</h2>
         <button

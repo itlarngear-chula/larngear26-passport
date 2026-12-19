@@ -1,5 +1,6 @@
 "use client";
 
+import { CardArt } from "@/components/profile/CardArt";
 import { useMyBadges } from "@/hooks/useBadges";
 import { getBadgeErrorMessage } from "@/types/badges";
 import { formatBadgeThaiDate, splitEarnedAndUnearned } from "./badge-format";
@@ -7,7 +8,7 @@ import { BadgeMedal } from "./BadgeMedal";
 
 /**
  * Mountable full 18-badge list for the Profile "เหรียญตรา" tab (IT-10-FE-02 / IT-224).
- * Splits badges into "ปลดล็อคแล้ว N" and "ยังไม่ปลดล็อค N" so earned + unearned = 18.
+ * Splits badges into "ปลดล็อกแล้ว N" and "ยังไม่ปลดล็อก N" so earned + unearned = 18.
  */
 export function BadgeCollection() {
   const { data, isLoading, error, refetch } = useMyBadges();
@@ -57,10 +58,11 @@ export function BadgeCollection() {
 
   return (
     <div className="space-y-4 text-[#feffed]">
-      {/* Section 1: ปลดล็อคแล้ว */}
-      <section className="rounded-2xl border border-[#dbbcf5]/25 bg-[#171b4a]/90 p-4">
+      {/* Section 1: ปลดล็อกแล้ว */}
+      <section className="relative isolate overflow-hidden rounded-2xl border border-[#dbbcf5]/25 bg-[#171b4a]/90 p-4">
+        <CardArt variant="wave" />
         <div className="flex items-baseline gap-2">
-          <h2 className="text-base font-bold text-[#feffed]">ปลดล็อคแล้ว</h2>
+          <h2 className="text-base font-bold text-[#feffed]">ปลดล็อกแล้ว</h2>
           <span className="text-sm font-semibold text-[#dbbcf5]">
             {earned.length}
           </span>
@@ -68,7 +70,7 @@ export function BadgeCollection() {
 
         {earned.length === 0 ? (
           <p className="mt-3 text-sm text-[#94a3b8]">
-            ยังไม่มีเหรียญตราที่ปลดล็อค ลองไปสแกน QR ที่บูธวิชาการกันเลย!
+            ยังไม่มีเหรียญตราที่ปลดล็อก ลองไปสแกน QR ที่บูธวิชาการกันเลย!
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-white/10">
@@ -84,7 +86,7 @@ export function BadgeCollection() {
                   size="sm"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[#feffed]">
+                  <p className="text-sm font-semibold wrap-anywhere text-[#feffed]">
                     {badge.name} ({badge.abbreviation})
                   </p>
                   <p className="mt-0.5 text-xs text-[#b3cee9]">
@@ -97,10 +99,11 @@ export function BadgeCollection() {
         )}
       </section>
 
-      {/* Section 2: ยังไม่ปลดล็อค */}
-      <section className="rounded-2xl border border-white/10 bg-[#171b4a]/75 p-4">
+      {/* Section 2: ยังไม่ปลดล็อก */}
+      <section className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-[#171b4a]/75 p-4">
+        <CardArt variant="corners" />
         <div className="flex items-baseline gap-2">
-          <h2 className="text-base font-bold text-[#feffed]">ยังไม่ปลดล็อค</h2>
+          <h2 className="text-base font-bold text-[#feffed]">ยังไม่ปลดล็อก</h2>
           <span className="text-sm font-semibold text-[#94a3b8]">
             {unearned.length}
           </span>
@@ -125,7 +128,7 @@ export function BadgeCollection() {
                   size="sm"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-[#b3cee9]">
+                  <p className="text-sm font-medium wrap-anywhere text-[#b3cee9]">
                     {badge.name} ({badge.abbreviation})
                   </p>
                   <p className="mt-0.5 text-xs text-[#94a3b8]">ยังไม่ได้รับ</p>
