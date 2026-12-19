@@ -19,7 +19,7 @@ export function gameButtonClassName(
   className?: string,
 ) {
   return cn(
-    "focus-visible:outline-neon-navy flex items-center justify-center rounded-full bg-linear-to-b font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98]",
+    "focus-visible:outline-neon-navy flex items-center justify-center rounded-full bg-linear-to-b font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 hover:opacity-80 active:scale-[0.98]",
     // Figma 658:4634, the button when no plays are left.
     "disabled:pointer-events-none disabled:from-[#d4d0d4] disabled:to-[#c3bec3] disabled:text-white",
     COLOR_STYLES[color],
