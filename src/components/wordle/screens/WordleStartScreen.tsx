@@ -5,6 +5,7 @@ import type { WordleDayNumber, WordleStatusResponse } from "@/types/wordle";
 import {
   getBonusButtonLabel,
   getDailyStartButtonLabel,
+  getVisibleWordleDays,
 } from "./wordle-flow-helpers";
 import { WordleOrnateCard } from "./WordleOrnateCard";
 
@@ -19,7 +20,7 @@ export interface WordleStartScreenProps {
 }
 
 /**
- * Start screen matching Figma frame `872:4170` plus the 4-day selector bar.
+ * Start screen matching Figma frame `872:4170` plus the 3-day selector bar.
  */
 export function WordleStartScreen({
   status,
@@ -30,7 +31,9 @@ export function WordleStartScreen({
   onBackHome,
   onOpenHowToPlay,
 }: WordleStartScreenProps) {
-  const activeDay = status.days.find((d) => d.day === selectedDay);
+  const visibleDays = getVisibleWordleDays(status.days);
+  const activeDay =
+    visibleDays.find((d) => d.day === selectedDay) ?? visibleDays[0];
   const dailyLabel = getDailyStartButtonLabel(activeDay);
   const bonusLabel = getBonusButtonLabel(status.bonus.state);
   const isBonusLocked = status.bonus.state === "locked";
@@ -99,13 +102,13 @@ export function WordleStartScreen({
         </div>
       </WordleOrnateCard>
 
-      {/* 4-day pastel ribbon selector matching Wordle Figma CI */}
+      {/* 3-day pastel ribbon selector matching Wordle Figma CI */}
       <div
         role="tablist"
         aria-label="เลือกคำศัพท์ประจำวัน"
-        className="relative grid w-full max-w-[368px] grid-cols-4 gap-1.5 overflow-hidden rounded-[22px] border-2 border-[#dfc0ff] bg-gradient-to-r from-[#fef2fc]/92 via-[#feffed]/92 to-[#dff4ff]/92 p-1.5 shadow-[0_6px_18px_rgba(127,38,186,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md"
+        className="relative grid w-full max-w-[368px] grid-cols-3 gap-1.5 overflow-hidden rounded-[22px] border-2 border-[#dfc0ff] bg-gradient-to-r from-[#fef2fc]/92 via-[#feffed]/92 to-[#dff4ff]/92 p-1.5 shadow-[0_6px_18px_rgba(127,38,186,0.22),inset_0_1px_0_rgba(255,255,255,0.9)] backdrop-blur-md"
       >
-        {status.days.map((day) => {
+        {visibleDays.map((day) => {
           const isSelected = day.day === selectedDay;
           const badgeText =
             day.state === "answered"
