@@ -12,6 +12,7 @@ const staffPermissions = [
   "faq.manage",
   "wrap.edit",
   "badges.read",
+  "wordle.manage",
 ] as const;
 
 const superAdminPermissions = [

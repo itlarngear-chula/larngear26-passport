@@ -1,11 +1,18 @@
-import { NextResponse } from "next/server";
-import { AUTH_NO_STORE, authError } from "@/lib/auth/guards";
+import { type NextRequest, NextResponse } from "next/server";
+import { requireAdminPermission } from "@/lib/admin/permissions";
+import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
+import { authDatabase } from "@/lib/auth/session";
 import { readLoginBody } from "@/lib/auth/login-request";
+import {
+  type AdminWordleRepository,
+  createSupabaseAdminWordleRepository,
+} from "./admin";
 import { WORDLE_ERROR_STATUS, type WordleFailure } from "./service";
 
-/** Wordle request bodies are tiny; reuse the 1 KiB capped JSON reader. */
+/** Wordle request bodies are tiny; reuse the capped JSON reader (1 KiB by default). */
 export async function readWordleBody(
   request: Request,
+  maxBytes?: number,
 ): Promise<{ ok: true; body: unknown } | { ok: false; response: Response }> {
   const contentType = request.headers
     .get("content-type")
@@ -22,7 +29,7 @@ export async function readWordleBody(
       }),
     };
   }
-  const { oversized, body } = await readLoginBody(request);
+  const { oversized, body } = await readLoginBody(request, maxBytes);
   if (oversized) {
     return {
       ok: false,
@@ -49,4 +56,34 @@ export function wordleErrorResponse(error: WordleFailure): NextResponse {
 
 export function wordleJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, { status, headers: AUTH_NO_STORE });
+}
+
+/**
+ * Runs an /api/admin/wordle/* handler. Every route needs an Admin session with
+ * `wordle.manage` (both Admin roles; campers get 403 FORBIDDEN) and, for
+ * anything but GET, a same-origin request.
+ */
+export async function withAdminWordle(
+  request: NextRequest,
+  label: string,
+  run: (context: {
+    adminId: string;
+    repo: AdminWordleRepository;
+  }) => Promise<Response>,
+): Promise<Response> {
+  const auth = await requireAdminPermission(request, "wordle.manage");
+  if (!auth.ok) return auth.response;
+  if (request.method !== "GET") {
+    const origin = requireSameOrigin(request);
+    if (!origin.ok) return origin.response;
+  }
+  try {
+    return await run({
+      adminId: auth.user.id,
+      repo: createSupabaseAdminWordleRepository(authDatabase()),
+    });
+  } catch (error) {
+    console.error(`Admin Wordle: could not ${label}`, error);
+    return authError("INTERNAL_ERROR", 500).response;
+  }
 }
