@@ -17,15 +17,13 @@ export function HomePageContent() {
   return (
     <>
       <div
-        className={`relative z-10 mx-auto flex min-h-full w-full flex-1 flex-col items-center ${
-          isCamper ? "pb-32" : ""
-        }`}
+        className={`relative z-10 mx-auto flex min-h-full w-full flex-1 flex-col items-center justify-between overflow-hidden`}
       >
         {isCamper && <HomeHeader />}
 
         {/* Hero: top at y=204 in Figma (header is 56px tall for campers) */}
         <section
-          className={`relative z-10 flex w-full flex-col items-center gap-6 px-6 text-center ${
+          className={`relative z-10 flex w-full flex-col items-center gap-6 px-6 text-center -translate-y-20 ${
             isCamper ? "mt-[148px]" : "mt-[204px]"
           }`}
         >
@@ -48,18 +46,19 @@ export function HomePageContent() {
 
         {/* Login button: 354×56, 165px below the hero */}
         {showLogin && (
-          <div className="mt-[165px] w-full px-6">
+          <div className="my-[100px] w-full px-6">
             <LoginButton />
           </div>
         )}
 
+
         {/* FAQs: 175px below the button (396px below the hero when there is no button) */}
-        <div className={`w-full ${showLogin ? "mt-[175px]" : "mt-[396px]"}`}>
+        <div>
           <HomeFaqSection />
         </div>
 
         {/* Sponsors: 124px below the FAQ section */}
-        <div className="absolute bottom-0 left-1/2 h-auto w-full -translate-x-1/2">
+        <div className="w-full">
           <HomeSponsorsSection />
         </div>
       </div>

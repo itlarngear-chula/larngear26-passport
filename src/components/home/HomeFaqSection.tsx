@@ -10,7 +10,7 @@ export function HomeFaqSection() {
   const errorMessage = !data && error ? getFaqErrorMessage(error) : null;
 
   return (
-    <section aria-labelledby="home-faq-title" className="w-full">
+    <section aria-labelledby="home-faq-title" className="w-full px-8">
       <h2
         id="home-faq-title"
         className="text-en-display text-plain-cream mb-6 text-center"
