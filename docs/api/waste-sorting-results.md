@@ -1,20 +1,26 @@
 # Waste Sorting API (IT-200)
 
-For FE-03 (IT-198) and FE-04 (IT-199). Start and result submission are implemented locally. Server-verified scoring and Gear conversion are follow-up work.
+For FE-03 (IT-198), FE-04 (IT-199), and server consumers of saved scores. The start and result endpoints use the server timer. Verifying reported scores against gameplay is follow-up work.
 
 ## Play limit
 
-Each Camper can start up to three attempts. Each attempt is one 30-second play and produces its own result. This supersedes the three-rounds-per-game interpretation in the earlier draft. The current draft applies the three-attempt limit for the full event.
+Each Camper can start up to three attempts per Asia/Bangkok calendar day. Each attempt is one 30-second play. The quota resets at midnight, and an attempt uses a slot on the day it starts. A round that spans midnight can still be resumed without using a slot from the new day.
+
+For example, a round starts at 23:59:45 on December 22 and ends at 00:00:15 on December 23, Bangkok time. It uses a December 22 play. Its score counts for December 23 in the daily-best view because the server deadline falls on that day. If the Camper starts and completes three more rounds on December 23, up to four results can be considered for that date. The view still exposes a single best score for that Camper and date. A late result submission keeps the date of the server deadline.
 
 ## Endpoints
 
-Call both endpoints from the Passport app using same-origin POST requests with JSON and the Camper app session cookie. The server derives the Camper ID from the session. For local integration, apply both Waste Sorting migrations and sign in with a real local Camper session; browser-only mock auth cannot call these endpoints.
+Call these endpoints from the Passport app with the Camper session cookie. POST requests must be same-origin and use JSON. The server derives the Camper ID from the session. For local integration, apply the Waste Sorting migrations and sign in with a local Camper account.
+
+### Read today's quota
+
+`GET /api/games/waste-sorting/attempts` returns `{ "attemptsUsed": 0, "remainingAttempts": 3 }` for a Camper with no attempts today. Use `remainingAttempts` for the Start and Replay labels. The request can be repeated after a result submission, page reload, or `ATTEMPT_LIMIT_REACHED`.
 
 ### Start an attempt
 
-`POST /api/games/waste-sorting/attempts` takes JSON in the form `{ "startRequestId": "<uuid>" }` with a client-generated UUID, reused if the start request is retried. At the start of gameplay, the server atomically reserves one of the Camper's three attempts and returns `attemptId`, `attemptNumber` (1–3), `remainingAttempts`, `startedAt`, `endsAt` (30 seconds after `startedAt`), and `remainingMs`. Repeating the same start request returns the original attempt ID and time window with the current number of remaining attempts. Use `remainingMs` to start a monotonic countdown (for example, use `performance.now()` to measure time elapsed since receiving the response). The server recalculates it on each response, including resumes. An expired attempt returns `0`. A retry after that time does not restart the clock. Starting a fourth attempt after the third has ended returns `409` with code `ATTEMPT_LIMIT_REACHED`.
+`POST /api/games/waste-sorting/attempts` takes JSON in the form `{ "startRequestId": "<uuid>" }` with a client-generated UUID, reused if the start request is retried. At the start of gameplay, the server atomically reserves one of the Camper's three attempts for today and returns `attemptId`, `attemptNumber` (1–3 for an attempt started today, or `null` for an earlier day), `remainingAttempts` (today's quota), `startedAt`, `endsAt` (30 seconds after `startedAt`), and `remainingMs`. Repeating the same start request returns the original attempt ID and time window. When resuming or retrying an older attempt, the API returns `attemptNumber: null` and keeps today's remaining attempts. The FE can still resume that attempt using its ID and timer. Use `remainingMs` to start a monotonic countdown (for example, use `performance.now()` to measure time elapsed since receiving the response). The server recalculates it on each response, including resumes. An expired attempt returns `0`. A retry after that time does not restart the clock. Starting a fourth attempt on the same day after the third has ended returns `409` with code `ATTEMPT_LIMIT_REACHED`.
 
-An attempt counts when the server starts it. An interrupted attempt still counts toward the limit. Disable Start while a request is pending and reuse its request ID on retry. A different request ID during an active attempt returns the same attempt ID and deadline without consuming another slot, including when the third attempt is active. That request ID remains linked to the same attempt after it ends. Use a fresh request ID when the user explicitly starts a new play. The start response restores the server timer and attempt identity. Gameplay state and the displayed score are managed by FE. To reconnect after a dropped response or reload, retry the original `startRequestId`. Calling Start with a fresh key after expiry consumes another slot. The Start endpoint does not serve as a read-only status check.
+An attempt counts when the server starts it. An interrupted attempt still counts toward the limit. Disable Start while a request is pending and reuse its request ID on retry. A different request ID during an active attempt returns the same attempt ID and deadline without consuming another slot, including when the third attempt is active. That request ID remains linked to the same attempt after it ends. Use a fresh request ID when the user explicitly starts a new play. The start response restores the server timer and attempt identity. Gameplay state and the displayed score are managed by FE. To reconnect after a dropped response or reload, retry the original `startRequestId`. Calling Start with a fresh key after expiry consumes another slot. Use GET to check today's quota before starting.
 
 Successful Start response (`200`):
 
@@ -42,11 +48,11 @@ Request (JSON):
 ```json
 {
   "attemptId": "0fa7d608-cf97-49a8-9037-168b884695a8",
-  "finalScore": 120
+  "finalScore": 150
 }
 ```
 
-`attemptId` comes from Start. `finalScore` is the score displayed by FE for that play and must be a whole number from 0 through 30,000, inclusive. Proposed FE scoring behavior: apply penalties to the running raw score, which may go below zero. At the end, display and submit `Math.max(0, rawScore)`. A final score of zero is valid. Treat 30,000 as a provisional limit while scoring rules are finalized. An above-limit score is a validation error. BE checks attempt ownership, the server deadline and the score format. The stored total is currently client-reported and has not been verified against gameplay. It is ineligible for Gear under this API.
+`attemptId` comes from Start. `finalScore` is the score displayed by FE for that play and must be a multiple of 50 from 0 through 5,000, inclusive, for a new result. Each round lasts 30 seconds and a correct sort earns 100 points. The current rules cap the raw score at 5,000 per round. Identical retries of previously saved results still return the original score. Proposed FE scoring behavior: apply penalties to the running raw score, which may go below zero. At the end, display and submit `Math.max(0, rawScore)`. A final score of zero is valid. BE checks attempt ownership, the server deadline and the score format. The stored total is currently client-reported. Verifying it against gameplay remains follow-up work.
 
 Success and an identical retry both return `200` with the saved result:
 
@@ -54,14 +60,14 @@ Success and an identical retry both return `200` with the saved result:
 {
   "resultId": "0216a723-6052-40ba-b0bd-672d0857892c",
   "attemptId": "0fa7d608-cf97-49a8-9037-168b884695a8",
-  "finalScore": 120,
+  "finalScore": 150,
   "submittedAt": "2026-12-15T05:00:30.000Z"
 }
 ```
 
 | HTTP    | Error code            | FE behavior                                                                                                                           |
 | ------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 400     | `VALIDATION_ERROR`    | Check the attempt ID and the 0–30,000 whole-number score range.                                                                       |
+| 400     | `VALIDATION_ERROR`    | Check the attempt ID and the 0–5,000 range for new results and 50-point increments.                                                   |
 | 401/403 | Shared auth errors    | Check the Camper session and same-origin request.                                                                                     |
 | 404     | `ATTEMPT_NOT_FOUND`   | The attempt is missing or belongs to another Camper.                                                                                  |
 | 409     | `ATTEMPT_IN_PROGRESS` | Refresh the timer by retrying Start with the original request ID, then retry the same result payload when `remainingMs` reaches zero. |
@@ -77,7 +83,7 @@ This is a follow-up payload proposal. FE can send the request above today. Befor
 ```json
 {
   "attemptId": "0fa7d608-cf97-49a8-9037-168b884695a8",
-  "finalScore": 120,
+  "finalScore": 150,
   "sorts": [
     { "spawnId": "item-01", "bin": "recycle", "elapsedMs": 4250 },
     { "spawnId": "item-02", "bin": "organic", "elapsedMs": 8100 }
@@ -87,8 +93,18 @@ This is a follow-up payload proposal. FE can send the request above today. Befor
 
 `spawnId` identifies one occurrence in the attempt's server-known schedule, even if two items have the same artwork. `bin` is the selected bin (proposed IDs: `general`, `recycle`, `organic`). `elapsedMs` is relative to the attempt start. BE would check that every occurrence belongs to this attempt, appears at most once, and was sorted within its allowed window. It would derive missed items from the schedule and recalculate the score using the agreed rules. Client timestamps and totals alone do not prove gameplay.
 
-## Storage and Gear
+## Storage and daily scores
 
-Postgres links each result to its attempt and stores the score and server submission time. The attempt identifies the authenticated Camper. The app API uses a server-only RPC. Clients have no direct table or RPC access.
+Postgres links each saved result to its attempt and stores the score and the server submission time. The attempt identifies the authenticated Camper. Clients use the app endpoints. Direct access to the results and attempt tables stays restricted.
 
-Every completed attempt should save a score. If the team enables Gear rewards, route only verified, eligible scores into the shared Gear protocol. Use the saved result ID as the operation identity so Gear retries do not grant a duplicate reward.
+`public.waste_sorting_daily_best` is a server-only view for consumers such as Wrap (IT-149). It returns one row per Camper and completion date with `house_id` (current house assignment), `camper_id`, `completed_on` (an Asia/Bangkok calendar date), and `best_score` (the highest raw score that day). A round's completion date comes from its server deadline, `started_at + 30 seconds`, so submitting the score after midnight preserves the original completion date.
+
+Wrap selects a house and its camp date range, then sums `best_score` across the matching rows. Campers without a completed round contribute zero through the absence of a row. Keep individual rows on the server and expose the house total to Wrap viewers.
+
+The data source was verified with Supabase local fixtures. IT-149 still needs to connect it to snapshot generation and verify the published score slide.
+
+## Gear conversion (IT-204)
+
+[PR #57](https://github.com/itlarngear-chula/larngear26-passport/pull/57) reads saved Waste Sorting results on recalculation. Only completion dates December 22–24, 2026 (Asia/Bangkok) qualify. It uses the best score per Camper on each of those days, treats members who did not play as zero, and caps each score's contribution at 2,000 for Gear conversion before applying the 35,000 daily house cap and rounding to the nearest 100. A raw score of 5,000 is stored in full and contributes the same Gear as 2,000. Raw scores outside the Gear award dates remain available to Wrap.
+
+The result submission commits independently of Gear. The Gear job posts only the difference per house, source, and day, so retries preserve the same house total when the inputs do not change.

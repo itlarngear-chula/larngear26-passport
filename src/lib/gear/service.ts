@@ -1,12 +1,14 @@
 import { authDatabase } from "@/lib/auth/session";
 import { CamperApiError, UUID } from "@/lib/admin/campers";
-export const gameSources = [
-  "wordle_daily",
+export const gameSources = ["wordle_daily", "waste_sorting"] as const;
+// Keep retired sources readable in historical entries.
+export const sources = [
+  "base_activity",
+  ...gameSources,
   "wordle_bonus",
-  "waste_sorting",
   "badge",
-] as const;
-export const sources = ["base_activity", ...gameSources, "manual"];
+  "manual",
+];
 export function dbError(
   error: { code: string; message: string } | null,
   missing = "HOUSE_NOT_FOUND",
@@ -37,7 +39,7 @@ export async function setGearTarget(input: {
     !gameSources.includes(input.source) ||
     !UUID.test(input.houseId) ||
     !UUID.test(input.operationId) ||
-    !input.sourceRef?.trim() ||
+    !/^day-[123]$/.test(input.sourceRef) ||
     !Number.isSafeInteger(input.targetGear) ||
     input.targetGear < 0
   )
