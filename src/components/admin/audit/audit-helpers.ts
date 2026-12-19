@@ -14,6 +14,8 @@ export const AUDIT_ACTION_LABELS: Readonly<Record<AdminAuditAction, string>> = {
   "campers.import.preview": "ตรวจสอบไฟล์ CSV",
   "campers.import": "นำเข้า CSV",
   "houses.update": "แก้ไขบ้าน",
+  "admins.create": "เพิ่มผู้ดูแลระบบ",
+  "admins.update": "เปลี่ยนสิทธิ์ผู้ดูแล",
 };
 
 export const AUDIT_ENTITY_LABELS: Readonly<
@@ -22,6 +24,7 @@ export const AUDIT_ENTITY_LABELS: Readonly<
   camper: "ผู้เข้าค่าย",
   house: "บ้าน",
   camper_import_batch: "ชุดนำเข้า CSV",
+  admin: "ผู้ดูแลระบบ",
 };
 
 const FIELD_LABELS: Readonly<Record<string, string>> = {
@@ -34,6 +37,7 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   updated: "อัปเดต",
   unchanged: "ไม่เปลี่ยน",
   invalid: "มีปัญหา",
+  role: "สิทธิ์ผู้ดูแล",
 };
 
 export interface AuditDiffItem {

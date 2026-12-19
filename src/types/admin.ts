@@ -241,9 +241,15 @@ export type AdminAuditAction =
   | "campers.reset_onboarding"
   | "campers.import.preview"
   | "campers.import"
-  | "houses.update";
+  | "houses.update"
+  | "admins.create"
+  | "admins.update";
 
-export type AdminAuditEntityType = "camper" | "house" | "camper_import_batch";
+export type AdminAuditEntityType =
+  | "camper"
+  | "house"
+  | "camper_import_batch"
+  | "admin";
 
 export type AdminAuditValue = string | number | boolean | null;
 
@@ -274,6 +280,37 @@ export interface AdminListAuditParams {
 export interface AdminListAuditResponse {
   items: Array<AdminAuditEntry>;
   nextCursor: string | null;
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Admin Accounts Management                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface AdminAccountItem {
+  id: string;
+  studentId: string;
+  role: AdminRole;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminListAdminsResponse {
+  items: Array<AdminAccountItem>;
+}
+
+export interface AdminCreateAdminRequest {
+  studentId: string;
+  email: string;
+  password: string;
+  role: AdminRole;
+}
+
+export interface AdminAccountMutationResponse {
+  admin: AdminAccountItem;
+}
+
+export interface AdminUpdateAdminRoleRequest {
+  role: AdminRole;
 }
 
 /* -------------------------------------------------------------------------- */

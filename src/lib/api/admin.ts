@@ -1,6 +1,8 @@
 import { isAdminMock, mockAdminApi } from "@/mocks/admin/mock";
 import {
   AdminApiError,
+  type AdminAccountMutationResponse,
+  type AdminCreateAdminRequest,
   type AdminDashboardSummary,
   type AdminDeactivateCamperRequest,
   type AdminErrorCode,
@@ -11,11 +13,13 @@ import {
   type AdminImportCommitResponse,
   type AdminImportPreviewOptions,
   type AdminImportPreviewResponse,
+  type AdminListAdminsResponse,
   type AdminListAuditParams,
   type AdminListAuditResponse,
   type AdminListCampersParams,
   type AdminListCampersResponse,
   type AdminListHousesResponse,
+  type AdminUpdateAdminRoleRequest,
   type AdminUpdateCamperRequest,
   type AdminUpdateHouseRequest,
   type AdminUpdateHouseResponse,
@@ -412,4 +416,37 @@ export async function adminListAudit(
     ["cursor", params.cursor],
   ]);
   return requestAdminJson<AdminListAuditResponse>(`/api/admin/audit${qs}`);
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Admin Accounts API                                                        */
+/* -------------------------------------------------------------------------- */
+
+export async function adminListAdmins(): Promise<AdminListAdminsResponse> {
+  if (isAdminMock()) return mockAdminApi.listAdmins();
+  return requestAdminJson<AdminListAdminsResponse>("/api/admin/admins");
+}
+
+export async function adminCreateAdmin(
+  body: AdminCreateAdminRequest,
+): Promise<AdminAccountMutationResponse> {
+  if (isAdminMock()) return mockAdminApi.createAdmin(body);
+  return requestAdminJson<AdminAccountMutationResponse>("/api/admin/admins", {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export async function adminUpdateAdminRole(
+  id: string,
+  body: AdminUpdateAdminRoleRequest,
+): Promise<AdminAccountMutationResponse> {
+  if (isAdminMock()) return mockAdminApi.updateAdminRole(id, body);
+  return requestAdminJson<AdminAccountMutationResponse>(
+    `/api/admin/admins/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    },
+  );
 }
