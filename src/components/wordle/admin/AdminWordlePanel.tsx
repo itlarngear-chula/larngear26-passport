@@ -23,6 +23,7 @@ import {
 import {
   fromBangkokDateTimeLocal,
   MAX_WORDLE_ANSWER_LETTERS,
+  MAX_WORDLE_WORD_LETTERS,
   toBangkokDateTimeLocal,
   validateAdminWordleDraft,
   type AdminWordleDraft,
@@ -377,7 +378,8 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
               <div className="space-y-4">
                 <label className="flex flex-col gap-1.5">
                   <span className="text-plain-cream/80 text-xs font-medium">
-                    คำตอบ (A-Z และเว้นวรรคระหว่างคำเท่านั้น, สูงสุด{" "}
+                    คำตอบ (A-Z และเว้นวรรคระหว่างคำเท่านั้น, คำละไม่เกิน{" "}
+                    {MAX_WORDLE_WORD_LETTERS} ตัว และรวมสูงสุด{" "}
                     {MAX_WORDLE_ANSWER_LETTERS} ตัวอักษร)
                   </span>
                   <input

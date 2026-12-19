@@ -5,6 +5,7 @@ import {
 } from "@/types/wordle";
 
 export const MAX_WORDLE_ANSWER_LETTERS = 32;
+export const MAX_WORDLE_WORD_LETTERS = 11;
 export const MAX_WORDLE_HINT_LENGTH = 300;
 
 export interface AdminWordleDraft {
@@ -67,6 +68,9 @@ export function validateAdminWordleDraft(
     errors.answer = "คำตอบต้องเป็นตัวอักษรภาษาอังกฤษ A-Z และเว้นวรรคเท่านั้น";
   } else if (totalLetters < 1 || totalLetters > MAX_WORDLE_ANSWER_LETTERS) {
     errors.answer = `ความยาวตัวอักษรรวมต้องอยู่ระหว่าง 1 ถึง ${MAX_WORDLE_ANSWER_LETTERS} ตัว (ตอนนี้ ${totalLetters} ตัว)`;
+  } else if (pattern.some((wordLen) => wordLen > MAX_WORDLE_WORD_LETTERS)) {
+    const longestWord = Math.max(...pattern);
+    errors.answer = `แต่ละคำต้องยาวไม่เกิน ${MAX_WORDLE_WORD_LETTERS} ตัวอักษร เพื่อไม่ให้ล้นจอมือถือ (คำที่ยาวที่สุดตอนนี้ ${longestWord} ตัว)`;
   }
 
   const trimmedHint = draft.hint.trim();
