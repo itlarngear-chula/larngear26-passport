@@ -1,22 +1,19 @@
 "use client";
 
-import { LogOut, Pencil } from "lucide-react";
-import Link from "next/link";
+import { LogOut } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import { LogoutDialog } from "@/components/auth/LogoutDialog";
-import { GateStatus } from "@/components/auth/OnboardingGate";
+import { BadgeCollection } from "@/components/badges/BadgeCollection";
+import { BadgePreview } from "@/components/badges/BadgePreview";
 import { HomeBottomNavigation } from "@/components/home/HomeBottomNavigation";
-import { Button, buttonClassName } from "@/components/ui/Button";
-import { buildLoginRedirectPath } from "@/config/routes";
-import { useAuth } from "@/hooks/useAuth";
+import { Button } from "@/components/ui/Button";
 import { useProfile } from "@/hooks/useProfile";
-import { getApiErrorMessage } from "@/lib/api/request";
 import { resolveAvatarUrl } from "@/lib/camper/avatar-keys";
 import { cn } from "@/lib/cn";
 import { AvatarDialog } from "./AvatarDialog";
+import { BioCard } from "./BioCard";
 import { EditProfileDialog } from "./EditProfileDialog";
 import { ProfileActions } from "./ProfileActions";
-import { ProfileCard } from "./ProfileCard";
 import { ProfileHeader } from "./ProfileHeader";
 
 const TABS = [
@@ -47,7 +44,7 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
     url: string;
   } | null>(null);
 
-  if (!data) return <NoSession />;
+  if (!data) return null;
   const { profile } = data;
   const closeDialog = () => setDialog(null);
 
@@ -82,36 +79,10 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
               {profile.bio !== undefined && (
                 <BioCard bio={profile.bio} onEdit={() => setDialog("bio")} />
               )}
-              {/* TRACKED-IT-224: BadgePreview replaces this empty card. */}
-              <ProfileCard
-                title="เหรียญตรา"
-                art="corners"
-                action={
-                  <button
-                    type="button"
-                    onClick={() => setTab("badges")}
-                    className="text-button text-plain-mint focus-visible:outline-neon-cyan rounded focus-visible:outline-2 focus-visible:outline-offset-2"
-                  >
-                    ดูทั้งหมด
-                  </button>
-                }
-                className="min-h-80"
-              />
+              <BadgePreview onViewAll={() => setTab("badges")} />
             </>
           ) : (
-            <>
-              {/* TRACKED-IT-224: BadgeCollection replaces these empty cards. */}
-              <ProfileCard
-                title="ปลดล็อกแล้ว"
-                art="wave"
-                className="min-h-80"
-              />
-              <ProfileCard
-                title="ยังไม่ปลดล็อก"
-                art="corners"
-                className="min-h-80"
-              />
-            </>
+            <BadgeCollection />
           )}
         </div>
 
@@ -146,35 +117,6 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
       <LogoutDialog open={dialog === "logout"} onOpenChange={closeDialog} />
       <HomeBottomNavigation />
     </main>
-  );
-}
-
-/**
- * OnboardingGate also renders the page when nobody is signed in. The route
- * proxy normally redirects before that, but not when the session check fails
- * (e.g. offline) or in mock mode.
- */
-function NoSession() {
-  const { error, refresh } = useAuth();
-
-  return (
-    <GateStatus>
-      {error ? (
-        <>
-          <p role="alert">{getApiErrorMessage(error)}</p>
-          <Button size="sm" onClick={() => void refresh()}>
-            ลองอีกครั้ง
-          </Button>
-        </>
-      ) : (
-        <Link
-          href={buildLoginRedirectPath("camper", "/profile")}
-          className={buttonClassName({ size: "sm" })}
-        >
-          เข้าสู่ระบบ
-        </Link>
-      )}
-    </GateStatus>
   );
 }
 
@@ -228,39 +170,5 @@ function Tabs({ value, onChange }: TabsProps) {
         );
       })}
     </div>
-  );
-}
-
-type BioCardProps = {
-  bio: string | null;
-  onEdit: () => void;
-};
-
-function BioCard({ bio, onEdit }: BioCardProps) {
-  return (
-    <ProfileCard
-      title="ประวัติ"
-      art="wave"
-      action={
-        <button
-          type="button"
-          aria-label="แก้ไขประวัติ"
-          onClick={onEdit}
-          // after: the whole card is the target, not only the icon.
-          className="text-plain-sky focus-visible:after:outline-neon-cyan outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2"
-        >
-          <Pencil aria-hidden className="size-4" />
-        </button>
-      }
-    >
-      <p
-        className={cn(
-          "text-th-h4 mt-2 wrap-anywhere whitespace-pre-line",
-          !bio && "text-base-muted font-normal",
-        )}
-      >
-        {bio || "ยังไม่มีประวัติ"}
-      </p>
-    </ProfileCard>
   );
 }

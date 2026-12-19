@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AvatarPicker } from "@/components/setup/AvatarPicker";
-import { isSetupAvatarKey } from "@/components/setup/setup-form";
+import {
+  findUploadedKey,
+  isSetupAvatarKey,
+} from "@/components/setup/setup-form";
 import { useUpdateProfile, useUploadAvatar } from "@/hooks/useProfile";
 import { prepareAvatarImage } from "@/lib/camper/avatar-image";
 import { buildStorageAvatarKey } from "@/lib/camper/avatar-keys";
@@ -106,7 +109,8 @@ export function AvatarDialog({
           setError(null);
           setAvatarKey(key);
         }}
-        uploadPreview={photo?.key === avatarKey ? photo.previewUrl : null}
+        uploadedKey={photo?.key ?? findUploadedKey(savedKey)}
+        uploadPreview={photo?.previewUrl ?? null}
         onPickFile={(file) => void handlePickFile(file)}
         uploading={isPreparing}
         // Shown by the popup instead: the picker's text is for light pages.
