@@ -12,9 +12,9 @@ export const FAQ_RULES = {
    * line breaks (no raw HTML, scripts, or inline event handlers).
    */
   allowedFormatting: "plain-text-with-linebreaks",
-  /** Camper FAQ response cache window in seconds (private browser cache). */
-  camperCacheMaxAgeSeconds: 60,
-  camperCacheStaleWhileRevalidateSeconds: 30,
+  /** Published FAQ response cache window in seconds (public browser cache). */
+  publishedFaqCacheMaxAgeSeconds: 60,
+  publishedFaqCacheStaleWhileRevalidateSeconds: 30,
   /** Admin list pagination bounds. */
   adminListDefaultLimit: 20,
   adminListMaxLimit: 100,

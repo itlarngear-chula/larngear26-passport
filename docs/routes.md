@@ -13,6 +13,7 @@ Feature tickets (`[02]`–`[07]`) should **only add route prefixes to `ROUTE_GRO
 export const ROUTE_GROUPS: Record<RouteGroup, ReadonlyArray<string>> = {
   public: ["/", "/login", "/admin/login", "/403", "/component-preview"],
   camper: [
+    "/games",
     "/setup",
     "/profile",
     "/house",
@@ -53,6 +54,8 @@ export const ROUTE_GROUPS: Record<RouteGroup, ReadonlyArray<string>> = {
 `sanitizeReturnTo()` in `src/config/routes.ts` only accepts single-leading-slash relative paths (rejecting external URLs, protocol-relative `//`, backslashes, control characters, and `/login`, `/admin/login`, `/403` to prevent open redirects and loops).
 
 `CamperLoginForm` reads `returnTo` from the URL and disallows `admin` paths so campers never bounce straight into `/403`. `AdminLoginForm` does the same in reverse: it disallows `camper` and `public` paths and falls back to `/admin`.
+
+The landing page and camper home share `/`. Visitors see the login link; signed-in campers with completed onboarding see their profile header and camper navigation. Incomplete campers are redirected to `/setup`.
 
 ### Mock Mode & Failure Handling
 
