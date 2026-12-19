@@ -3,7 +3,8 @@
 - Migration: `supabase/migrations/20261219100000_wordle.sql`
 - Seed script: `scripts/seed-wordle.ts` (`pnpm seed:wordle`)
 - Admin views and edit function: `supabase/migrations/20261219100200_wordle_admin.sql` (`IT-12-BE-03`; API in [`docs/api/wordle.md`](../api/wordle.md#admin-endpoints-it-12-be-03))
-- Tests: `supabase/tests/wordle.test.sql` and `supabase/tests/wordle_admin.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
+- Gear view: `supabase/migrations/20261219100250_wordle_gear_stats.sql` (`IT-12-BE-04`)
+- Tests: `supabase/tests/wordle.test.sql`, `supabase/tests/wordle_gear_stats.test.sql` and `supabase/tests/wordle_admin.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
 
 Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still accepts `day` 1-4, but the game uses Days 1-3 only and the API ignores any Day 4 row. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
 
@@ -95,12 +96,25 @@ A camper's first correct bonus guess.
 
 ## Views
 
+### `public.wordle_gear_stats`
+
+Wordle's input to the mini-game Gear recalculation (`gear_game_inputs()`, IT-204). **Days 1, 2 and 3 all award Gear** (`wordle_daily / day-N`, 10,000 × correct ÷ members each, at most 30,000 per house). The bonus word awards no Gear; `bonus_solvers` is statistics only and the Gear job does not read it.
+
+| Column            | Type      | Notes                                                                                                     |
+| ----------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| `house_id`        | `uuid`    | Every house                                                                                               |
+| `day`             | `integer` | `1`, `2` or `3`, from the word                                                                            |
+| `correct_campers` | `integer` | Active campers (`deactivated_at IS NULL`) **currently** in the house whose answer for that day is correct |
+| `bonus_solvers`   | `integer` | Active campers currently in the house who solved the bonus word (the same on each day's row)              |
+
+Every house has exactly one row per day, with `0` when nobody answered, so a house with no submissions is a zero, never a missing row. A Day 4 word is ignored. Campers are counted by their current house and active status, the same roster recalculation uses for `members`, so `correct_campers` cannot exceed it. The view reads the stored answers directly, so a correction (e.g. an Admin regrade) shows up on the next Gear run, which posts only the difference. No client or API role can read the view, `service_role` included; only the `SECURITY DEFINER` recalculation function reads it. Nothing triggers on the Wordle tables, so a Gear failure cannot affect storing answers.
+
 ### Admin views and `admin_update_wordle_word`
 
 Admin only (`IT-12-BE-03`). `service_role` can `SELECT` the views and `EXECUTE` the function; `anon` and `authenticated` have no access. The views contain the answers.
 
 - **`admin_wordle_words`**: the Day 1-3 words and the bonus word (a Day 4 row is left out), with `answered_count` and `correct_count`. For a daily word, these are its submissions and its correct submissions; for the bonus word, the campers with at least one guess and the campers who solved it.
-- **`admin_wordle_house_summary`**: one row per house with `members`, `campers_answered` (members who answered at least one of Days 1-3, each counted once), `days` (jsonb, Days 1-3: `answered`, `correct`) and `bonus_solves`. Counts use active campers by their current house, the same roster Gear recalculation uses.
+- **`admin_wordle_house_summary`**: one row per house with `members`, `campers_answered` (members who answered at least one of Days 1-3, each counted once), `days` (jsonb, Days 1-3: `answered`, `correct`) and `bonus_solves`. Counts use active campers by their current house, the same roster as `wordle_gear_stats`.
 - **`admin_update_wordle_word(p_admin, p_word, p_answer, p_pattern, p_hint, p_opens_at, p_closes_at, p_confirm_regrade)`**: a `NULL` argument keeps the stored value (`p_answer` and `p_pattern` go together). In one transaction, it locks the word, checks the resulting window, applies the edit rule (new letters on a word with answers need `p_confirm_regrade`), updates the row and `updated_by`, regrades `wordle_submissions.is_correct` (daily) or `wordle_bonus_guesses.is_correct` plus rebuilt `wordle_bonus_solves` (bonus), and writes the `wordle.words.update` row in `admin_audit_log`. Returns `jsonb` with `status` set to `not_found`, `invalid_window`, `needs_confirmation`, `unchanged` or `updated`.
 
 ---
