@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type KeyboardEvent } from "react";
 import { LogoutDialog } from "@/components/auth/LogoutDialog";
 import { GateStatus } from "@/components/auth/OnboardingGate";
+import { HomeBottomNavigation } from "@/components/home/HomeBottomNavigation";
 import { Button, buttonClassName } from "@/components/ui/Button";
 import { buildLoginRedirectPath } from "@/config/routes";
 import { useAuth } from "@/hooks/useAuth";
@@ -51,7 +52,8 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
   const closeDialog = () => setDialog(null);
 
   return (
-    <main className="bg-background-900 min-h-dvh flex-1 overflow-x-clip pb-6">
+    // pb-28 keeps the logout button above the fixed bottom navigation.
+    <main className="bg-background-900 min-h-dvh flex-1 overflow-x-clip pb-28">
       <ProfileHeader
         profile={profile}
         avatarUrl={
@@ -142,6 +144,7 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
         />
       )}
       <LogoutDialog open={dialog === "logout"} onOpenChange={closeDialog} />
+      <HomeBottomNavigation />
     </main>
   );
 }
