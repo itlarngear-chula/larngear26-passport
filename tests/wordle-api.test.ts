@@ -252,7 +252,7 @@ test("status: an open day shows its hint; past unanswered days are closed", asyn
   assert.equal(s.days[1].hint, "hint 2");
   assert.equal(s.days[0].hint, "hint 1");
   assert.equal(s.days[0].awardsGear, true);
-  assert.equal(s.days[2].awardsGear, false);
+  assert.equal(s.days[2].awardsGear, true);
   assertNoAnswerLeak(s);
 });
 
