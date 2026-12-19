@@ -39,8 +39,9 @@ export function decideOnboardingGate(input: GateInput): GateDecision {
   if (input.authStatus === "loading") return { type: "wait" };
 
   if (input.authStatus === "unauthenticated") {
-    if (input.authError) return { type: "error" };
+    // The landing page stays public when auth lookup fails or expires.
     if (input.pathname === LANDING_PATH) return { type: "render" };
+    if (input.authError) return { type: "error" };
     return {
       type: "redirect",
       to: buildLoginRedirectPath("camper", input.pathname),
@@ -48,7 +49,6 @@ export function decideOnboardingGate(input: GateInput): GateDecision {
   }
 
   if (!input.isCamper) {
-    if (input.pathname === LANDING_PATH) return { type: "render" };
     return { type: "redirect", to: AUTH_ROUTES.forbidden };
   }
 

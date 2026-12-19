@@ -86,6 +86,9 @@ test("gate keeps guests on landing and sends protected routes through login", ()
     profile: { status: "pending" },
   });
   assert.deepEqual(decideOnboardingGate(guest("/")), { type: "render" });
+  assert.deepEqual(decideOnboardingGate({ ...guest("/"), authError: true }), {
+    type: "render",
+  });
   assert.deepEqual(decideOnboardingGate(guest("/setup")), {
     type: "redirect",
     to: "/login?returnTo=%2Fsetup",
