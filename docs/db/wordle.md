@@ -10,7 +10,11 @@ Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still ac
 
 ## Access
 
-All four tables have RLS enabled with no policies, and `anon` and `authenticated` have no privileges, so the answers cannot be read through the Supabase Data API. Campers sign in with the `lg_passport_session` cookie, not a Supabase JWT, so the API routes read and write as `service_role`. Camper-facing policies, if needed, belong to IT-12-BE-05.
+All four tables have RLS enabled, and `anon` and `authenticated` have no privileges, so the answers cannot be read through the Supabase Data API. Campers sign in with the `lg_passport_session` cookie, not a Supabase JWT, so `auth.uid()` is NULL on camper requests and the API routes read and write as `service_role`. The API reads and writes only the session camper's rows, returns a hint only once its word is open, and never returns an answer. Admin routes require `wordle.manage`.
+
+`20261219100300_rls_wordle.sql` (IT-12-BE-05) adds a RESTRICTIVE `*_deny_clients` policy (`FOR ALL TO anon, authenticated USING (false) WITH CHECK (false)`) to each table. A grant or a permissive policy added by mistake therefore still exposes no row and admits no write. The migration also restates the revokes on the Admin views, `wordle_gear_stats` and the Wordle functions. Admins get no direct access through their own JWT.
+
+Policy tests: `tests/rls/wordle.test.sql` (158 pgTAP assertions, run with `pnpm supabase test db tests/rls/wordle.test.sql`). They cover every blocked read and write for anon, a camper, staff and super_admin, the second layer under an accidental grant, and what `service_role` can do.
 
 ---
 

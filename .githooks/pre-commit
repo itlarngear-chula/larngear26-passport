@@ -1,2 +1,5 @@
 #!/usr/bin/env sh
+# GUI git clients (e.g. VS Code Source Control) may not load the shell profile,
+# so add the usual Homebrew locations in case pnpm/node live there.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 pnpm exec lint-staged
