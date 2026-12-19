@@ -37,6 +37,7 @@ export const ROUTE_GROUPS: Record<RouteGroup, ReadonlyArray<string>> = {
     "/profile",
     "/house",
     "/board",
+    "/leaderboard",
     "/wrap",
     "/letters",
     "/faq",
