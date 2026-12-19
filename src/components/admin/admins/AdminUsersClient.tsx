@@ -36,16 +36,13 @@ import {
 } from "@/types/admin";
 
 function generateClientStrongPassword(): string {
+  if (typeof crypto === "undefined" || !crypto.getRandomValues) {
+    throw new Error("เบราว์เซอร์ไม่รองรับการสุ่มรหัสผ่านแบบปลอดภัย");
+  }
   const alphabet =
     "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
   const bytes = new Uint8Array(16);
-  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < bytes.length; i += 1) {
-      bytes[i] = (i * 37 + 13) % 256;
-    }
-  }
+  crypto.getRandomValues(bytes);
   const core = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
   return `${core}Aa1!`;
 }
@@ -133,7 +130,16 @@ function CreateAdminDialog({
   };
 
   const handleGeneratePassword = () => {
-    setPassword(generateClientStrongPassword());
+    try {
+      setPassword(generateClientStrongPassword());
+    } catch (error) {
+      notify.error(
+        error instanceof Error
+          ? error.message
+          : "ไม่สามารถสุ่มรหัสผ่านได้ กรุณากรอกรหัสผ่านเอง",
+      );
+      return;
+    }
     setCopiedPw(false);
     if (fieldErrors.password) {
       setFieldErrors((prev) => {
@@ -287,7 +293,9 @@ function CreateAdminDialog({
               onChange={(e) => setRole(e.target.value as AdminRole)}
               className="mt-1.5 h-10 w-full rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 text-sm text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none"
             >
-              <option value="staff">staff (ดูข้อมูลและจัดการเนื้อหาทั่วไป)</option>
+              <option value="staff">
+                staff (ดูข้อมูลและจัดการเนื้อหาทั่วไป)
+              </option>
               <option value="super_admin">
                 super_admin (จัดการผู้เข้าค่าย บ้าน เผยแพร่ Wrap และดู Audit)
               </option>
@@ -380,7 +388,7 @@ export function AdminUsersClient() {
       header: "สิทธิ์ (Role)",
       render: (row) => (
         <span
-          className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${
             row.role === "super_admin"
               ? "bg-[var(--admin-primary-soft)] text-[var(--admin-primary)]"
               : "bg-[var(--admin-surface-hover)] text-[var(--admin-ink-secondary)]"
@@ -399,7 +407,7 @@ export function AdminUsersClient() {
       key: "createdAt",
       header: "สร้างเมื่อ",
       render: (row) => (
-        <span className="whitespace-nowrap text-xs text-[var(--admin-ink-muted)]">
+        <span className="text-xs whitespace-nowrap text-[var(--admin-ink-muted)]">
           {formatAdminThaiDate(row.createdAt)}
         </span>
       ),
