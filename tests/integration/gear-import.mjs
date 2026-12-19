@@ -6,7 +6,10 @@ import { issueSession } from "../../src/lib/auth/session.ts";
 import { POST as preview } from "../../src/app/api/admin/gear/import/preview/route.ts";
 import { POST as commit } from "../../src/app/api/admin/gear/import/[batchId]/commit/route.ts";
 import { POST as adjust } from "../../src/app/api/admin/gear/adjustments/route.ts";
-import { PUT as enter } from "../../src/app/api/admin/gear/houses/[houseId]/bases/[base]/route.ts";
+import {
+  GET as readTarget,
+  PUT as enter,
+} from "../../src/app/api/admin/gear/houses/[houseId]/bases/[base]/route.ts";
 import { GET as houses } from "../../src/app/api/admin/gear/houses/route.ts";
 import { GET as history } from "../../src/app/api/admin/gear/transactions/route.ts";
 import { setGearTarget } from "../../src/lib/gear/service.ts";
@@ -378,6 +381,62 @@ if (process.env.ACTY_TEST_CSV_PATH) {
   });
   assert.deepEqual(await readBalances(), expectedBalances);
   console.log(
-    "PASS direct Acty CSV with partial Day 1, provisional Day 2, and no duplicate Gear on re-upload",
+    "PASS direct Acty CSV with partial Day 1, pending Day 2, and no duplicate Gear on re-upload",
+  );
+}
+
+{
+  const house = (await balances())[0];
+  const params = Promise.resolve({
+    houseId: house.houseId,
+    base: "day1-base4",
+  });
+  const initial = await check(
+    await readTarget(req("GET", undefined, staff), { params }),
+  );
+  const next = initial.targetGear + 50;
+  const writeTarget = (cookie) =>
+    enter(
+      req(
+        "PUT",
+        JSON.stringify({
+          targetGear: next,
+          previousTarget: initial.targetGear,
+          operationId: crypto.randomUUID(),
+        }),
+        cookie,
+      ),
+      { params },
+    );
+  await check(await writeTarget(staff), 403);
+  const changed = await check(await writeTarget(admin));
+  assert.equal(changed.delta, 50);
+
+  const csv =
+    "base,house,gear\nday1-base4," + house.houseId + "," + (next + 50);
+  const batch = await check(await upload(csv));
+  assert.equal(batch.rows[0].delta, 50);
+  await check(await confirm(batch.batchId, crypto.randomUUID(), staff), 403);
+  await check(await confirm(batch.batchId));
+  const repeat = await check(await upload(csv));
+  assert.equal(repeat.rows[0].delta, 0);
+
+  const manual = (cookie) =>
+    req(
+      "POST",
+      JSON.stringify({
+        houseId: house.houseId,
+        amount: -1,
+        reason: "Day 4 purchase",
+        operationId: crypto.randomUUID(),
+      }),
+      cookie,
+    );
+  await check(await adjust(manual(staff)), 403);
+  const debit = await check(await adjust(manual(admin)), 201);
+  assert.equal(debit.transaction.amount, -1);
+  assert.equal(debit.transaction.reason, "Day 4 purchase");
+  console.log(
+    "PASS IT Super Admin can correct a base, confirm an import, and record a purchase adjustment; Staff can only read Gear",
   );
 }

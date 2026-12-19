@@ -1,6 +1,6 @@
 # Mini-game Gear recalculation (IT-204)
 
-The Admin dashboard can call `POST /api/admin/gear/recalculate` with its app session and same-origin headers. The route requires `gear.write` (Super Admin). It returns `{ changed, houses, sources: { wordle, wasteSorting } }`. A source flag indicates availability. The changed count is the number of ledger entries posted by the request.
+The Admin dashboard can call `POST /api/admin/gear/recalculate` with its app session and same-origin headers. The route requires `gear.recalculate` (Super Admin). It returns `{ changed, houses, sources: { wordle, wasteSorting } }`. A source flag indicates availability. The changed count is the number of ledger entries posted by the request.
 
 A scheduler can call `POST /api/cron/gear` with `Authorization: Bearer <GEAR_CRON_SECRET>`. Configure the secret and deployment schedule separately. A later run still considers only eligible camp days. It uses the current active house roster, so membership changes can affect earlier days.
 
