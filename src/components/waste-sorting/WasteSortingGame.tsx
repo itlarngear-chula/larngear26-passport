@@ -8,6 +8,7 @@ import { BinRow } from "./BinRow";
 import { GameHud } from "./GameHud";
 import { HowToPlayCard } from "./HowToPlayCard";
 import { PlayField } from "./PlayField";
+import { ResultCard } from "./ResultCard";
 import { StartCard } from "./StartCard";
 import { useWasteSortingGame } from "./useWasteSortingGame";
 
@@ -28,15 +29,18 @@ export function WasteSortingGame() {
     openInstructions,
     closeInstructions,
     score,
+    save,
   } = useWasteSortingGame();
   const { phase } = state;
 
   // Loaded while the start screen is open, so no picture shows up late.
-  for (const name of ["card-tall", ...WASTE_ITEMS.map(({ id }) => id)])
+  const itemNames = WASTE_ITEMS.map(({ id }) => id);
+  for (const name of ["card-tall", "card-result", ...itemNames])
     preload(`/images/waste-sorting/${name}.webp`, { as: "image" });
 
   return (
-    <div className="@container mx-auto h-dvh w-full max-w-[calc(100dvh*402/736)]">
+    // touch-none: pulling down must not reload the page and lose the round.
+    <div className="@container mx-auto h-dvh w-full max-w-[calc(100dvh*402/736)] touch-none">
       <div className="relative flex h-full items-center justify-center overflow-hidden select-none [--spacing:calc(100cqw/402)]">
         <Image
           src="/images/waste-sorting/background.webp"
@@ -85,7 +89,15 @@ export function WasteSortingGame() {
         {phase === "playing" && (
           <PlayField endsAt={state.endsAt} onScore={score} />
         )}
-        {/* TRACKED-IT-199: the result goes here when the round is over. */}
+        {(phase === "round-result" || phase === "completed") && (
+          <ResultCard
+            score={state.score}
+            save={save}
+            plays={plays}
+            canContinue={canStart}
+            onContinue={start}
+          />
+        )}
       </div>
     </div>
   );
