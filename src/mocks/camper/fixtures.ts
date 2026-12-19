@@ -47,7 +47,7 @@ const ONBOARDED_PROFILE: CamperProfile = {
   nickname: MOCK_CAMPER.nickname,
   displayName: "ลานเกียร์ น่ารัก",
   avatarKey: "preset:dog-1",
-  department: "คอมพิวเตอร์",
+  department: "วิศวกรรมคอมพิวเตอร์ (CP&CEDT)",
   onboardingCompleted: true,
   onboardingCompletedAt: "2026-12-12T10:00:00.000Z",
 };

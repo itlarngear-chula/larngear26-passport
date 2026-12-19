@@ -24,15 +24,26 @@ Redirects use `router.replace`, so Back never lands on a page the camper would b
 
 New camper pages go in `app/(camper)/` to be gated automatically.
 
-## The flow
+## The page
 
-Steps: **name → review**. The name step validates with the API's rules (`setup-form.ts`) before moving on: required, ≤ 50 characters after trimming. Only `displayName` is sent. Other fields (avatar, privacy notice, and anything else D3 decides) wait for the UXUI-02 design; the API leaves fields it isn't sent unchanged.
+One page, from the UXUI-02 design: **profile picture, display name, department**, then "เสร็จสิ้น".
 
-Submit calls `useCompleteOnboarding()`. On `VALIDATION_ERROR`, each field error is shown on its field (known API messages translated to Thai), and the flow jumps to the earliest step with an error. Form-level errors (`_body`, network, 5xx) show above the button. On success the profile cache updates, and the gate moves the camper to `/`.
+- **Code:** `SetupFlow.tsx` (page), `AvatarPicker.tsx` (picture), `setup-form.ts` (logic, no React), `src/components/ui/SelectField.tsx` (dropdown)
+- **Profile picture:** a carousel. Swipe, click, or use the arrow keys; the centred picture is the chosen one.
+  - Order: the camper's upload (if any), the default dog (`avatarKey: null`), then the 12 presets in `src/config/avatars.ts`.
+  - The camera button uploads a photo. `prepareAvatarImage()` crops it to a centred square, scales it to at most 512 px, and encodes it as WebP (JPEG where WebP isn't supported) under 2 MB.
+  - `POST /api/camper/avatar` saves the photo as the avatar straight away (docs/api/avatar.md). The page shows the local copy, then sends the returned key with the form.
+- **Display name:** required, 50 characters or fewer after trimming, as the API checks.
+- **Department:** a dropdown with 20 options, "ยังไม่ทราบ" first, then the 19 choices in `src/config/departments.ts`. It starts on "ยังไม่ทราบ", which is sent as `department: null`. The other options are sent as their Thai name.
+- **ข้าม:** finishes setup with the defaults: the display name falls back to the nickname, then the first name, then the LG ID; the department is `null`; the picture is the default dog. The camper can change these later on the profile page.
+- **Back:** hidden until there is a page before this one.
+- **Colors:** the app's own. The house theme isn't used here.
+
+"เสร็จสิ้น" and "ข้าม" call `useCompleteOnboarding()`. On `VALIDATION_ERROR`, each field error is shown on its field (known API messages translated to Thai). Form-level errors (`_body`, network, 5xx) show above the button. On success the profile cache updates, and the gate moves the camper to `/`.
 
 ### Resume
 
-Progress (step and values) is saved to `localStorage` under `lg26:setup-draft:<camperId>` on every change, and removed on success. When the camper comes back, the flow restores the draft. With no draft, it prefills from the server profile, using the nickname as the display name. The restored step is never later than the first invalid one.
+The form is saved to `localStorage` under `lg26:setup-draft:<camperId>` on every change, and removed on success. When the camper comes back, each field comes from the draft if it has one, otherwise from the server profile: the nickname as the display name, a department only if it is in the list, and an avatar only if the page offers it. Drafts from the earlier step-by-step flow still load.
 
 ## Trying it
 
@@ -40,4 +51,4 @@ Progress (step and values) is saved to `localStorage` under `lg26:setup-draft:<c
 NEXT_PUBLIC_AUTH_MOCK=camper NEXT_PUBLIC_CAMPER_MOCK=new pnpm dev
 ```
 
-The mock keeps the profile in `localStorage` (`lg26:mock-profile:new`). Delete that key, and `lg26:setup-draft:*`, to start over.
+The mock keeps the profile in `localStorage` (`lg26:mock-profile:new`). Delete that key, and `lg26:setup-draft:*`, to start over. The mock has no storage, so an uploaded photo shows only until the page reloads, then falls back to the default dog.
