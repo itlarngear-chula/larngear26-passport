@@ -11,6 +11,7 @@ const staffPermissions = [
   "letters.moderate",
   "faq.manage",
   "wrap.edit",
+  "wordle.manage",
 ] as const;
 
 const superAdminPermissions = [
