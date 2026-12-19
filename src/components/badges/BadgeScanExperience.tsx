@@ -10,15 +10,11 @@ import {
   Check,
   ChevronLeft,
   Clock,
-  Gamepad2,
-  Home,
   Keyboard,
   Loader2,
   QrCode,
   RefreshCw,
   ShieldCheck,
-  Star,
-  User,
   WifiOff,
   X,
 } from "lucide-react";
@@ -38,6 +34,7 @@ import {
   formatBadgeThaiDateTime,
   normalizeTypedBoothCode,
 } from "./badge-format";
+import { HomeBottomNavigation } from "@/components/home/HomeBottomNavigation";
 import { BadgeStampRing } from "./BadgeStampRing";
 import { PassportStarTrack } from "./PassportStarTrack";
 import { QrCameraView, type CameraErrorReason } from "./QrCameraView";
@@ -1026,41 +1023,11 @@ export function BadgeScanExperience({
           </div>
         )}
 
-        {/* ===== 4-Item Floating Bottom Navigation Bar (Profile active) ===== */}
-        <nav
-          aria-label="เมนูหลัก"
-          className="absolute right-4 bottom-6 left-4 z-20 flex h-16 items-center justify-between gap-1 rounded-full border-[3px] border-[#3f3f95] bg-[#feffed]/85 px-1.5 backdrop-blur-md"
-        >
-          <Link
-            href="/games"
-            className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
-          >
-            <Gamepad2 className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">Game</span>
-          </Link>
-          <Link
-            href="/"
-            className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
-          >
-            <Home className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">Home</span>
-          </Link>
-          <Link
-            href="/board"
-            className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] text-[#3f3f95] transition hover:bg-[#3f3f95]/10"
-          >
-            <Star className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">Board</span>
-          </Link>
-          <Link
-            href="/profile"
-            aria-current="true"
-            className="flex h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-[26px] bg-[#3f3f95] text-[#feffed] transition hover:opacity-95"
-          >
-            <User className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">Profile</span>
-          </Link>
-        </nav>
+        {/* Shared camper bottom bar; the scan page belongs to Profile. */}
+        <HomeBottomNavigation
+          activeHref="/profile"
+          className="absolute inset-x-4 bottom-6"
+        />
       </main>
     </div>
   );
