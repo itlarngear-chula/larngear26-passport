@@ -15,6 +15,7 @@
     "seed:campers": "node scripts/seed-campers.ts",
     "seed:faq": "node scripts/seed-faq.ts",
     "seed:houses": "node scripts/seed-houses.ts",
+    "seed:wordle": "node scripts/seed-wordle.ts",
     "test": "node --import ./tests/register.mjs --experimental-test-module-mocks --test tests/*.test.ts",
     "seed:credentials": "node scripts/seed-camper-credentials.ts"
   },
