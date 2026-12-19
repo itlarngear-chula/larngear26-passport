@@ -5,6 +5,7 @@ import {
   formatSpacedWordlePreview,
   getBonusButtonLabel,
   getDailyStartButtonLabel,
+  getVisibleWordleDays,
   resolveInitialWordleDay,
 } from "@/components/wordle/screens/wordle-flow-helpers";
 import {
@@ -13,10 +14,14 @@ import {
   MOCK_WORDLE_STATUS_OPEN,
 } from "@/mocks/wordle/fixtures";
 
-test("resolveInitialWordleDay selects current/open day cleanly and falls back to Day 1", () => {
+test("resolveInitialWordleDay selects current/open day cleanly and excludes Day 4", () => {
   assert.equal(resolveInitialWordleDay(MOCK_WORDLE_STATUS_OPEN), 3);
   assert.equal(resolveInitialWordleDay(MOCK_WORDLE_STATUS_LOCKED), 1);
-  assert.equal(resolveInitialWordleDay(MOCK_WORDLE_STATUS_BONUS_SOLVED), 4);
+  assert.equal(resolveInitialWordleDay(MOCK_WORDLE_STATUS_BONUS_SOLVED), 3);
+  assert.deepEqual(
+    getVisibleWordleDays(MOCK_WORDLE_STATUS_OPEN.days).map((d) => d.day),
+    [1, 2, 3],
+  );
 });
 
 test("start and bonus CTA labels reflect locked, open, answered, closed, and solved states", () => {

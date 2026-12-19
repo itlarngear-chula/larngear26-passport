@@ -36,7 +36,8 @@ export function WordleHowToPlayModal({
             <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-[14px] leading-snug">
               <li>
                 ในแต่ละวันจะมีคำศัพท์ปริศนาให้ทายวันละ{" "}
-                <strong className="font-bold">1 คำ</strong> (ทั้งหมด 4 วัน)
+                <strong className="font-bold">1 คำ</strong> (ทั้งหมด 3 วัน — รับ
+                10,000 Gear ต่อวัน Day 1–3, ปิดเกมวันที่ 3 เวลา 23:59 น.)
               </li>
               <li>
                 คำศัพท์และคำใบ้ (Hint) ของแต่ละวันจะเปิดตั้งแต่เวลา{" "}
@@ -59,7 +60,7 @@ export function WordleHowToPlayModal({
             <ul className="mt-2.5 list-disc space-y-1.5 pl-5 text-[14px] leading-snug">
               <li>
                 คำศัพท์โบนัสจะปลดล็อกเมื่อน้องตอบคำประจำ{" "}
-                <strong className="font-bold">วันที่ 4 ถูกต้อง</strong>
+                <strong className="font-bold">วันที่ 3 ถูกต้อง</strong>
               </li>
               <li>
                 สามารถทายคำโบนัสได้{" "}
