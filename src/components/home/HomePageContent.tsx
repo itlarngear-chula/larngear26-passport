@@ -35,7 +35,9 @@ export function HomePageContent() {
             height={192}
           />
           <div className="flex flex-col items-center gap-2">
-            <p className="text-th-display text-plain-cream">
+            {/* One line on every phone: shrink with the viewport instead of
+                wrapping "26" onto its own line (40px at 402px wide and up). */}
+            <p className="text-th-display text-plain-cream text-[clamp(1.75rem,9.4vw,2.5rem)] whitespace-nowrap">
               ค่ายลานเกียร์ครั้งที่ 26
             </p>
             <p className="text-th-accent text-plain-cream">
