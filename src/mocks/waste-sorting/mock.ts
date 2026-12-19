@@ -5,6 +5,8 @@ import type {
   PlaysResponse,
   StartAttemptRequest,
   StartAttemptResponse,
+  SubmitResultRequest,
+  SubmitResultResponse,
 } from "@/types/waste-sorting";
 
 export const MOCK_SCENARIOS = [
@@ -20,6 +22,8 @@ export const MOCK_SCENARIOS = [
   "closed",
   /** The number of plays loads, but starting a round fails with a 500. */
   "start-error",
+  /** Saving a score fails with a 500 three times, then works. */
+  "submit-error",
   /** Every call fails with a 500. */
   "error",
 ] as const;
@@ -43,6 +47,7 @@ type SavedAttempt = {
   attemptId: string;
   startRequestIds: Array<string>;
   startedAtMs: number;
+  result?: SubmitResultResponse;
 };
 
 const STORAGE_PREFIX = "lg26:mock-waste-sorting:";
@@ -69,6 +74,7 @@ export function createWasteSortingMock({
   let savedInMemory: Array<SavedAttempt> = [];
   // Each scenario has its own plays, so switching does not mix them up.
   const storageKey = STORAGE_PREFIX + scenario;
+  const failedSubmits = new Map<string, number>();
 
   function load(): Array<SavedAttempt> {
     if (!getStorage) return savedInMemory;
@@ -159,6 +165,40 @@ export function createWasteSortingMock({
       attempts.push(attempt);
       save(attempts);
       return toResponse(attempt, attempts);
+    },
+
+    async submitResult({
+      attemptId,
+      finalScore,
+    }: SubmitResultRequest): Promise<SubmitResultResponse> {
+      await respond();
+      const failed = failedSubmits.get(attemptId) ?? 0;
+      if (scenario === "submit-error" && failed < 3) {
+        failedSubmits.set(attemptId, failed + 1);
+        throw new ApiError("INTERNAL_ERROR", 500);
+      }
+
+      const attempts = load();
+      const attempt = attempts.find((a) => a.attemptId === attemptId);
+      if (!attempt) throw new ApiError("ATTEMPT_NOT_FOUND", 404);
+      if (attempt.startedAtMs + ROUND_MS > Date.now())
+        throw new ApiError("ATTEMPT_IN_PROGRESS", 409);
+      if (attempt.result) {
+        if (attempt.result.finalScore !== finalScore)
+          throw new ApiError("RESULT_CONFLICT", 409);
+        return attempt.result;
+      }
+      if (finalScore % 50 !== 0 || finalScore < 0 || finalScore > 5000)
+        throw new ApiError("VALIDATION_ERROR", 400);
+
+      attempt.result = {
+        resultId: crypto.randomUUID(),
+        attemptId,
+        finalScore,
+        submittedAt: new Date().toISOString(),
+      };
+      save(attempts);
+      return attempt.result;
     },
   };
 }

@@ -54,7 +54,17 @@ test("startAttempt POSTs the start request id", async () => {
   assert.equal(init?.body, JSON.stringify({ startRequestId: "id-1" }));
 });
 
-test("both calls give up when the server does not answer", async () => {
+test("submitResult POSTs the attempt and its score", async () => {
+  const body = { attemptId: "attempt-1", finalScore: 150 };
+  const fetchMock = mockFetch(200, {});
+  await wasteSortingApi.submitResult(body);
+  const [url, init] = fetchMock.mock.calls[0].arguments;
+  assert.equal(url, "/api/games/waste-sorting/results");
+  assert.equal(init?.method, "POST");
+  assert.equal(init?.body, JSON.stringify(body));
+});
+
+test("every call gives up when the server does not answer", async () => {
   const timeout = new AbortController();
   mock.method(AbortSignal, "timeout", () => timeout.signal);
   mock.method(
@@ -67,9 +77,14 @@ test("both calls give up when the server does not answer", async () => {
   );
   const plays = wasteSortingApi.getPlays();
   const start = wasteSortingApi.startAttempt({ startRequestId: "id-1" });
+  const submit = wasteSortingApi.submitResult({
+    attemptId: "attempt-1",
+    finalScore: 150,
+  });
   timeout.abort();
   await assert.rejects(plays, hasCode("NETWORK_ERROR"));
   await assert.rejects(start, hasCode("NETWORK_ERROR"));
+  await assert.rejects(submit, hasCode("NETWORK_ERROR"));
 });
 
 test("startAttempt keeps the codes the game reacts to", async () => {
@@ -181,4 +196,41 @@ test("mock: the other scenarios", async () => {
     createMock("error").getPlays(),
     hasCode("INTERNAL_ERROR"),
   );
+});
+
+test("mock: saves one score for each round that is over", async () => {
+  mock.timers.enable({ apis: ["Date", "setTimeout"], now: 0 });
+  const api = createMock("normal");
+  const { attemptId } = await settle(
+    api.startAttempt({ startRequestId: "id-1" }),
+  );
+  const submit = (finalScore: number, id = attemptId) =>
+    settle(api.submitResult({ attemptId: id, finalScore }));
+
+  await assert.rejects(submit(150), hasCode("ATTEMPT_IN_PROGRESS"));
+  mock.timers.tick(30_000);
+  await assert.rejects(submit(120), hasCode("VALIDATION_ERROR"));
+  await assert.rejects(submit(150, "other"), hasCode("ATTEMPT_NOT_FOUND"));
+
+  const saved = await submit(150);
+  assert.equal(saved.finalScore, 150);
+  // Sending it again gives the same result, not a second one.
+  assert.deepEqual(await submit(150), saved);
+  await assert.rejects(submit(200), hasCode("RESULT_CONFLICT"));
+});
+
+test("mock: submit-error saves the score on the fourth try", async () => {
+  mock.timers.enable({ apis: ["Date", "setTimeout"], now: 0 });
+  const api = createMock("submit-error");
+  const { attemptId } = await settle(
+    api.startAttempt({ startRequestId: "id-1" }),
+  );
+  mock.timers.tick(30_000);
+  const body = { attemptId, finalScore: 150 };
+  for (let i = 0; i < 3; i++)
+    await assert.rejects(
+      settle(api.submitResult(body)),
+      hasCode("INTERNAL_ERROR"),
+    );
+  assert.equal((await settle(api.submitResult(body))).finalScore, 150);
 });
