@@ -16,7 +16,10 @@ import {
 import { WordleBoard } from "@/components/wordle/board/WordleBoard";
 import { WordleKeyboard } from "@/components/wordle/keyboard/WordleKeyboard";
 import type { WordleDayNumber, WordleStatusResponse } from "@/types/wordle";
-import { formatBangkokTimeLabel } from "./wordle-flow-helpers";
+import {
+  formatBangkokTimeLabel,
+  getVisibleWordleDays,
+} from "./wordle-flow-helpers";
 
 export interface WordlePlayScreenProps {
   status: WordleStatusResponse;
@@ -126,7 +129,7 @@ export function WordlePlayScreen({
           />
         </svg>
 
-        {status.days.map((d) => {
+        {getVisibleWordleDays(status.days).map((d) => {
           const active = !isBonus && d.day === selectedDay;
           const statusDotClass =
             d.state === "answered"
@@ -232,15 +235,15 @@ export function WordlePlayScreen({
             />
             <h2 className="mt-2 text-lg font-bold">คำโบนัสยังไม่ปลดล็อก</h2>
             <p className="text-plain-sky mt-1 text-xs">
-              ตอบคำประจำวันที่ 4 ให้ถูกต้องก่อน เพื่อปลดล็อกด่านโบนัสพิเศษ
+              ตอบคำประจำวันที่ 3 ให้ถูกต้องก่อน เพื่อปลดล็อกด่านโบนัสพิเศษ
               (ทายได้ไม่จำกัดจำนวนครั้ง)
             </p>
             <button
               type="button"
-              onClick={() => onSelectDay(4)}
+              onClick={() => onSelectDay(3)}
               className="bg-plain-mint/20 text-plain-mint hover:bg-plain-mint/30 mt-4 rounded-full px-4 py-1.5 text-xs font-semibold"
             >
-              ไปดูคำประจำวันที่ 4
+              ไปดูคำประจำวันที่ 3
             </button>
           </div>
         )}
@@ -295,13 +298,13 @@ export function WordlePlayScreen({
                   )}
                 </div>
                 <p className="text-plain-sky mt-1 text-xs">
-                  {dayEntry.submission.isCorrect && dayEntry.day === 4
+                  {dayEntry.submission.isCorrect && dayEntry.day === 3
                     ? "ปลดล็อกด่าน Bonus แล้ว! กดปุ่ม Bonus ด้านบนเพื่อเล่นได้เลย"
                     : dayEntry.submission.isCorrect && dayEntry.awardsGear
-                      ? "ระบบจะคำนวณคะแนน Gear ให้บ้านของคุณโดยอัตโนมัติ"
+                      ? "ระบบจะคำนวณคะแนน Gear 10,000 คะแนนให้บ้านของคุณโดยอัตโนมัติ"
                       : "กลับมาทายคำศัพท์ใหม่ได้ในวันถัดไปเวลา 18:00 น."}
                 </p>
-                {dayEntry.submission.isCorrect && dayEntry.day === 4 && (
+                {dayEntry.submission.isCorrect && dayEntry.day === 3 && (
                   <button
                     type="button"
                     onClick={onSelectBonus}

@@ -153,7 +153,7 @@ export function WordleGameFlow({
     mode === "bonus" ? (status?.bonus.hint ?? null) : (dayEntry?.hint ?? null);
   const hintLockedMessage =
     mode === "bonus"
-      ? "คำใบ้โบนัสจะเปิดเมื่อตอบคำประจำวันที่ 4 ถูกต้อง"
+      ? "คำใบ้โบนัสจะเปิดเมื่อตอบคำประจำวันที่ 3 ถูกต้อง"
       : dayEntry
         ? `คำใบ้จะเปิดให้ดูตั้งแต่เวลา ${formatBangkokTimeLabel(dayEntry.opensAt)} เป็นต้นไป`
         : "คำใบ้จะเปิดให้ดูตั้งแต่เวลา 18:00 น. เป็นต้นไป";

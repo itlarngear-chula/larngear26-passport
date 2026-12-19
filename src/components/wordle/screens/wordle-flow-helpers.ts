@@ -4,23 +4,33 @@ import type {
   WordleStatusResponse,
 } from "@/types/wordle";
 
+export const ACTIVE_WORDLE_MAX_DAY = 3;
+
+/** Filters daily entries to active camp days (Day 1 to Day 3). */
+export function getVisibleWordleDays(
+  days: ReadonlyArray<WordleDayStatus>,
+): Array<WordleDayStatus> {
+  return days.filter((d) => d.day <= ACTIVE_WORDLE_MAX_DAY);
+}
+
 /** Picks the best default day to focus: currentDay -> first open -> latest answered -> Day 1. */
 export function resolveInitialWordleDay(
   status: WordleStatusResponse,
 ): WordleDayNumber {
+  const visibleDays = getVisibleWordleDays(status.days);
   if (status.currentDay) {
-    const match = status.days.find((d) => d.day === status.currentDay);
+    const match = visibleDays.find((d) => d.day === status.currentDay);
     if (match) return match.day;
   }
-  const openDay = status.days.find((d) => d.state === "open");
+  const openDay = visibleDays.find((d) => d.state === "open");
   if (openDay) return openDay.day;
 
-  for (let i = status.days.length - 1; i >= 0; i -= 1) {
-    if (status.days[i].state === "answered") {
-      return status.days[i].day;
+  for (let i = visibleDays.length - 1; i >= 0; i -= 1) {
+    if (visibleDays[i].state === "answered") {
+      return visibleDays[i].day;
     }
   }
-  return status.days[0]?.day ?? 1;
+  return visibleDays[0]?.day ?? 1;
 }
 
 /** Formats daily start CTA label matching Figma ("เริ่มเกม (1/1)" or "ดูผลวันนี้ (0/1)"). */
