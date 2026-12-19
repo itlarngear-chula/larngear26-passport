@@ -34,12 +34,15 @@ export interface WordleWordRow {
   closes_at: string;
 }
 
-/** Camp runs 22-25 December 2026, Bangkok time. Each day closes at midnight. */
+/**
+ * Camp runs 22-25 December 2026, Bangkok time. Each daily word opens at 18:00
+ * and closes at 23:59 of the same camp day (closes_at is exclusive).
+ */
 function campDay(day: number): Pick<WordleWordSeed, "opens_at" | "closes_at"> {
-  const date = (d: number) => `2026-12-${String(21 + d).padStart(2, "0")}`;
+  const date = `2026-12-${String(21 + day).padStart(2, "0")}`;
   return {
-    opens_at: `${date(day)}T00:00:00+07:00`,
-    closes_at: `${date(day + 1)}T00:00:00+07:00`,
+    opens_at: `${date}T18:00:00+07:00`,
+    closes_at: `${date}T23:59:00+07:00`,
   };
 }
 

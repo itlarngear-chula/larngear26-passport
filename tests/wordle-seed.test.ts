@@ -22,16 +22,27 @@ test("the seed has the 5 starting words with their patterns", () => {
   );
 });
 
-test("each daily word opens at midnight Bangkok time for one day", () => {
+test("each daily word opens 18:00 and closes 23:59 Bangkok time", () => {
   const { rows } = validateWordleSeedData(WORDLE_WORD_SEEDS);
   for (const r of rows.filter((w) => w.kind === "daily")) {
-    const opens = new Date(r.opens_at);
-    assert.equal(opens.toISOString(), `2026-12-${20 + r.day!}T17:00:00.000Z`);
-    assert.equal(
-      Date.parse(r.closes_at) - opens.getTime(),
-      24 * 60 * 60 * 1000,
-    );
+    const date = `2026-12-${20 + r.day! + 1}`;
+    // 18:00 and 23:59 +07:00 are 11:00 and 16:59 UTC on the same date.
+    assert.equal(new Date(r.opens_at).toISOString(), `${date}T11:00:00.000Z`);
+    assert.equal(new Date(r.closes_at).toISOString(), `${date}T16:59:00.000Z`);
   }
+});
+
+test("the bonus word spans Day 1 opening to Day 4 closing", () => {
+  const { rows } = validateWordleSeedData(WORDLE_WORD_SEEDS);
+  const bonus = rows.find((w) => w.kind === "bonus")!;
+  assert.equal(
+    new Date(bonus.opens_at).toISOString(),
+    "2026-12-22T11:00:00.000Z",
+  );
+  assert.equal(
+    new Date(bonus.closes_at).toISOString(),
+    "2026-12-25T16:59:00.000Z",
+  );
 });
 
 test("phraseToAnswer strips spaces and records word lengths", () => {
