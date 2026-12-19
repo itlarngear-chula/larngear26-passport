@@ -51,9 +51,7 @@ export function BadgeQrPrintSheet({
           role="alert"
           className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 print:hidden"
         >
-          <span className="font-semibold">
-            คำเตือนก่อนพิมพ์ป้ายจริง:
-          </span>{" "}
+          <span className="font-semibold">คำเตือนก่อนพิมพ์ป้ายจริง:</span>{" "}
           ลิงก์ใน QR ตอนนี้ชี้ไปที่{" "}
           <span className="font-mono font-semibold">{baseOrigin}</span>{" "}
           กรุณาเปิดจากโดเมน Production หรือตั้งค่า{" "}
