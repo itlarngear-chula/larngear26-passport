@@ -2,33 +2,58 @@
 
 import { ChevronLeft, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { fireConfetti } from "@/components/ui/confetti";
 import { useLeaderboard } from "@/hooks/useLeaderboard";
 import { getApiErrorMessage } from "@/lib/api/request";
 import type { LeaderboardHouse } from "@/types/leaderboard";
-import { getChangedHouseIds, getLeaderboardLayout } from "./leaderboard-view";
+import {
+  getChangedHouseIds,
+  getLeaderboardLayout,
+  reachedFirstPlace,
+} from "./leaderboard-view";
 import { LeaderboardPodium } from "./LeaderboardPodium";
 import { LeaderboardRow } from "./LeaderboardRow";
 import "./leaderboard.css";
 
 const NO_CHANGES = new Set<string>();
 
-/** Houses that changed in the latest refetch; empty on the first load. */
-function useChangedHouseIds(houses: Array<LeaderboardHouse> | undefined) {
+/**
+ * Houses that changed in the latest refetch (empty on the first load), and a
+ * counter that goes up each time the camper's house climbs to rank 1.
+ */
+function useLeaderboardChanges(
+  houses: Array<LeaderboardHouse> | undefined,
+  ownHouseId: string | null,
+) {
   const [seen, setSeen] = useState<{
     houses?: Array<LeaderboardHouse>;
     changed: Set<string>;
-  }>({ changed: NO_CHANGES });
+    celebrations: number;
+  }>({ changed: NO_CHANGES, celebrations: 0 });
   // TanStack keeps the same array when nothing changed, so this runs once per change.
   if (houses && houses !== seen.houses)
-    setSeen({ houses, changed: getChangedHouseIds(seen.houses, houses) });
-  return seen.changed;
+    setSeen({
+      houses,
+      changed: getChangedHouseIds(seen.houses, houses),
+      celebrations:
+        seen.celebrations +
+        (reachedFirstPlace(seen.houses, houses, ownHouseId) ? 1 : 0),
+    });
+  return seen;
 }
 
 export function LeaderboardPageContent() {
   const { data, isLoading, error, refetch, isFetching } = useLeaderboard();
-  const changedIds = useChangedHouseIds(data?.houses);
+  const { changed: changedIds, celebrations } = useLeaderboardChanges(
+    data?.houses,
+    data?.ownHouseId ?? null,
+  );
+  // Extra beyond IT-238: confetti when the camper's house takes 1st live.
+  useEffect(() => {
+    if (celebrations > 0) void fireConfetti();
+  }, [celebrations]);
 
   return (
     <div className="mx-auto flex w-full max-w-[402px] flex-1 flex-col pb-10">
