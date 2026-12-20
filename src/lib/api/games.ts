@@ -1,9 +1,6 @@
 import { getMockGameAvailability } from "@/mocks/games/game-status";
 import { getWordleStatus } from "@/lib/api/wordle";
-<<<<<<< HEAD
 import { apiRequest } from "@/lib/api/request";
-=======
->>>>>>> 1bc137775c0a5375a0189e6916d1642ca3a6a27f
 import type { GameAvailability } from "@/mocks/games/game-status";
 
 interface WasteSortingAttemptsStatus {
