@@ -6,7 +6,7 @@
  *
  * Usage: node scripts/seed-wordle.ts [--dry-run]
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
@@ -63,7 +63,7 @@ export const WORDLE_WORD_SEEDS: ReadonlyArray<WordleWordSeed> = [
 ];
 
 const PHRASE_PATTERN = /^[A-Z]+( [A-Z]+)*$/;
-const MAX_ANSWER = 64;
+const MAX_ANSWER = 32;
 const MAX_WORDS = 8;
 const MAX_HINT = 300;
 
@@ -214,7 +214,7 @@ export async function runSeedWordle(
 
 if (
   process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   runSeedWordle(process.argv.slice(2)).catch((err: unknown) => {
     console.error(err instanceof Error ? err.message : String(err));
