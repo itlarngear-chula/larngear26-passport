@@ -5,6 +5,8 @@ import {
   DEFAULT_MEDAL_COLOR,
   MEDAL_COLORS,
   medalColor,
+  WAX_SHAPES,
+  waxShape,
 } from "@/components/badges/medal-colors";
 
 test("every booth art file has a medal colour", () => {
@@ -31,4 +33,11 @@ test("medalColor reads the department from the art path", () => {
     DEFAULT_MEDAL_COLOR,
   );
   assert.equal(medalColor(null), DEFAULT_MEDAL_COLOR);
+});
+
+test("waxShape is stable for a badge and always one of the outlines", () => {
+  assert.equal(waxShape("ADME"), waxShape("ADME"));
+  for (const key of ["Nano", "CP&CEDT", "EE", ""]) {
+    assert.ok((WAX_SHAPES as ReadonlyArray<string>).includes(waxShape(key)));
+  }
 });

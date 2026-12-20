@@ -4,7 +4,7 @@
 import { Lock } from "lucide-react";
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import "./badge-medal.css";
-import { medalColor } from "./medal-colors";
+import { medalColor, waxShape } from "./medal-colors";
 
 export interface BadgeMedalProps {
   abbreviation: string;
@@ -60,8 +60,14 @@ export function BadgeMedal({
   if (!earned) {
     return (
       <div className={`badge-medal-float shrink-0 ${className}`}>
-        <div className={`badge-medal-locked ${dim}`} aria-hidden="true">
-          <Lock className={LOCK_CLASSES[size]} />
+        <div
+          className={`badge-medal-locked ${dim}`}
+          style={{ "--wax-shape": waxShape(abbreviation) } as CSSProperties}
+          aria-hidden="true"
+        >
+          <div className="badge-medal-face">
+            <Lock className={LOCK_CLASSES[size]} />
+          </div>
         </div>
       </div>
     );
@@ -74,6 +80,7 @@ export function BadgeMedal({
         style={
           {
             "--medal-color": medalColor(badgeImage),
+            "--wax-shape": waxShape(abbreviation),
             ...tiltStyle(tilt),
           } as CSSProperties
         }
@@ -81,11 +88,13 @@ export function BadgeMedal({
         onPointerLeave={() => setTilt(null)}
         onPointerCancel={() => setTilt(null)}
       >
-        <img
-          src={badgeImage ?? DEFAULT_BADGE_IMAGE}
-          alt={abbreviation}
-          loading="lazy"
-        />
+        <div className="badge-medal-face">
+          <img
+            src={badgeImage ?? DEFAULT_BADGE_IMAGE}
+            alt={abbreviation}
+            loading="lazy"
+          />
+        </div>
         <div aria-hidden="true" className="badge-medal-sheen" />
       </div>
     </div>
