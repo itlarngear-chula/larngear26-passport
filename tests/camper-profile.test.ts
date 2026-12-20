@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   mapCamperProfileRow,
+  updateCamperProfile,
   validateOnboardingInput,
   validateProfilePatch,
 } from "@/lib/camper/profile";
@@ -107,4 +108,80 @@ test("mapCamperProfileRow maps profile and nullable house summary", () => {
   });
   assert.equal(unassigned.profile.onboardingCompleted, false);
   assert.equal(unassigned.house, null);
+});
+
+const CAMPER_ID = "3f741db2-1394-4a2b-a3c2-557531f231e8";
+
+/** A database that records which photos are deleted. */
+function fakeDatabase({ found = true, removeFails = false } = {}) {
+  const removed: Array<string> = [];
+  const row = { id: CAMPER_ID, onboarding_completed_at: null, house: null };
+  const query = {
+    update: () => query,
+    eq: () => query,
+    select: () => query,
+    maybeSingle: async () => ({ data: found ? row : null, error: null }),
+  };
+  const database = {
+    from: () => query,
+    storage: {
+      from(bucket: string) {
+        assert.equal(bucket, "avatars");
+        return {
+          async remove(paths: Array<string>) {
+            removed.push(...paths);
+            return { error: removeFails ? new Error("storage down") : null };
+          },
+        };
+      },
+    },
+  };
+  return { database: database as never, removed };
+}
+
+test("updateCamperProfile deletes the photo when the avatar no longer uses it", async () => {
+  for (const avatar_key of ["preset:leo", null]) {
+    const { database, removed } = fakeDatabase();
+    await updateCamperProfile(CAMPER_ID, { avatar_key }, database);
+    assert.deepEqual(removed, [`campers/${CAMPER_ID}`], String(avatar_key));
+  }
+});
+
+test("updateCamperProfile keeps the photo when it is still used or nothing was saved", async () => {
+  const used = fakeDatabase();
+  await updateCamperProfile(
+    CAMPER_ID,
+    { avatar_key: `storage:campers/${CAMPER_ID}?v=1` },
+    used.database,
+  );
+  assert.deepEqual(used.removed, []);
+
+  const otherField = fakeDatabase();
+  await updateCamperProfile(
+    CAMPER_ID,
+    { display_name: "Mocky" },
+    otherField.database,
+  );
+  assert.deepEqual(otherField.removed, []);
+
+  const noCamper = fakeDatabase({ found: false });
+  const result = await updateCamperProfile(
+    CAMPER_ID,
+    { avatar_key: null },
+    noCamper.database,
+  );
+  assert.equal(result, null);
+  assert.deepEqual(noCamper.removed, []);
+});
+
+test("updateCamperProfile still saves when the photo can't be deleted", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  const { database } = fakeDatabase({ removeFails: true });
+  const result = await updateCamperProfile(
+    CAMPER_ID,
+    { avatar_key: null },
+    database,
+  );
+  assert.equal(result?.profile.id, CAMPER_ID);
+  assert.equal(logged.mock.callCount(), 1);
 });

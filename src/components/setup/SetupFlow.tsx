@@ -21,6 +21,7 @@ import { PROFILE_LIMITS, type CamperProfileResponse } from "@/types/camper";
 import { AvatarPicker } from "./AvatarPicker";
 import {
   MESSAGES,
+  avatarAfterUpload,
   draftStorageKey,
   findUploadedKey,
   initialSetupValues,
@@ -116,6 +117,7 @@ function SetupForm({ data }: { data: CamperProfileResponse }) {
   }
 
   async function pickFile(file: File) {
+    const keyBefore = values.avatarKey;
     setUploadError(null);
     setPreparing(true);
     let image: Blob;
@@ -131,7 +133,11 @@ function SetupForm({ data }: { data: CamperProfileResponse }) {
       const { avatarKey } = await upload.mutateAsync(image);
       setUploadedKey(avatarKey);
       setUploadPreview(URL.createObjectURL(image));
-      update("avatarKey", avatarKey);
+      setValues((prev) => ({
+        ...prev,
+        avatarKey: avatarAfterUpload(keyBefore, prev.avatarKey, avatarKey),
+      }));
+      setErrors((prev) => ({ ...prev, avatarKey: undefined }));
     } catch (err) {
       setUploadError(uploadErrorMessage(err));
     }

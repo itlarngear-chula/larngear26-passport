@@ -117,7 +117,9 @@ export function AvatarPicker({
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    const isNext = e.key === "ArrowRight" || e.key === "ArrowDown";
+    const isPrevious = e.key === "ArrowLeft" || e.key === "ArrowUp";
+    const step = isNext ? 1 : isPrevious ? -1 : 0;
     const to =
       e.key === "Home"
         ? 0

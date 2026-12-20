@@ -7,6 +7,7 @@ import {
 } from "../src/components/auth/OnboardingGate.rules.ts";
 import {
   MESSAGES,
+  avatarAfterUpload,
   avatarChoices,
   defaultDisplayName,
   findUploadedKey,
@@ -246,6 +247,19 @@ test("an upload is still offered after another avatar is chosen", () => {
   // Presets and keys the page doesn't offer are not uploads.
   assert.equal(findUploadedKey("preset:leo", "preset:dog-2"), null);
   assert.equal(findUploadedKey(null, "storage:../x"), null);
+});
+
+test("a finished upload is chosen, unless a preset was chosen meanwhile", () => {
+  const OLD_UPLOAD = UPLOAD.replace(/v=.*/, "v=1");
+  assert.equal(avatarAfterUpload(null, null, UPLOAD), UPLOAD);
+  assert.equal(avatarAfterUpload("preset:leo", "preset:leo", UPLOAD), UPLOAD);
+  assert.equal(avatarAfterUpload(null, "preset:leo", UPLOAD), "preset:leo");
+  assert.equal(
+    avatarAfterUpload(OLD_UPLOAD, "preset:leo", UPLOAD),
+    "preset:leo",
+  );
+  // The new photo replaced the old one's file, so the old key can't stay.
+  assert.equal(avatarAfterUpload("preset:leo", OLD_UPLOAD, UPLOAD), UPLOAD);
 });
 
 test("only known avatar keys are accepted", () => {
