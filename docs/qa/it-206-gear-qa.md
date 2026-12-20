@@ -17,13 +17,17 @@ This local run used `main` at `76b3364` and the heads of PRs [#91](https://githu
 ## Open items
 
 - IT-206's description still has the old 3,000 cap, rounding to 10, and credits for Badge and Wordle Bonus. This run used the rules in [IT-201](https://linear.app/it-lg26/issue/IT-201/09-implement-camp-gear-currency-system) and [IT-204](https://linear.app/it-lg26/issue/IT-204/be-03-implement-mini-game-gear-formulas-and-automatic-crediting).
-- [IT-208](https://linear.app/it-lg26/issue/IT-208/12-implement-wordle-mini-game) specifies `SEE YOU AT CU` for Day 3. [Draft #104](https://github.com/itlarngear-chula/larngear26-passport/pull/104) has the seed correction, tested twice on Supabase local and through the Wordle answer route. A database that already has a Day 3 row needs a separate check because seeding preserves existing rows.
-- Wordle credits Gear when the recalculation runs. The cron handler passed locally. Deployment needs confirmation that the scheduler calls it and that integrated changes are deployed.
 - The agreed manual deduction writes source `manual` with a reason. The parent issue separately mentions `purchase` source and CSV export. Those requirements need issue or implementation alignment if still in scope.
+
+## Review and handoff
+
+The local QA evidence is ready for review while the dependent PRs are open. Once the Wordle, Admin Gear, and Leaderboard changes are all on `main`, rerun the integration smoke test against that merged revision in Supabase local.
+
+Deployment note for the team operating the live environment. After deploy, confirm that the Wordle migration and seed are applied, the Day 3 word matches [IT-208](https://linear.app/it-lg26/issue/IT-208/12-implement-wordle-mini-game), and the scheduled Gear job has a successful run with the resulting house balance visible in the Leaderboard.
 
 ## Re-run locally
 
-Use a fresh, disposable Supabase local database. Bring together the four PRs listed above. The API smoke test exercises the real migrations and endpoint handlers with two active campers in one house, one of whom deliberately does not play either game. A correct Day 3 Wordle answer contributes 5,000 Gear. The best Waste Sorting score of 2,500 on each of Days 1–3 contributes 17,500 Gear per day for that house. A single-camper house hitting both caps earns 135,000. A manual 2,500 deduction must give the same balance in both API responses after the Leaderboard cache expires.
+Use a fresh, disposable Supabase local database. Test the merged `main` revision when all dependencies are available there. To reproduce the pre-merge run, combine the four PRs listed above in a temporary worktree. The API smoke test exercises the real migrations and endpoint handlers with two active campers in one house, one of whom deliberately does not play either game. A correct Day 3 Wordle answer contributes 5,000 Gear. The best Waste Sorting score of 2,500 on each of Days 1–3 contributes 17,500 Gear per day for that house. A single-camper house hitting both caps earns 135,000. A manual 2,500 deduction must give the same balance in both API responses after the Leaderboard cache expires.
 
 `tests/integration/it206-gear-qa.mjs` expects a disposable database with all combined migrations applied, the house seed loaded, and zero campers or Gear transactions, the existing local test environment variables `GEAR_DISPOSABLE_DB=yes`, `GEAR_TEST_DATABASE` (a `codex_gear203_` database), `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Use the same PostgREST setup as the Gear integration tests. The harness expects the existing test admin IDs `20300000-0000-4000-8000-000000000001` (Super Admin) and `20300000-0000-4000-8000-000000000002` (Staff) with their corresponding Auth users in the disposable database.
 
