@@ -41,15 +41,17 @@ export function BadgeMedal({
     );
   }
 
-  // Booth art has its own shape (square, gear, shield), so show it whole
-  // instead of cropping it into the round frame the default icon uses.
+  // Booth art has its own shape (square, gear, shield), so it sits whole
+  // inside a white circle instead of being cropped by it.
   if (badgeImage) {
     return (
-      <div className={`relative shrink-0 ${dim} ${className}`}>
+      <div
+        className={`relative shrink-0 overflow-hidden rounded-full border-2 border-[#dbbcf5]/80 bg-white shadow-[0_0_18px_rgba(219,188,245,0.35)] ${dim} ${className}`}
+      >
         <img
           src={badgeImage}
           alt={abbreviation}
-          className="h-full w-full object-contain drop-shadow-[0_0_10px_rgba(219,188,245,0.35)]"
+          className="h-full w-full object-contain p-[14%]"
           loading="lazy"
         />
       </div>

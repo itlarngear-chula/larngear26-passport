@@ -107,7 +107,7 @@ export function BadgePreview({
               size="md"
             />
             <span
-              className={`mt-1.5 max-w-full truncate text-[11px] font-semibold tracking-wide uppercase ${
+              className={`mt-1.5 max-w-full truncate text-[11px] font-semibold tracking-wide ${
                 badge.earned ? "text-[#feffed]" : "text-[#94a3b8]"
               }`}
             >
