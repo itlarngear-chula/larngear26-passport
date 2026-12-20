@@ -6,6 +6,7 @@ Supports both preset avatars and custom camper-uploaded images stored in the Sup
 
 - Campers authenticate via the opaque `lg_passport_session` cookie rather than a Supabase Auth JWT, so clients never upload directly to Supabase Storage with the anon key.
 - Uploads go through `POST /api/camper/avatar` using `service_role`, writing to `avatars/campers/<camperId>` (`upsert: true`, overwriting the previous upload so storage stays bounded).
+- When `PATCH /api/camper/profile` or `POST /api/camper/onboarding/complete` saves an `avatarKey` that is not the camper's photo, the photo is deleted from the bucket. If the delete fails, the save still succeeds and the error is logged. A cached copy can stay reachable for up to an hour (`cacheControl: 3600`).
 - The `avatars` bucket allows public `SELECT` reads only and enforces a 2 MB limit and `image/jpeg`, `image/png`, `image/webp` MIME types.
 
 ---
@@ -45,6 +46,6 @@ Import `resolveAvatarUrl` from `@/lib/camper/avatar-keys` in client code. `@/lib
 
 - `null` / empty -> `/images/avatars/capricorn.png` (the default, same as `preset:capricorn`)
 - `preset:<sign>` (the 12 zodiac presets in `src/config/avatars.ts`, e.g. `preset:leo`) -> `/images/avatars/<sign>.png`
-- `preset:dog-1` .. `preset:dog-4` (old keys, no longer offered) -> `dog-1` is the default picture; `dog-2` to `dog-4` have no image in `public/images/avatars/`
+- `preset:dog-1` .. `preset:dog-4` (old keys, no longer offered) -> the default picture
 - `storage:campers/<id>?v=<ts>` -> public Supabase Storage URL (`NEXT_PUBLIC_SUPABASE_URL`)
 - Any unrecognized or unsafe key -> falls back to `/images/avatars/capricorn.png`

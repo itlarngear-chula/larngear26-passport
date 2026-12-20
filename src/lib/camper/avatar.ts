@@ -150,3 +150,26 @@ export async function uploadCamperAvatar(
     avatarUrl: resolveAvatarUrl(avatarKey, supabaseUrl),
   };
 }
+
+/**
+ * Deletes the camper's uploaded photo once `avatarKey` no longer uses it, so
+ * an unused photo does not stay in the public bucket. Does nothing if there is
+ * no photo. Never throws: the profile is already saved at this point.
+ */
+export async function removeUnusedCamperAvatar(
+  camperId: string,
+  avatarKey: string | null,
+  database = authDatabase(),
+): Promise<void> {
+  const objectPath = buildCamperAvatarObjectPath(camperId);
+  if (avatarKey?.startsWith(`storage:${objectPath}`)) return;
+
+  try {
+    const { error } = await database.storage
+      .from(AVATAR_BUCKET)
+      .remove([objectPath]);
+    if (error) throw error;
+  } catch (error) {
+    console.error("Could not delete unused camper avatar", error);
+  }
+}

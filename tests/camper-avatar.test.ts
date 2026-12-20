@@ -62,7 +62,8 @@ test("resolveAvatarUrl falls back to the default picture and resolves preset/sto
   assert.equal(resolveAvatarUrl(null), DEFAULT_AVATAR_URL);
   assert.equal(resolveAvatarUrl(""), DEFAULT_AVATAR_URL);
   assert.equal(resolveAvatarUrl("preset:dog-1"), DEFAULT_AVATAR_URL);
-  assert.equal(resolveAvatarUrl("preset:dog-2"), "/images/avatars/dog-2.png");
+  assert.equal(resolveAvatarUrl("preset:dog-2"), DEFAULT_AVATAR_URL);
+  assert.equal(resolveAvatarUrl("preset:leo"), "/images/avatars/leo.png");
   assert.equal(resolveAvatarUrl("preset:unknown"), DEFAULT_AVATAR_URL);
 
   const storageKey =

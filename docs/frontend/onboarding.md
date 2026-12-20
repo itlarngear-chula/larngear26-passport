@@ -33,7 +33,7 @@ One page, from the UXUI-02 design: **profile picture, display name, department**
 - **Profile picture:** a carousel. Swipe, click, or use the arrow keys; the centred picture is the chosen one.
   - Order: the camper's upload (if any), then the 12 presets in `src/config/avatars.ts`. The first preset is also the default, shown when `avatarKey` is `null`.
   - The camera button uploads a photo. `prepareAvatarImage()` crops it to a centred square, scales it to at most 512 px, and encodes it as WebP (JPEG where WebP isn't supported) under 2 MB.
-  - `POST /api/camper/avatar` saves the photo as the avatar straight away (docs/api/avatar.md). The page shows the local copy, then sends the returned key with the form.
+  - `POST /api/camper/avatar` saves the photo as the avatar straight away (docs/api/avatar.md). The page shows the local copy, then sends the returned key with the form. If the camper chooses a preset while the upload is running, the preset stays chosen. Finishing setup without the photo deletes it.
 - **Display name:** required, 50 characters or fewer after trimming, as the API checks.
 - **Department:** a dropdown with 20 options, "ยังไม่ทราบ" first, then the 19 choices in `src/config/departments.ts`. It starts on "ยังไม่ทราบ", which is sent as `department: null`. The other options are sent as their Thai name.
 - **ข้าม:** finishes setup with the defaults: the display name falls back to the nickname, then the first name, then the LG ID; the department is `null`; the picture is the default one. The camper can change these later on the profile page.

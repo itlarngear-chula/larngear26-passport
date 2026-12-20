@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { AUTH_NO_STORE } from "@/lib/auth/guards";
 import { authDatabase } from "@/lib/auth/session";
 import type { ApiErrorBody } from "@/lib/auth/types";
+import { removeUnusedCamperAvatar } from "./avatar";
 
 export const PROFILE_LIMITS = {
   displayNameMax: 50,
@@ -262,5 +263,7 @@ export async function updateCamperProfile(
 
   if (error) throw new Error("Could not update camper profile");
   if (!data) return null;
+  if (patch.avatar_key !== undefined)
+    await removeUnusedCamperAvatar(camperId, patch.avatar_key, database);
   return mapCamperProfileRow(data as unknown as CamperProfileDbRow);
 }
