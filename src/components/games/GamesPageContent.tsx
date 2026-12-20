@@ -15,6 +15,7 @@ export function GamesPageContent() {
       <GamePageArtwork />
 
       <div className="relative z-10 min-h-[874px] pb-32">
+        <h1 className="sr-only">เกม</h1>
         <div className="relative z-30">
           <HomeHeader />
         </div>

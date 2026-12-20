@@ -16,13 +16,13 @@ export const GAME_LIST: ReadonlyArray<GameListItem> = [
     title: "เพราะความจริงน่ะ มีเพียงถังเดียวเท่านั้น!",
     href: "/games/waste-sorting",
     artwork: "waste",
-    ready: false,
+    ready: true,
   },
   {
     id: "wordle",
     title: "From A-B-C to Z ช่วยมาสอนทีว่าคำนี้คือคำอะไร?",
     href: "/games/wordle",
     artwork: "wordle",
-    ready: false,
+    ready: true,
   },
 ];

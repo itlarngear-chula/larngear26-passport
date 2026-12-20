@@ -14,7 +14,7 @@ function WordleDecoration() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-20"
     >
-      <div className="absolute top-[-44px] left-[173px] h-[217px] w-[164px]">
+      <div className="absolute top-[-44px] right-[-4px] h-[217px] w-[164px]">
         <Image
           src="/images/games/wordle-card-img.webp"
           alt=""
@@ -50,7 +50,7 @@ function CardAction({
   }
 
   return (
-    <Link href={game.href} className={className}>
+    <Link href={game.href} className={`${className} bg-[#80329f]`} aria-label={`${label} — ${game.title}`}>
       {label}
     </Link>
   );

@@ -71,7 +71,7 @@ export function GamePageSpeechBubble() {
       aria-hidden="true"
       className="pointer-events-none absolute top-0 left-1/2 z-20 h-[874px] w-[402px] -translate-x-1/2"
     >
-      <div className="absolute top-[513px] left-[207px] h-[71px] w-[200px]">
+      <div className="absolute top-[513px] right-[4px] h-[71px] w-[200px] max-w-[calc(100%-16px)]">
         <Image
           src="/images/games/game-bubble.svg"
           alt=""
