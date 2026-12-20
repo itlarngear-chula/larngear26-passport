@@ -9,6 +9,9 @@ import type {
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
+// Without this, a server that never answers leaves every page loading.
+const LOAD_TIMEOUT_MS = 10_000;
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -49,7 +52,9 @@ const realAuthApi = {
    */
   async me(): Promise<AuthUser | null> {
     try {
-      const { user } = await request<SessionResponse>("/api/auth/me");
+      const { user } = await request<SessionResponse>("/api/auth/me", {
+        signal: AbortSignal.timeout(LOAD_TIMEOUT_MS),
+      });
       return user;
     } catch (e) {
       if (e instanceof AuthError && e.code === "UNAUTHORIZED") return null;
