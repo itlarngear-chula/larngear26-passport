@@ -2,8 +2,8 @@
 
 - Migration: `supabase/migrations/20261219100000_wordle.sql`
 - Seed script: `scripts/seed-wordle.ts` (`pnpm seed:wordle`)
-
-Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still accepts `day` 1-4, but the game uses Days 1-3 only and the API ignores any Day 4 row. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
+- Tests: `supabase/tests/wordle.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
+  Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still accepts `day` 1-4, but the game uses Days 1-3 only and the API ignores any Day 4 row. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
 
 ## Access
 
@@ -22,7 +22,7 @@ The daily words and the bonus word.
 | `id`         | `uuid`        | Primary key (`gen_random_uuid()`)                                                                              |
 | `kind`       | `text`        | `NOT NULL`, `daily` or `bonus`                                                                                 |
 | `day`        | `smallint`    | `1`-`4` when `kind = 'daily'`; `NULL` when `kind = 'bonus'`                                                    |
-| `answer`     | `text`        | `NOT NULL`, uppercase `A-Z` only, no spaces, max 64 letters. "SEE YOU AT CU" is stored as `SEEYOUATCU`         |
+| `answer`     | `text`        | `NOT NULL`, uppercase `A-Z` only, no spaces, max 32 letters. "SEE YOU AT CU" is stored as `SEEYOUATCU`         |
 | `pattern`    | `smallint[]`  | `NOT NULL`, word lengths in order, e.g. `{3,3,2,2}`. 1-8 positive values that add up to the length of `answer` |
 | `hint`       | `text`        | Nullable; when set, non-blank and max 300 characters                                                           |
 | `opens_at`   | `timestamptz` | `NOT NULL`, when campers can start answering                                                                   |
@@ -44,7 +44,7 @@ One answer per camper per daily word.
 | `camper_id`    | `uuid`        | `NOT NULL`, FK -> `public.campers(id) ON DELETE CASCADE`                                        |
 | `house_id`     | `uuid`        | `NOT NULL`, FK -> `public.houses(id) ON DELETE RESTRICT`. The camper's house at submission time |
 | `word_id`      | `uuid`        | `NOT NULL`, FK -> `public.wordle_words(id) ON DELETE RESTRICT`. Must be a daily word            |
-| `guess`        | `text`        | `NOT NULL`, uppercase `A-Z` only, max 64 letters                                                |
+| `guess`        | `text`        | `NOT NULL`, uppercase `A-Z` only, max 32 letters                                                |
 | `is_correct`   | `boolean`     | `NOT NULL`, set by the API when it checks the guess                                             |
 | `submitted_at` | `timestamptz` | `NOT NULL DEFAULT now()`                                                                        |
 
@@ -74,13 +74,13 @@ Every bonus guess. There is no limit on attempts.
 
 A camper's first correct bonus guess.
 
-| Column      | Type          | Constraints / Notes                                                                      |
-| ----------- | ------------- | ---------------------------------------------------------------------------------------- |
-| `id`        | `uuid`        | Primary key (`gen_random_uuid()`)                                                        |
-| `camper_id` | `uuid`        | `NOT NULL`, FK -> `public.campers(id) ON DELETE CASCADE`                                 |
-| `house_id`  | `uuid`        | `NOT NULL`, FK -> `public.houses(id) ON DELETE RESTRICT`                                 |
-| `guess_id`  | `uuid`        | `NOT NULL`, FK -> `public.wordle_bonus_guesses(id) ON DELETE CASCADE`. The correct guess |
-| `solved_at` | `timestamptz` | `NOT NULL DEFAULT now()`                                                                 |
+| Column      | Type          | Constraints / Notes                                                                                                                                                |
+| ----------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `id`        | `uuid`        | Primary key (`gen_random_uuid()`)                                                                                                                                  |
+| `camper_id` | `uuid`        | `NOT NULL`, FK -> `public.campers(id) ON DELETE CASCADE`                                                                                                           |
+| `house_id`  | `uuid`        | `NOT NULL`, FK -> `public.houses(id) ON DELETE RESTRICT`                                                                                                           |
+| `guess_id`  | `uuid`        | `NOT NULL`. With `camper_id`, FK -> `public.wordle_bonus_guesses(id, camper_id) ON DELETE CASCADE`, so the guess must belong to the same camper. The correct guess |
+| `solved_at` | `timestamptz` | `NOT NULL DEFAULT now()`                                                                                                                                           |
 
 **Constraints & indexes:**
 

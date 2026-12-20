@@ -67,7 +67,7 @@ CREATE TABLE public.wordle_submissions (
     -- The camper's house when they submitted, kept for house totals.
     house_id uuid NOT NULL REFERENCES public.houses(id) ON DELETE RESTRICT,
     word_id uuid NOT NULL REFERENCES public.wordle_words(id) ON DELETE RESTRICT,
-    guess text NOT NULL CHECK (guess ~ '^[A-Z]+$' AND char_length(guess) <= 64),
+    guess text NOT NULL CHECK (guess ~ '^[A-Z]+$' AND char_length(guess) <= 32),
     is_correct boolean NOT NULL,
     submitted_at timestamptz NOT NULL DEFAULT now(),
 
