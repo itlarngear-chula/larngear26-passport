@@ -55,6 +55,7 @@ export interface WrapBadgesSlide extends WrapSlideBase {
 export interface WrapGameScoreSlide extends WrapSlideBase {
   type: "game_score";
   points: number | null;
+  unit?: "Gear";
   headline?: string;
   subline?: string;
 }

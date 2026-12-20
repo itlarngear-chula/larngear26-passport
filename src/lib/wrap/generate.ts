@@ -5,21 +5,15 @@ import type { KnownWrapSlide, WrapSnapshot } from "@/types/wrap";
 interface WrapHouseStats {
   house_id: string;
   house_name: string;
-  waste_sorting_points: number | null;
+  game_gear: number | null;
   message_count: number;
 }
 
 interface WrapStats extends WrapHouseStats {
   badgeCount: number | null;
-  wordlePoints: number | null;
 }
 
 export function buildWrapDraftSlides(stats: WrapStats): Array<KnownWrapSlide> {
-  const points =
-    stats.waste_sorting_points === null || stats.wordlePoints === null
-      ? null
-      : stats.waste_sorting_points + stats.wordlePoints;
-
   const slides: Array<KnownWrapSlide> = [
     { id: "cover", type: "cover", title: "LARNGEAR 26 WRAP" },
     {
@@ -29,7 +23,12 @@ export function buildWrapDraftSlides(stats: WrapStats): Array<KnownWrapSlide> {
       houseName: stats.house_name,
     },
     { id: "badges", type: "badges", count: stats.badgeCount },
-    { id: "game-score", type: "game_score", points },
+    {
+      id: "game-score",
+      type: "game_score",
+      points: stats.game_gear,
+      unit: "Gear",
+    },
     {
       id: "house-messages",
       type: "house_messages",
@@ -102,8 +101,6 @@ export async function generateWrapDrafts(
     slides: buildWrapDraftSlides({
       ...house,
       badgeCount: badgesByHouse.get(house.house_id) ?? null,
-      // The Wordle source is still pending.
-      wordlePoints: null,
     }),
   }));
   const { data: saved, error: saveError } = await database.rpc(

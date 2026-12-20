@@ -129,7 +129,7 @@ export function DefaultSlideFallback({
           `${slide.days} วัน · บ้าน${slide.houseName}`}
         {slide.type === "badges" && `${slide.count ?? 0} Badges`}
         {slide.type === "game_score" &&
-          `${(slide.points ?? 0).toLocaleString("en-US")} คะแนนเกม`}
+          `${(slide.points ?? 0).toLocaleString("en-US")} ${slide.unit ?? "คะแนนเกม"}`}
         {slide.type === "house_messages" &&
           `${(slide.count ?? 0).toLocaleString("en-US")} ฉบับ`}
       </p>

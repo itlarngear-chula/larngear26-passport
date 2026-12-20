@@ -29,6 +29,7 @@ export function GameScoreSlide({
   const labelArcId = `wrap-label-arc-${id}`;
 
   const animatedScore = useCountUp(slide.points ?? 0, isActive, reducedMotion);
+  const scoreUnit = slide.unit ?? "คะแนนเกม";
   const formatted = formatWrapNumber(animatedScore);
   const accentColor = getHouseAccentColor(theme, "soft");
   const graphicFilter = getHouseGraphicFilter(theme.key);
@@ -37,7 +38,10 @@ export function GameScoreSlide({
     formatted.length >= 7 ? 92 : formatted.length >= 6 ? 114 : 138;
 
   return (
-    <WrapCanvas backgroundColor={WRAP_NAVY_BG} ariaLabel="คะแนนเกมของบ้าน">
+    <WrapCanvas
+      backgroundColor={WRAP_NAVY_BG}
+      ariaLabel={`${scoreUnit} ของบ้าน`}
+    >
       {/* Top headlines */}
       <p
         className={`pointer-events-none absolute top-[72px] left-[201px] z-20 w-[390px] -translate-x-1/2 text-center text-[42px] leading-tight font-bold text-white ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
@@ -126,7 +130,7 @@ export function GameScoreSlide({
           viewBox="0 0 402 320"
           className={`pointer-events-none absolute top-[416px] left-0 z-20 h-[320px] w-[402px] overflow-visible ${reducedMotion ? "" : "wrap-anim-rise"}`}
           style={{ animationDelay: "260ms" }}
-          aria-label={`${formatted} คะแนนเกม`}
+          aria-label={`${formatted} ${scoreUnit}`}
         >
           <defs>
             <path id={scoreArcId} d="M 28,242 Q 214,158 398,162" fill="none" />
@@ -176,14 +180,14 @@ export function GameScoreSlide({
               startOffset="56%"
               textAnchor="middle"
             >
-              คะแนนเกม
+              {scoreUnit}
             </textPath>
           </text>
         </svg>
       ) : (
         <div className="pointer-events-none absolute top-[520px] left-1/2 z-20 w-[300px] -translate-x-1/2 text-center">
           <p className="text-[22px] font-semibold text-white/85">
-            ยังไม่มีข้อมูลคะแนนเกม
+            ยังไม่มีข้อมูล{scoreUnit}
           </p>
         </div>
       )}

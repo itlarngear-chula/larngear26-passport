@@ -121,17 +121,21 @@ functions. The test transaction rolls back.
 
 ## Draft generation
 
-IT-149 reads results without changing the source tables. Waste Sorting totals
-sum each Camper's best submitted score for their current house. The shared
-Christmas tree groups non-deleted decoration posts by the author's current
-house. A house with no visible posts has a count of zero.
+The game score slide shows the house's net credited Gear from the
+`wordle_daily` and `waste_sorting` entries in `gear_transactions`, including
+signed corrections. Other Gear sources, including the Wordle bonus, are
+excluded. Generate or regenerate the draft after the Gear job posts credits.
+Without any matching entries the value is `null`; a net total of zero stays
+zero. New snapshots use `unit: "Gear"` on the game score slide.
+
+The shared Christmas tree groups non-deleted decoration posts by the
+author's current house. A house with no visible posts has a count of zero.
 
 Badge totals use `badge_house_totals.unique_scans` from IT-220. Each Camper–booth
 scan counts once for the house recorded at the time of the award. Houses with
 no scans receive zero. A missing view or house row produces `null`; other read
 errors stop generation before replacing drafts.
 
-Until the Wordle source is connected, the combined game score stays `null`.
 The four-day intro and Staff letter use placeholder copy.
 
 Generating a new draft archives earlier drafts for the same house, assigns
