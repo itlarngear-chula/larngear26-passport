@@ -159,6 +159,20 @@ export function findUploadedKey(
 }
 
 /**
+ * The avatar to show as chosen when an upload finishes: the new photo, unless
+ * the camper chose a preset while waiting. An older photo is not kept, because
+ * the new one replaces its file.
+ */
+export function avatarAfterUpload(
+  keyBefore: string | null,
+  keyNow: string | null,
+  newUploadKey: string,
+): string | null {
+  const chosePreset = keyNow !== keyBefore && findUploadedKey(keyNow) === null;
+  return chosePreset ? keyNow : newUploadKey;
+}
+
+/**
  * The carousel, left to right: the camper's upload (if any), then the
  * presets. The upload stays when another one is chosen, so the camper can go
  * back to it.

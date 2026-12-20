@@ -48,6 +48,7 @@ const ONBOARDED_PROFILE: CamperProfile = {
   displayName: "ลานเกียร์ น่ารัก",
   avatarKey: "preset:dog-1",
   department: "วิศวกรรมคอมพิวเตอร์ (CP&CEDT)",
+  bio: "อยากรู้ดูใต้เม้น",
   onboardingCompleted: true,
   onboardingCompletedAt: "2026-12-12T10:00:00.000Z",
 };
@@ -57,6 +58,7 @@ const NEW_PROFILE: CamperProfile = {
   displayName: null,
   avatarKey: null,
   department: null,
+  bio: null,
   onboardingCompleted: false,
   onboardingCompletedAt: null,
 };

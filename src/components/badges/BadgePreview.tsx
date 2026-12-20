@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CardArt } from "@/components/profile/CardArt";
 import { useMyBadges } from "@/hooks/useBadges";
 import { getBadgeErrorMessage } from "@/types/badges";
 import { getPreviewBadges } from "./badge-format";
@@ -65,7 +66,8 @@ export function BadgePreview({
   const previewBadges = getPreviewBadges(data.badges, 6);
 
   return (
-    <section className="rounded-2xl border border-[#dbbcf5]/20 bg-[#171b4a]/85 p-4 text-[#feffed]">
+    <section className="relative isolate overflow-hidden rounded-2xl border border-[#dbbcf5]/20 bg-[#171b4a]/85 p-4 text-[#feffed]">
+      <CardArt variant="corners" />
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <h2 className="text-base font-bold text-[#feffed]">เหรียญตรา</h2>

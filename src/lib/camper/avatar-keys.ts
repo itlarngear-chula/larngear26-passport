@@ -18,15 +18,11 @@ export type AllowedAvatarMime = (typeof ALLOWED_AVATAR_MIMES)[number];
 
 /**
  * Maps preset avatar keys to local static assets.
- * Any missing or null avatarKey falls back to `DEFAULT_AVATAR_URL`.
+ * Any other key (missing, null, or an old one like `preset:dog-2`) falls back
+ * to `DEFAULT_AVATAR_URL`.
  */
-export const PRESET_AVATAR_URLS: Readonly<Record<string, string>> = {
-  ...Object.fromEntries(AVATAR_PRESETS.map((p) => [p.key, p.src])),
-  "preset:dog-1": DEFAULT_AVATAR_URL,
-  "preset:dog-2": "/images/avatars/dog-2.png",
-  "preset:dog-3": "/images/avatars/dog-3.png",
-  "preset:dog-4": "/images/avatars/dog-4.png",
-};
+export const PRESET_AVATAR_URLS: Readonly<Record<string, string>> =
+  Object.fromEntries(AVATAR_PRESETS.map((p) => [p.key, p.src]));
 
 export function buildCamperAvatarObjectPath(camperId: string): string {
   return `campers/${camperId}`;

@@ -17,7 +17,8 @@ export type MessageDialogProps = {
 };
 
 /**
- * White card over the page, used by the composer and its confirm step.
+ * White card over the page, used by the composer, its confirm step and the
+ * profile popups.
  *
  * Not <dialog>.showModal(): it would cover the "session expired" modal and
  * toasts. A tap outside does not close it, so typed text is not lost.
@@ -52,7 +53,8 @@ export function MessageDialog({
   }, [isBusy]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === "Escape" && !isBusy) onClose();
+    // defaultPrevented: Esc was already used inside, e.g. to close a dropdown.
+    if (event.key === "Escape" && !event.defaultPrevented && !isBusy) onClose();
     if (event.key === "Tab") keepFocusInside(event);
   }
 
@@ -85,15 +87,18 @@ export function MessageDialog({
 }
 
 // What Tab can reach. Disabled controls are skipped: focus() on them does
-// nothing, so a disabled first or last element would let focus escape.
+// nothing, so a disabled first or last element would let focus escape. So are
+// those with tabindex -1, e.g. the avatars that are not chosen.
 const TABBABLE = [
   "a[href]",
   "button:enabled",
   "input:enabled",
   "select:enabled",
   "textarea:enabled",
-  '[tabindex]:not([tabindex="-1"])',
-].join(", ");
+  "[tabindex]",
+]
+  .map((selector) => `${selector}:not([tabindex="-1"])`)
+  .join(", ");
 
 /**
  * Keeps Tab inside the aria-modal dialog: Tab on the last element goes to
