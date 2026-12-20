@@ -18,14 +18,14 @@ AS $$
 $$;
 
 -- ---------------------------------------------------------------------------
--- wordle_words: the 4 daily words and the single bonus word
+-- wordle_words: the 3 daily words and the single bonus word
 -- ---------------------------------------------------------------------------
 CREATE TABLE public.wordle_words (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     kind text NOT NULL CHECK (kind IN ('daily', 'bonus')),
     day smallint,
     -- Letters only, spaces removed: "SEE YOU AT CU" is stored as SEEYOUATCU.
-    answer text NOT NULL CHECK (answer ~ '^[A-Z]+$' AND char_length(answer) <= 64),
+    answer text NOT NULL CHECK (answer ~ '^[A-Z]+$' AND char_length(answer) <= 32),
     -- Word lengths in order, e.g. {3,3,2,2} for "SEE YOU AT CU".
     pattern smallint[] NOT NULL,
     hint text CHECK (
@@ -112,9 +112,12 @@ CREATE TABLE public.wordle_bonus_guesses (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     camper_id uuid NOT NULL REFERENCES public.campers(id) ON DELETE CASCADE,
     house_id uuid NOT NULL REFERENCES public.houses(id) ON DELETE RESTRICT,
-    guess text NOT NULL CHECK (guess ~ '^[A-Z]+$' AND char_length(guess) <= 64),
+    guess text NOT NULL CHECK (guess ~ '^[A-Z]+$' AND char_length(guess) <= 32),
     is_correct boolean NOT NULL,
-    created_at timestamptz NOT NULL DEFAULT now()
+    created_at timestamptz NOT NULL DEFAULT now(),
+
+    -- Lets wordle_bonus_solves check that a guess belongs to its camper.
+    CONSTRAINT uq_wordle_bonus_guesses_id_camper UNIQUE (id, camper_id)
 );
 
 CREATE INDEX idx_wordle_bonus_guesses_camper_created
@@ -127,9 +130,12 @@ CREATE TABLE public.wordle_bonus_solves (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     camper_id uuid NOT NULL REFERENCES public.campers(id) ON DELETE CASCADE,
     house_id uuid NOT NULL REFERENCES public.houses(id) ON DELETE RESTRICT,
-    guess_id uuid NOT NULL REFERENCES public.wordle_bonus_guesses(id) ON DELETE CASCADE,
+    guess_id uuid NOT NULL,
     solved_at timestamptz NOT NULL DEFAULT now(),
 
+    -- The solving guess must belong to the same camper
+    CONSTRAINT fk_wordle_bonus_solves_guess FOREIGN KEY (guess_id, camper_id)
+        REFERENCES public.wordle_bonus_guesses (id, camper_id) ON DELETE CASCADE,
     -- Only the first correct solve counts.
     CONSTRAINT uq_wordle_bonus_solves_camper UNIQUE (camper_id),
     CONSTRAINT uq_wordle_bonus_solves_guess UNIQUE (guess_id)

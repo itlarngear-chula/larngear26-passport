@@ -17,13 +17,13 @@ VALUES (
 -- Reuse seeded words if the seed already ran; otherwise insert them.
 INSERT INTO public.wordle_words (kind, day, answer, pattern, opens_at, closes_at)
 VALUES
-    ('daily', 4, 'SEEYOUATCU', '{3,3,2,2}', '2026-12-25T00:00:00+07', '2026-12-26T00:00:00+07'),
-    ('bonus', NULL, 'ITIMSKIBIDI', '{4,7}', '2026-12-22T00:00:00+07', '2026-12-26T00:00:00+07')
+    ('daily', 3, 'NIAOKAI', '{7}', '2026-12-24T18:00:00+07', '2026-12-24T23:59:00+07'),
+    ('bonus', NULL, 'ITIMSKIBIDI', '{4,7}', '2026-12-22T18:00:00+07', '2026-12-24T23:59:00+07')
 ON CONFLICT (kind, day) DO NOTHING;
 
 CREATE TEMP TABLE w AS
 SELECT
-    (SELECT id FROM public.wordle_words WHERE kind = 'daily' AND day = 4) AS daily_id,
+    (SELECT id FROM public.wordle_words WHERE kind = 'daily' AND day = 3) AS daily_id,
     (SELECT id FROM public.wordle_words WHERE kind = 'bonus') AS bonus_id;
 
 -- ---------------------------------------------------------------- tables
@@ -40,7 +40,7 @@ SELECT has_index(
 -- ---------------------------------------------------------------- wordle_words
 SELECT throws_ok(
     $$ INSERT INTO public.wordle_words (kind, day, answer, pattern, opens_at, closes_at)
-       VALUES ('daily', 4, 'OTHER', '{5}', now(), now() + interval '1 day') $$,
+       VALUES ('daily', 3, 'OTHER', '{5}', now(), now() + interval '1 day') $$,
     '23505', NULL, 'rejects a second word for the same day'
 );
 

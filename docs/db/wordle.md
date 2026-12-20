@@ -2,8 +2,6 @@
 
 - Migration: `supabase/migrations/20261219100000_wordle.sql`
 - Seed script: `scripts/seed-wordle.ts` (`pnpm seed:wordle`)
-- Gear view: `supabase/migrations/20261219100100_wordle_gear_stats.sql`
-- Tests: `supabase/tests/wordle.test.sql` and `supabase/tests/wordle_gear_stats.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
 
 Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still accepts `day` 1-4, but the game uses Days 1-3 only and the API ignores any Day 4 row. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
 
@@ -89,22 +87,6 @@ A camper's first correct bonus guess.
 - `uq_wordle_bonus_solves_camper`: `UNIQUE (camper_id)`. Only the first solve counts; a later correct guess cannot add a second row.
 - `uq_wordle_bonus_solves_guess`: `UNIQUE (guess_id)`.
 - `idx_wordle_bonus_solves_house`: `(house_id)` for house totals.
-
----
-
-## Views
-
-### `public.wordle_gear_stats`
-
-What the mini-game Gear recalculation (`gear_game_inputs()`, IT-204) reads for Wordle. Only **Day 1 and Day 2** award Gear (10,000 each, at most 20,000 per house), so the view has rows for those days only. Day 3 and the bonus word award no Gear; recalculation sees no row for them and sets their target to 0. This is kept apart from `gear_config.gear_days`, which Waste Sorting shares and which still includes Day 3.
-
-| Column            | Type      | Notes                                                                          |
-| ----------------- | --------- | ------------------------------------------------------------------------------ |
-| `house_id`        | `uuid`    | The camper's **current** house                                                 |
-| `day`             | `integer` | `1` or `2`, from the word                                                      |
-| `correct_campers` | `integer` | Active campers (`deactivated_at IS NULL`) whose answer for that day is correct |
-
-Campers are counted by their current house and active status, the same roster recalculation uses for the denominator, so the fraction cannot go above 1. A house with no correct answers for a day has no row. No client or API role can read the view, `service_role` included; only the `SECURITY DEFINER` recalculation function reads it.
 
 ---
 
