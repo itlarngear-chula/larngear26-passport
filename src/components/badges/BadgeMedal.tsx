@@ -2,6 +2,8 @@
 "use client";
 
 import { Lock } from "lucide-react";
+import { useState, type CSSProperties, type PointerEvent } from "react";
+import "./badge-medal.css";
 
 export interface BadgeMedalProps {
   abbreviation: string;
@@ -12,10 +14,37 @@ export interface BadgeMedalProps {
 }
 
 const SIZE_CLASSES = {
-  sm: "h-12 w-12",
-  md: "h-16 w-16",
+  sm: "h-14 w-14",
+  md: "h-20 w-20",
   lg: "h-28 w-28",
 } as const;
+
+const LOCK_CLASSES = { sm: "h-5 w-5", md: "h-6 w-6", lg: "h-10 w-10" } as const;
+
+const DEFAULT_BADGE_IMAGE = "/images/badges/badge-icon.png";
+
+/** How far the medal turns at its edge, in degrees. */
+const MAX_TILT = 18;
+
+type Tilt = { x: number; y: number };
+
+/** Where the pointer is on the medal, from -0.5 to 0.5 on each axis. */
+function pointerTilt(event: PointerEvent<HTMLDivElement>): Tilt {
+  const box = event.currentTarget.getBoundingClientRect();
+  return {
+    x: (event.clientX - box.left) / box.width - 0.5,
+    y: (event.clientY - box.top) / box.height - 0.5,
+  };
+}
+
+function tiltStyle(tilt: Tilt | null): CSSProperties {
+  if (!tilt) return {};
+  return {
+    "--medal-tilt": `rotateX(${(-tilt.y * MAX_TILT).toFixed(1)}deg) rotateY(${(tilt.x * MAX_TILT).toFixed(1)}deg) scale(1.06)`,
+    "--sheen-x": `${Math.round(50 + tilt.x * 60)}%`,
+    "--sheen-y": `${Math.round(50 + tilt.y * 60)}%`,
+  } as CSSProperties;
+}
 
 export function BadgeMedal({
   abbreviation,
@@ -24,52 +53,35 @@ export function BadgeMedal({
   size = "md",
   className = "",
 }: BadgeMedalProps) {
+  const [tilt, setTilt] = useState<Tilt | null>(null);
   const dim = SIZE_CLASSES[size];
 
   if (!earned) {
     return (
-      <div
-        className={`relative flex shrink-0 items-center justify-center rounded-full border-2 border-dashed border-[#94a3b8]/45 bg-[#94a3b8]/25 text-[#fcacc9] ${dim} ${className}`}
-        aria-hidden="true"
-      >
-        <Lock
-          className={
-            size === "lg" ? "h-10 w-10" : size === "sm" ? "h-5 w-5" : "h-6 w-6"
-          }
-        />
+      <div className={`badge-medal-float shrink-0 ${className}`}>
+        <div className={`badge-medal-locked ${dim}`} aria-hidden="true">
+          <Lock className={LOCK_CLASSES[size]} />
+        </div>
       </div>
     );
   }
-
-  // Booth art has its own shape (square, gear, shield), so it sits whole
-  // inside a white circle instead of being cropped by it.
-  if (badgeImage) {
-    return (
-      <div
-        className={`relative shrink-0 overflow-hidden rounded-full border-2 border-[#dbbcf5]/80 bg-white shadow-[0_0_18px_rgba(219,188,245,0.35)] ${dim} ${className}`}
-      >
-        <img
-          src={badgeImage}
-          alt={abbreviation}
-          className="h-full w-full object-contain p-[14%]"
-          loading="lazy"
-        />
-      </div>
-    );
-  }
-
-  const src = "/images/badges/badge-icon.png";
 
   return (
-    <div
-      className={`relative shrink-0 overflow-hidden rounded-full border-2 border-[#dbbcf5]/80 bg-[#fde2c5] shadow-[0_0_18px_rgba(219,188,245,0.35)] ${dim} ${className}`}
-    >
-      <img
-        src={src}
-        alt={abbreviation}
-        className="h-full w-full object-cover"
-        loading="lazy"
-      />
+    <div className={`badge-medal-float shrink-0 ${className}`}>
+      <div
+        className={`badge-medal ${dim}`}
+        style={tiltStyle(tilt)}
+        onPointerMove={(event) => setTilt(pointerTilt(event))}
+        onPointerLeave={() => setTilt(null)}
+        onPointerCancel={() => setTilt(null)}
+      >
+        <img
+          src={badgeImage ?? DEFAULT_BADGE_IMAGE}
+          alt={abbreviation}
+          loading="lazy"
+        />
+        <div aria-hidden="true" className="badge-medal-sheen" />
+      </div>
     </div>
   );
 }
