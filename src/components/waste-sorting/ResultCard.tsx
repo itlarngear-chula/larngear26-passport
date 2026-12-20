@@ -3,12 +3,16 @@ import { useEffect, useState } from "react";
 import { PLAYS_PER_DAY } from "@/config/waste-sorting";
 import { GameButton, gameButtonClassName } from "./GameButton";
 import { GameCard } from "./GameCard";
-import { getResultMessage, type SaveStatus } from "./result-save";
+import {
+  getResultMessage,
+  type ResultMessageInput,
+  type SaveStatus,
+} from "./result-save";
 
 export type ResultCardProps = {
   score: number;
   save: { status: SaveStatus; hasConflict: boolean; retry: () => void };
-  plays: { left: number; isClosed: boolean };
+  plays: ResultMessageInput["plays"] & { refetch: () => void };
   canContinue: boolean;
   onContinue: () => void;
 };
@@ -51,8 +55,7 @@ export function ResultCard({
         {getResultMessage({
           saveStatus: save.status,
           hasConflict: save.hasConflict,
-          playsLeft: plays.left,
-          isClosed: plays.isClosed,
+          plays,
         })}
       </p>
 
@@ -66,11 +69,11 @@ export function ResultCard({
         >
           กลับหน้าแรก
         </Link>
-        {save.status === "failed" ? (
+        {save.status === "failed" || plays.isError ? (
           <GameButton
             color="pink"
             className={BUTTON_STYLE}
-            onClick={save.retry}
+            onClick={save.status === "failed" ? save.retry : plays.refetch}
           >
             ลองอีกครั้ง
           </GameButton>
@@ -81,7 +84,9 @@ export function ResultCard({
             disabled={!canContinue}
             onClick={onContinue}
           >
-            เล่นต่อ ({plays.left}/{PLAYS_PER_DAY})
+            {plays.isPending
+              ? "กำลังโหลด…"
+              : `เล่นต่อ (${plays.left}/${PLAYS_PER_DAY})`}
           </GameButton>
         )}
       </div>

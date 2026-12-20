@@ -4,6 +4,7 @@ import {
   addScore,
   gameReducer,
   getCompletedRound,
+  getInitialState,
   INITIAL_GAME_STATE,
   type GameAction,
   type GameState,
@@ -214,4 +215,21 @@ test("the next round starts without anything from the last one", () => {
   assert.equal(next.score, 0);
   // Item ids start over in every round.
   assert.equal(run(next, score(1, "correct")).score, 100);
+});
+
+test("a page opened with an unsaved score shows that result first", () => {
+  assert.equal(getInitialState(null), INITIAL_GAME_STATE);
+
+  const state = getInitialState({ attemptId: "attempt-9", finalScore: 750 });
+  assert.equal(state.phase, "round-result");
+  assert.deepEqual(getCompletedRound(state), {
+    attemptId: "attempt-9",
+    attemptNumber: null,
+    finalScore: 750,
+  });
+  // The next play starts clean.
+  const next = run(state, { type: "start" });
+  assert.equal(next.phase, "countdown");
+  assert.equal(next.score, 0);
+  assert.equal(next.attempt, null);
 });

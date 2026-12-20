@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import type { SortOutcome } from "@/config/waste-sorting";
+import { useAuth } from "@/hooks/useAuth";
 import {
   usePlays,
   useStartAttempt,
   useSubmitResult,
 } from "@/hooks/useWasteSorting";
+import { gameReducer, getCompletedRound, getInitialState } from "./game-state";
 import {
-  gameReducer,
-  getCompletedRound,
-  INITIAL_GAME_STATE,
-} from "./game-state";
-import { getFailedSaveStatus, type SaveStatus } from "./result-save";
+  getFailedSaveStatus,
+  readUnsavedResult,
+  type SaveStatus,
+} from "./result-save";
 
 const COUNTDOWN_STEP_MS = 1000;
 const TICK_MS = 100;
@@ -24,7 +25,11 @@ const TICK_MS = 100;
  * and the API.
  */
 export function useWasteSortingGame() {
-  const [state, dispatch] = useReducer(gameReducer, INITIAL_GAME_STATE);
+  const { user } = useAuth();
+  // OnboardingGate shows this page only in the browser, with a known camper.
+  const [state, dispatch] = useReducer(gameReducer, user, (camper) =>
+    getInitialState(camper && readUnsavedResult(camper.id)),
+  );
   const { phase, count } = state;
 
   // isLoadingError: a failed refresh keeps the number that is already shown.
@@ -33,13 +38,17 @@ export function useWasteSortingGame() {
   const startRequestId = useRef<string | null>(null);
 
   const { mutate: submitResult, ...submission } = useSubmitResult();
+  const round = getCompletedRound(state);
+  const attemptId = round?.attemptId;
+  const finalScore = round?.finalScore;
   // What is sent for this round, also when it is sent again.
-  const result = useMemo(() => {
-    const round = getCompletedRound(state);
-    return (
-      round && { attemptId: round.attemptId, finalScore: round.finalScore }
-    );
-  }, [state]);
+  const result = useMemo(
+    () =>
+      attemptId === undefined || finalScore === undefined
+        ? null
+        : { attemptId, finalScore },
+    [attemptId, finalScore],
+  );
 
   // The submission may still be the one of the round before.
   const isOfThisRound = submission.variables === result;

@@ -1,17 +1,24 @@
 import Image from "next/image";
 import Link from "next/link";
+import { cn } from "@/lib/cn";
 
 export type GameHudProps = {
   score: number;
   secondsLeft: number;
   nickname: string | null;
+  isPlaying: boolean;
 };
 
 const PILL_STYLE =
   "absolute top-17 flex h-40 items-center rounded-full border-2 border-[#e1c3fd] bg-[#c5e9f9] text-[length:--spacing(16)] text-[#7f26ba]";
 
 /** The top of the game: way back, camper, score and time left. */
-export function GameHud({ score, secondsLeft, nickname }: GameHudProps) {
+export function GameHud({
+  score,
+  secondsLeft,
+  nickname,
+  isPlaying,
+}: GameHudProps) {
   return (
     <div className="absolute inset-x-0 top-0 text-[#8f5153]">
       <Image
@@ -33,7 +40,13 @@ export function GameHud({ score, secondsLeft, nickname }: GameHudProps) {
 
       <Link
         href="/games"
-        className={`${PILL_STYLE} focus-visible:outline-neon-cyan left-21 px-24 focus-visible:outline-2 focus-visible:outline-offset-2`}
+        // One tap by accident would leave the round and waste the play.
+        inert={isPlaying}
+        className={cn(
+          PILL_STYLE,
+          "focus-visible:outline-neon-cyan left-21 px-24 focus-visible:outline-2 focus-visible:outline-offset-2",
+          isPlaying && "opacity-50",
+        )}
       >
         ← เกมส์
       </Link>

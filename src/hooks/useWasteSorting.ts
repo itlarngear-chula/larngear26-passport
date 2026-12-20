@@ -1,6 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  forgetUnsavedResult,
+  getFailedSaveStatus,
+  keepUnsavedResult,
+} from "@/components/waste-sorting/result-save";
 import { useAuth } from "@/hooks/useAuth";
 import { useRecheckSessionOn401 } from "@/hooks/useProfile";
 import { shouldRetry, type ApiError } from "@/lib/api/request";
@@ -66,10 +71,13 @@ export function useStartAttempt() {
 /**
  * Saves the score of a finished round. Tries twice more by itself, then the
  * camper can call it again with the same body: the server saves it only once.
+ * The score stays on the device until the server saves or refuses it, also
+ * when the camper leaves the page meanwhile.
  */
 export function useSubmitResult() {
   const queryClient = useQueryClient();
   const queryKey = usePlaysQueryKey();
+  const [, , camperId] = queryKey;
 
   const mutation = useMutation<
     SubmitResultResponse,
@@ -77,6 +85,16 @@ export function useSubmitResult() {
     SubmitResultRequest
   >({
     mutationFn: (body) => wasteSortingApi.submitResult(body),
+    onMutate: (body) => {
+      if (camperId !== null) keepUnsavedResult(camperId, body);
+    },
+    onSuccess: () => {
+      if (camperId !== null) forgetUnsavedResult(camperId);
+    },
+    onError: (error) => {
+      if (camperId !== null && getFailedSaveStatus(error) === "refused")
+        forgetUnsavedResult(camperId);
+    },
     networkMode: "always",
     retry: (failureCount, error) =>
       // The server's clock is a little behind ours: waiting is enough.
