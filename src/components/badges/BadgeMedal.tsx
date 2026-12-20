@@ -41,7 +41,22 @@ export function BadgeMedal({
     );
   }
 
-  const src = badgeImage ?? "/images/badges/badge-icon.png";
+  // Booth art has its own shape (square, gear, shield), so show it whole
+  // instead of cropping it into the round frame the default icon uses.
+  if (badgeImage) {
+    return (
+      <div className={`relative shrink-0 ${dim} ${className}`}>
+        <img
+          src={badgeImage}
+          alt={abbreviation}
+          className="h-full w-full object-contain drop-shadow-[0_0_10px_rgba(219,188,245,0.35)]"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+
+  const src = "/images/badges/badge-icon.png";
 
   return (
     <div
