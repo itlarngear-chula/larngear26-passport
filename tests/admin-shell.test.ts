@@ -17,6 +17,7 @@ test("getVisibleAdminNavGroups hides super_admin-only items and empty groups for
   const superIds = superGroups.flatMap((g) => g.items.map((i) => i.id));
   assert.equal(superIds.length, ADMIN_NAV_ITEMS.length);
   assert.ok(superIds.includes("audit"));
+  assert.ok(superIds.includes("gear"));
   assert.ok(superGroups.some((g) => g.key === "system"));
 
   const staffGroups = getVisibleAdminNavGroups("staff");
@@ -30,6 +31,7 @@ test("getVisibleAdminNavGroups hides super_admin-only items and empty groups for
   assert.ok(staffIds.includes("dashboard"));
   assert.ok(staffIds.includes("campers"));
   assert.ok(staffIds.includes("houses"));
+  assert.ok(staffIds.includes("gear"));
 
   assert.deepEqual(getVisibleAdminNavGroups(null), []);
   assert.equal(hasAdminRolePermission(null, "dashboard.read"), false);
@@ -52,6 +54,10 @@ test("findAdminNavItemForPath, isAdminNavItemActive, and buildAdminBreadcrumbs h
   assert.equal(findAdminNavItemForPath("/admin")?.id, "dashboard");
   assert.equal(findAdminNavItemForPath("/admin/campers/import")?.id, "campers");
   assert.equal(findAdminNavItemForPath("/admin/audit/")?.id, "audit");
+  assert.equal(findAdminNavItemForPath("/admin/gear")?.permission, "gear.read");
+  assert.deepEqual(buildAdminBreadcrumbs("/admin/gear"), [
+    { label: "จัดการ Gear" },
+  ]);
 
   assert.deepEqual(buildAdminBreadcrumbs("/admin"), [{ label: "ภาพรวม" }]);
   assert.deepEqual(buildAdminBreadcrumbs("/admin/campers/import"), [
@@ -74,6 +80,7 @@ test("ROUTE_GROUPS.admin protects all Admin sections while keeping /admin/login 
   }
   assert.equal(matchRouteGroup("/admin/campers/import"), "admin");
   assert.equal(matchRouteGroup("/admin/audit"), "admin");
+  assert.equal(matchRouteGroup("/admin/gear"), "admin");
 });
 
 test("AdminShell and AdminPermissionGate contain zero raw hex color values", () => {

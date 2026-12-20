@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BarChart3,
+  Coins,
   Flag,
   Gamepad2,
   HelpCircle,
@@ -47,6 +48,8 @@ function NavIcon({ icon }: { icon: AdminNavIconKey }) {
       return <Flag className={cls} aria-hidden="true" />;
     case "badges":
       return <QrCode className={cls} aria-hidden="true" />;
+    case "gear":
+      return <Coins className={cls} aria-hidden="true" />;
     case "messages":
       return <MessageSquare className={cls} aria-hidden="true" />;
     case "wrap":
