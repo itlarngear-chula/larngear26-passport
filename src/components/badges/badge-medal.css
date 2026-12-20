@@ -1,5 +1,6 @@
-/* Badge medal: a white coin in a navy and lavender double ring, tipped back
-   so its lavender edge shows, that tilts toward the pointer. */
+/* Badge medal: a white coin in a navy ring and a department colour ring,
+   tipped back so its coloured edge shows, that tilts toward the pointer.
+   --medal-color is set per medal from medal-colors.ts. */
 .badge-medal-float {
   perspective: 260px;
   padding-bottom: 8px;
@@ -16,6 +17,9 @@
 }
 
 .badge-medal {
+  --medal-rim: var(--medal-color, #dbbcf5);
+  --medal-edge: color-mix(in srgb, var(--medal-rim) 82%, #0b1438);
+  --medal-edge-deep: color-mix(in srgb, var(--medal-rim) 62%, #0b1438);
   position: relative;
   display: flex;
   align-items: center;
@@ -27,15 +31,15 @@
   transition: transform 160ms ease-out;
   box-shadow:
     inset 0 3px 0 #ffffff,
-    inset 0 -5px 8px rgba(120, 90, 170, 0.22),
+    inset 0 -5px 8px color-mix(in srgb, var(--medal-rim) 28%, transparent),
     0 0 0 3px #171b4a,
-    0 0 0 5px #dbbcf5,
-    0 1px 0 5px #c9b2ef,
-    0 2px 0 5px #c9b2ef,
-    0 3px 0 5px #c9b2ef,
-    0 4px 0 5px #a98bd9,
-    0 5px 0 5px #a98bd9,
-    0 6px 0 5px #a98bd9,
+    0 0 0 5px var(--medal-rim),
+    0 1px 0 5px var(--medal-edge),
+    0 2px 0 5px var(--medal-edge),
+    0 3px 0 5px var(--medal-edge),
+    0 4px 0 5px var(--medal-edge-deep),
+    0 5px 0 5px var(--medal-edge-deep),
+    0 6px 0 5px var(--medal-edge-deep),
     0 12px 14px 2px rgba(3, 6, 30, 0.6);
 }
 
@@ -61,7 +65,7 @@
     linear-gradient(
       135deg,
       rgba(255, 255, 255, 0) 55%,
-      rgba(120, 90, 170, 0.08) 100%
+      color-mix(in srgb, var(--medal-rim) 10%, transparent) 100%
     );
 }
 
