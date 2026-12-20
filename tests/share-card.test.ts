@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { fitText, sortStamps } from "@/components/profile/share/share-card";
+import {
+  createPassportNo,
+  fitText,
+  getCardName,
+  sortStamps,
+} from "@/components/profile/share/share-card";
 
 // Every character is as wide as half the font size.
 const measure = (text: string, size: number) => (text.length * size) / 2;
@@ -13,6 +18,30 @@ test("stamps stay in booth order when the API sends earned ones first", () => {
     [1, 2, 7, 18],
   );
   assert.equal(badges[0].number, 7, "the query data is not changed");
+});
+
+test("the passport number is always six digits", (t) => {
+  for (const random of [0, 0.5, 0.999999999]) {
+    t.mock.method(Math, "random", () => random);
+    assert.match(createPassportNo(), /^[1-9]\d{5}$/, String(random));
+  }
+});
+
+test("the card never uses the LG ID as the name", () => {
+  const camper = {
+    displayName: "น้องเกียร์",
+    nickname: "เกียร์",
+    lgId: "LG26-001",
+  };
+  const name = (patch: Partial<typeof camper> | { displayName: null }) =>
+    getCardName({ ...camper, ...patch }, "482913");
+  assert.equal(name({}), "น้องเกียร์");
+  assert.equal(name({ displayName: null }), "เกียร์");
+  assert.equal(name({ displayName: "lg26-001 " }), "482913");
+  assert.equal(
+    getCardName({ ...camper, displayName: null, nickname: null }, "482913"),
+    "482913",
+  );
 });
 
 test("text that fits keeps its size", () => {

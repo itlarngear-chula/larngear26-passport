@@ -10,7 +10,9 @@ import { departmentBadge } from "../department-badge";
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
+  createPassportNo,
   drawShareCard,
+  getCardName,
   sortStamps,
   type ShareCard,
 } from "./share-card";
@@ -80,9 +82,10 @@ async function loadCard({
       ),
     ]);
 
+  const passportNo = createPassportNo();
   return {
-    name: profile.displayName ?? profile.nickname ?? profile.lgId,
-    lgId: profile.lgId,
+    name: getCardName(profile, passportNo),
+    passportNo,
     department: departmentBadge(profile.department),
     avatar,
     house: house &&
@@ -126,7 +129,7 @@ async function loadImageOr(
 async function loadFont(font: string, card: ShareCard) {
   const text = [
     card.name,
-    card.lgId,
+    card.passportNo,
     card.department,
     card.house?.name,
     ...card.stamps.map((stamp) => stamp.label),
