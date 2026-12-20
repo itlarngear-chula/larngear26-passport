@@ -16,7 +16,7 @@ export interface BadgeMedalProps {
 
 const SIZE_CLASSES = {
   sm: "h-14 w-14",
-  md: "h-20 w-20",
+  md: "h-16 w-16",
   lg: "h-28 w-28",
 } as const;
 
