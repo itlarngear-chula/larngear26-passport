@@ -33,3 +33,18 @@ export function medalColor(badgeImage: string | null): string {
   const slug = badgeImage?.match(BOOTH_ART)?.[1];
   return (slug && MEDAL_COLORS[slug]) || DEFAULT_MEDAL_COLOR;
 }
+
+/** Uneven outlines for the wax blob, so seals don't all look stamped from one mould. */
+export const WAX_SHAPES = [
+  "58% 42% 55% 45% / 45% 55% 45% 55%",
+  "46% 54% 42% 58% / 56% 44% 58% 42%",
+  "52% 48% 60% 40% / 50% 58% 42% 50%",
+  "44% 56% 50% 50% / 58% 46% 54% 42%",
+] as const;
+
+/** Picks a wax outline that stays the same for the same badge. */
+export function waxShape(key: string): string {
+  let hash = 0;
+  for (const char of key) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return WAX_SHAPES[hash % WAX_SHAPES.length];
+}
