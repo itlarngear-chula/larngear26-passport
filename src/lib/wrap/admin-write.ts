@@ -3,7 +3,11 @@ import { requireAdminPermission } from "@/lib/admin/permissions";
 import { validateAdminSlides } from "@/components/wrap/admin/wrap-admin-validation";
 import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
 import { authDatabase } from "@/lib/auth/session";
-import type { AdminWrapSettings, WrapSlide } from "@/types/wrap";
+import {
+  KNOWN_WRAP_SLIDE_TYPES,
+  type AdminWrapSettings,
+  type WrapSlide,
+} from "@/types/wrap";
 import { mapSnapshot } from "./admin-read";
 
 type Action = "edit" | "publish" | "unpublish";
@@ -39,7 +43,7 @@ function hasSlideShape(value: unknown): value is WrapSlide {
     typeof value.id !== "string" ||
     !value.id.trim() ||
     typeof value.type !== "string" ||
-    !value.type.trim() ||
+    !KNOWN_WRAP_SLIDE_TYPES.some((type) => type === value.type) ||
     (value.hidden !== undefined && typeof value.hidden !== "boolean") ||
     (value.overriddenFields !== undefined &&
       (!Array.isArray(value.overriddenFields) ||
@@ -141,6 +145,7 @@ export function writeWrapSnapshot(
       })
       .single();
     if (error?.code === "P0002") return authError("NOT_FOUND", 404).response;
+    if (error?.code === "PW400") return invalid({ slides: error.message });
     if (error?.code === "PW409") {
       return NextResponse.json(
         { error: { code: "CONFLICT" } },
@@ -161,7 +166,7 @@ export function writeWrapSnapshot(
 }
 
 export function writeWrapSettings(request: NextRequest) {
-  return withAdminWrite(request, "wrap.publish", async (database) => {
+  return withAdminWrite(request, "wrap.publish", async (database, adminId) => {
     const settings = parseSettings(await readBody(request));
     if (!settings)
       return invalid({
@@ -169,14 +174,16 @@ export function writeWrapSettings(request: NextRequest) {
           "Expected isOpen and an ISO 8601 opensAt with a timezone, or null.",
       });
     const { data, error } = await database
-      .from("wrap_settings")
-      .update({ is_open: settings.isOpen, opens_at: settings.opensAt })
-      .eq("id", 1)
-      .select("is_open,opens_at")
+      .rpc("update_wrap_settings", {
+        p_admin_id: adminId,
+        p_is_open: settings.isOpen,
+        p_opens_at: settings.opensAt,
+      })
       .single();
-    if (error) throw new Error("Could not update Wrap settings");
+    if (error || !data) throw new Error("Could not update Wrap settings");
+    const row = data as { is_open: boolean; opens_at: string | null };
     return NextResponse.json(
-      { isOpen: data.is_open, opensAt: data.opens_at },
+      { isOpen: row.is_open, opensAt: row.opens_at },
       {
         headers: AUTH_NO_STORE,
       },

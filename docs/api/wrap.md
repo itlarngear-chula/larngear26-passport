@@ -106,3 +106,38 @@ Each server process can reuse the published snapshot payload by house for up
 to 30 seconds, provided its ID and update timestamp still match the current
 publication. Archiving or replacing it takes effect on the next read.
 The load-test concurrency and latency targets are pending agreement.
+
+## Admin Wrap
+
+Staff and Super Admin sessions can read Wrap data and edit drafts. Publishing,
+unpublishing, and changing opening settings require `wrap.publish` (Super
+Admin). Mutations require a same-origin request. Responses use
+`Cache-Control: no-store`.
+
+| Endpoint                                       | Permission     | Success response                                                 |
+| ---------------------------------------------- | -------------- | ---------------------------------------------------------------- |
+| `GET /api/admin/wrap`                          | Admin session  | `{ settings, houses }` with latest draft and published summaries |
+| `GET /api/admin/wrap/:houseId`                 | Admin session  | `{ house, draft, published }` with full snapshots or null        |
+| `PATCH /api/admin/wrap/snapshots/:id`          | `wrap.edit`    | Updated draft snapshot                                           |
+| `POST /api/admin/wrap/snapshots/:id/publish`   | `wrap.publish` | Published snapshot                                               |
+| `POST /api/admin/wrap/snapshots/:id/unpublish` | `wrap.publish` | Archived snapshot                                                |
+| `PATCH /api/admin/wrap/settings`               | `wrap.publish` | `{ isOpen, opensAt }`                                            |
+
+Draft edits accept `{ slides: [...] }` with the original slide count, order,
+IDs, and types. The editable fields are `hidden`, the day count, badge and
+message counts, game points, and Staff letter `text` and `signoff`. The server
+compares the values with the stored draft, keeps existing overrides, and adds
+changed field names to `overriddenFields`. It ignores client-supplied override
+metadata.
+
+Settings accept `{ isOpen: boolean, opensAt: string | null }`. Provide an ISO
+8601 timestamp with an explicit timezone, or null to clear the schedule.
+
+A missing resource returns 404. Invalid input returns 400 with
+`error.code: "VALIDATION_ERROR"` and `error.details`. Detail keys can be
+`id`, `slides`, `settings`, or a slide field such as `badges.count` when the
+slide ID is `badges`. An incompatible snapshot state returns 409
+`CONFLICT`, for example when editing a published snapshot.
+Each state-changing mutation records its actor, action, and entity in the
+audit log in the same transaction. Letter text and other slide contents are
+excluded from the audit entry.
