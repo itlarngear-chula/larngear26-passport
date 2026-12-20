@@ -3,7 +3,8 @@
 - Migration: `supabase/migrations/20261219100000_wordle.sql`
 - Seed script: `scripts/seed-wordle.ts` (`pnpm seed:wordle`)
 - Tests: `supabase/tests/wordle.test.sql` (pgTAP, `pnpm supabase test db`), `tests/wordle-seed.test.ts`
-  Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still accepts `day` 1-4, but the game uses Days 1-3 only and the API ignores any Day 4 row. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
+
+Wordle has 3 daily words (camp Days 1-3) and one bonus word. The schema still accepts `day` 1-4, but the game uses Days 1-3 only and the API ignores any Day 4 row. A camper gets one submission per daily word. The bonus word allows unlimited guesses, and only the first correct one is recorded as a solve.
 
 ## Access
 
@@ -64,7 +65,7 @@ Every bonus guess. There is no limit on attempts.
 | `id`         | `uuid`        | Primary key (`gen_random_uuid()`)                        |
 | `camper_id`  | `uuid`        | `NOT NULL`, FK -> `public.campers(id) ON DELETE CASCADE` |
 | `house_id`   | `uuid`        | `NOT NULL`, FK -> `public.houses(id) ON DELETE RESTRICT` |
-| `guess`      | `text`        | `NOT NULL`, uppercase `A-Z` only, max 64 letters         |
+| `guess`      | `text`        | `NOT NULL`, uppercase `A-Z` only, max 32 letters         |
 | `is_correct` | `boolean`     | `NOT NULL`                                               |
 | `created_at` | `timestamptz` | `NOT NULL DEFAULT now()`                                 |
 
