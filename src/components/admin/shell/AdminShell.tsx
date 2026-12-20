@@ -211,7 +211,7 @@ export function AdminShell({ children }: AdminShellProps) {
                 src="/images/admin/sidebar-swirl.png"
                 alt=""
                 aria-hidden="true"
-                className="pointer-events-none absolute right-0 bottom-0 left-0 z-0 h-[320px] w-full object-cover object-bottom opacity-50 select-none"
+                className="pointer-events-none absolute right-0 bottom-0 left-0 z-0 h-[320px] w-full [mask-image:linear-gradient(to_top,black_60%,transparent_100%)] object-cover object-bottom opacity-50 select-none"
               />
               <div className="relative z-10 flex items-center justify-between px-5 pt-6 pb-4">
                 <div>

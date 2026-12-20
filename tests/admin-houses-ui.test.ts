@@ -74,3 +74,15 @@ test("Admin house components use CSS theme tokens with zero raw hex color values
     );
   }
 });
+
+test("houseNumberFromThemeKey reads the canonical house number", async () => {
+  const { houseNumberFromThemeKey } =
+    await import("@/components/admin/houses/house-admin-helpers");
+  assert.equal(houseNumberFromThemeKey("house-6"), 6);
+  assert.equal(houseNumberFromThemeKey("house-1"), 1);
+  assert.equal(houseNumberFromThemeKey("house-12"), 12);
+  assert.equal(houseNumberFromThemeKey(null), null);
+  assert.equal(houseNumberFromThemeKey("house-0"), null);
+  assert.equal(houseNumberFromThemeKey("lion"), null);
+  assert.equal(houseNumberFromThemeKey("house-6-old"), null);
+});

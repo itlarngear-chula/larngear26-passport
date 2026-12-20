@@ -1,6 +1,18 @@
 import type { AdminHouse, AdminUpdateHouseRequest } from "@/types/admin";
 
 export const MAX_HOUSE_MOTTO = 160;
+
+/**
+ * Canonical house number from the theme key ("house-6" → 6), so the number on
+ * the card matches the camp's house numbering whatever order the list is in.
+ * Returns null for a missing or unexpected key.
+ */
+export function houseNumberFromThemeKey(
+  themeKey: string | null,
+): number | null {
+  const match = /^house-([1-9][0-9]?)$/.exec(themeKey ?? "");
+  return match ? Number(match[1]) : null;
+}
 export const MAX_HOUSE_DESCRIPTION = 500;
 
 export const HOUSE_IMAGE_CATALOG: ReadonlyArray<{
@@ -17,7 +29,9 @@ export const HOUSE_IMAGE_CATALOG: ReadonlyArray<{
   { path: "/images/houses/house-8.png", label: "มาสคอต 8" },
 ];
 
-const ALLOWED_HOUSE_IMAGES = new Set(HOUSE_IMAGE_CATALOG.map((item) => item.path));
+const ALLOWED_HOUSE_IMAGES = new Set(
+  HOUSE_IMAGE_CATALOG.map((item) => item.path),
+);
 
 export interface HouseEditDraft {
   motto: string;
