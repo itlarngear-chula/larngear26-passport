@@ -14,6 +14,45 @@ PostgreSQL enforces unique versions per house and at most one published snapshot
 per house. Archive the current snapshot and publish its replacement in the same
 transaction. The migration initializes the settings row with Wrap closed.
 
+## Personal Wrap
+
+Migration `20261220100000_wrap_personal.sql` makes every Wrap personal. Each
+row of `wrap_snapshots` now also has a `camper_id`. Versions are still
+numbered per house: generating a house creates one new draft version with a
+row for every active camper, and publishing or unpublishing acts on that whole
+version. Each camper can have at most one published snapshot. The migration
+deletes existing snapshots, because house-level rows have no camper.
+
+Only the database functions below change Wrap versions. They run as
+`service_role` only.
+
+| Function                                      | Purpose                                                                    |
+| --------------------------------------------- | -------------------------------------------------------------------------- |
+| `create_wrap_drafts(house, rows)`             | Archives the house's drafts and inserts a new version, one row per camper. |
+| `update_wrap_drafts(house, version, rows)`    | Saves an admin's house-wide edit to every draft of the version.            |
+| `publish_wrap_version(house, version, admin)` | Archives the current publication and publishes the draft version.          |
+| `unpublish_wrap_version(house, version)`      | Returns the published version to draft.                                    |
+| `wrap_house_facts()`                          | Mini-game points, gear acquired, badge scans and letters per house.        |
+| `wrap_house_camper_booths(house)`             | Active campers of a house and the booths each has scanned.                 |
+
+Generation reads data the app already records:
+
+| Slide            | Source                                                                         |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `badges`         | All badge scans of the house (`badge_scans`)                                   |
+| `passport`       | The camper's own scans against the active booths (`badge_booths_public`)       |
+| `game_score`     | Sum of the house's `gear_transactions` from Wordle and waste sorting           |
+| `leaderboard`    | Gear acquired by every house: all `gear_transactions` except manual deductions |
+| `house_messages` | Christmas-tree letters of the house (`messages`, kind `message`, not deleted)  |
+| `memories`       | `wrap_house_content.photos` (up to six captions with an optional image)        |
+| `staff_letter`   | `wrap_house_content.letter_text` and `letter_signoff`                          |
+
+`wrap_house_content` has one row per house and is filled with SQL; there is no
+admin screen for it. A house without a row gets a default letter and no
+memory photos. Until the admin page can set them, the memories slide shows
+empty photo frames and the staff letter slide shows a video placeholder
+(`videoUrl` on the slide).
+
 ## Slide payload
 
 PostgreSQL checks that `slides` is a JSON array. IT-149 owns field-level
@@ -104,14 +143,13 @@ score, calculated in IT-149.
 
 After applying the migrations and `supabase/seed.sql` locally, run
 `psql "$LOCAL_WRAP_DB_URL" -v ON_ERROR_STOP=1 -f scripts/seed-wrap.sql`.
-It inserts a version-1 draft with seven sample slides for each of the eight
-seeded houses and preserves any existing snapshot with the same house and
-version. The sample statistics and letters are for development.
+It fills `wrap_house_content` with a sample staff letter for each house and keeps existing rows. Create the camper drafts
+afterwards with the admin "Generate" action.
 
 ## Access policy tests
 
 Passport API routes authorize Camper and Admin sessions. Camper reads return
-their own house's published Wrap when it is open. The database blocks direct
+the camper's own published Wrap when it is open. The database blocks direct
 access by Supabase client roles.
 
 After applying the migrations locally, run

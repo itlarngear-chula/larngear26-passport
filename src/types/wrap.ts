@@ -1,8 +1,9 @@
 /**
  * Wire types for the LG Wrap feature (`[04]` IT-04-FE-01).
  *
- * Matches the 7-slide Figma & Linear spec (`cover`, `camp_intro`, `badges`,
- * `game_score`, `house_messages`, `staff_letter`, `closing`).
+ * Matches the "Larngear Wrap 26" story design: `cover`, `camp_intro`,
+ * `badges`, `passport`, `game_score`, `leaderboard`, `memories`,
+ * `house_messages`, `staff_letter` and `closing`.
  * Unknown slide types are represented by `UnknownWrapSlide` and safely
  * skipped by `filterRenderableSlides()` so newer backend slides never crash
  * older clients.
@@ -12,7 +13,10 @@ export const KNOWN_WRAP_SLIDE_TYPES = [
   "cover",
   "camp_intro",
   "badges",
+  "passport",
   "game_score",
+  "leaderboard",
+  "memories",
   "house_messages",
   "staff_letter",
   "closing",
@@ -43,10 +47,55 @@ export interface WrapCampIntroSlide extends WrapSlideBase {
   subline?: string;
 }
 
-/** Frame 2-1: Unlocked badges count (`null` hides the slide; `0` displays 0). */
+/** "สุดยอดนักล่าเหรียญ": unlocked badges count (`null` hides the slide; `0` displays 0). */
 export interface WrapBadgesSlide extends WrapSlideBase {
   type: "badges";
   count: number | null;
+  headline?: string;
+  subline?: string;
+  /** "เยอะกว่า X% ของน้อง ๆ ทั้งค่าย". Omit or `null` to hide the comparison card. */
+  percentAbove?: number | null;
+}
+
+export interface WrapPassportStamp {
+  label: string;
+  /** Stamp artwork; falls back to the default stamp image when empty. */
+  imageUrl?: string | null;
+  earned: boolean;
+}
+
+/** "My Passport": the passport book with earned and missing stamps (empty list hides the slide). */
+export interface WrapPassportSlide extends WrapSlideBase {
+  type: "passport";
+  stamps: Array<WrapPassportStamp>;
+  title?: string;
+}
+
+export interface WrapLeaderboardEntry {
+  houseId: string;
+  houseName: string;
+  points: number;
+  /** Marks the viewer's own house ("บ้านเรา"). */
+  isMine?: boolean;
+}
+
+/** House game-score leaderboard (empty list hides the slide). Entries are ranked by points. */
+export interface WrapLeaderboardSlide extends WrapSlideBase {
+  type: "leaderboard";
+  entries: Array<WrapLeaderboardEntry>;
+  title?: string;
+}
+
+export interface WrapMemoryPhoto {
+  /** Photo URL; a placeholder card is shown when empty. */
+  imageUrl?: string | null;
+  caption: string;
+}
+
+/** "ความทรงจำของบ้านเรา": up to 6 polaroid photos from staff; empty slots show placeholders. */
+export interface WrapMemoriesSlide extends WrapSlideBase {
+  type: "memories";
+  photos: Array<WrapMemoryPhoto>;
   headline?: string;
   subline?: string;
 }
@@ -74,6 +123,8 @@ export interface WrapStaffLetterSlide extends WrapSlideBase {
   tapHint?: string;
   text: string;
   signoff: string;
+  /** Video from the house staff. Until set, the slide shows a placeholder. */
+  videoUrl?: string | null;
 }
 
 /** Frame 6-1: Constellation closing slide with replay and home buttons. */
@@ -88,7 +139,10 @@ export type KnownWrapSlide =
   | WrapCoverSlide
   | WrapCampIntroSlide
   | WrapBadgesSlide
+  | WrapPassportSlide
   | WrapGameScoreSlide
+  | WrapLeaderboardSlide
+  | WrapMemoriesSlide
   | WrapHouseMessagesSlide
   | WrapStaffLetterSlide
   | WrapClosingSlide;
@@ -250,13 +304,15 @@ export function isKnownWrapSlide(slide: WrapSlide): slide is KnownWrapSlide {
 }
 
 /**
- * Returns `true` when a stat slide has a `null` value and must be skipped
- * per UXUI-01 rules (`0` is valid and shown as `0`).
+ * Returns `true` when a stat slide has a `null` value (or a passport or leaderboard slide has
+ * no items) and must be skipped per UXUI-01 rules (`0` is valid and shown as `0`).
  */
 export function isNullStatSlide(slide: KnownWrapSlide): boolean {
   if (slide.type === "badges") return slide.count === null;
   if (slide.type === "game_score") return slide.points === null;
   if (slide.type === "house_messages") return slide.count === null;
+  if (slide.type === "passport") return !slide.stamps?.length;
+  if (slide.type === "leaderboard") return !slide.entries?.length;
   return false;
 }
 

@@ -53,6 +53,8 @@ test("Camper Wrap enforces session and publication state, including after a cach
       case "/rest/v1/wrap_snapshots":
         publicationReads += 1;
         assert.equal(url.searchParams.get("house_id"), `eq.${houseId}`);
+        // Each camper reads only their own snapshot.
+        assert.equal(url.searchParams.get("camper_id"), "eq.camper");
         assert.equal(url.searchParams.get("status"), "eq.published");
         if (!published) return Response.json([]);
         if (url.searchParams.get("select") === "slides") {

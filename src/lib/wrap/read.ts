@@ -9,6 +9,7 @@ const snapshotCache = new Map<
 
 async function fetchPublishedSnapshot(
   houseId: string,
+  camperId: string,
   database: ReturnType<typeof authDatabase>,
 ): Promise<WrapSnapshot | null> {
   // Check the current publication before using cached slide data.
@@ -16,16 +17,17 @@ async function fetchPublishedSnapshot(
     .from("wrap_snapshots")
     .select("id,version,generated_at,updated_at,published_at")
     .eq("house_id", houseId)
+    .eq("camper_id", camperId)
     .eq("status", "published")
     .maybeSingle();
 
   if (error) throw new Error("Could not load Wrap publication");
   if (!published) {
-    snapshotCache.delete(houseId);
+    snapshotCache.delete(camperId);
     return null;
   }
 
-  const cached = snapshotCache.get(houseId);
+  const cached = snapshotCache.get(camperId);
   if (
     cached &&
     cached.expiresAt > Date.now() &&
@@ -39,6 +41,7 @@ async function fetchPublishedSnapshot(
     .from("wrap_snapshots")
     .select("slides")
     .eq("house_id", houseId)
+    .eq("camper_id", camperId)
     .eq("id", published.id)
     .eq("status", "published")
     .eq("updated_at", published.updated_at)
@@ -59,15 +62,17 @@ async function fetchPublishedSnapshot(
     publishedBy: null,
   };
 
-  snapshotCache.set(houseId, {
+  snapshotCache.set(camperId, {
     snapshot,
     expiresAt: Date.now() + SNAPSHOT_CACHE_TTL_MS,
   });
   return snapshot;
 }
 
+/** Loads the signed-in camper's own published Wrap. */
 export async function fetchMyWrap(
   houseId: string | null,
+  camperId: string,
   database = authDatabase(),
 ): Promise<MyWrapResponse> {
   const { data: settings, error } = await database
@@ -107,7 +112,7 @@ export async function fetchMyWrap(
   };
   if (!isOpen) return { ...response, status: "not_open", house: houseSummary };
 
-  const snapshot = await fetchPublishedSnapshot(houseId, database);
+  const snapshot = await fetchPublishedSnapshot(houseId, camperId, database);
   return {
     ...response,
     status: snapshot ? "ready" : "not_published",

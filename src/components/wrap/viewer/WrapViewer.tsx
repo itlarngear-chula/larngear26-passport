@@ -102,6 +102,7 @@ interface MemoSlideHostProps {
   isActive: boolean;
   reducedMotion: boolean;
   onNext: () => void;
+  onPrev: () => void;
   onReplay: () => void;
   onClose: () => void;
   onLockNavigation: (locked: boolean) => void;
@@ -117,6 +118,7 @@ const MemoSlideHost = memo(function MemoSlideHost({
   isActive,
   reducedMotion,
   onNext,
+  onPrev,
   onReplay,
   onClose,
   onLockNavigation,
@@ -127,6 +129,7 @@ const MemoSlideHost = memo(function MemoSlideHost({
     isActive,
     reducedMotion,
     onNext,
+    onPrev,
     onReplay,
     onClose,
     onLockNavigation,
@@ -425,8 +428,11 @@ export function WrapViewer({
     if (findActiveScrollableContainer(event.target)) return;
 
     const targetEl = event.target as HTMLElement;
+    // Slide elements marked data-gesture-owner handle their own drags
+    // (the memories photo stack).
     const isInteractiveControl =
       targetEl.closest("a, input, textarea, select") !== null ||
+      targetEl.closest("[data-gesture-owner='true']") !== null ||
       (targetEl.closest("button") !== null &&
         targetEl.closest("[data-allow-swipe='true']") === null);
     if (isInteractiveControl) return;
@@ -655,6 +661,7 @@ export function WrapViewer({
                 isActive={false}
                 reducedMotion
                 onNext={() => {}}
+                onPrev={() => {}}
                 onReplay={() => {}}
                 onClose={() => {}}
                 onLockNavigation={() => {}}
@@ -673,6 +680,7 @@ export function WrapViewer({
               isActive
               reducedMotion={reducedMotion}
               onNext={handleNext}
+              onPrev={handlePrev}
               onReplay={handleReplay}
               onClose={handleClose}
               onLockNavigation={handleLockNavigation}

@@ -13,11 +13,11 @@ import {
   createMockHouseSlides,
 } from "@/mocks/wrap/fixtures";
 
-test("resolveViewerSlides handles 1 slide, 7 slides, hidden, null-stat, and unknown types", () => {
-  const full7 = createMockHouseSlides(MOCK_WRAP_HOUSES[0], 0);
-  assert.equal(resolveViewerSlides(full7).length, 7);
+test("resolveViewerSlides handles 1 slide, all 10 slides, hidden, null-stat, and unknown types", () => {
+  const full = createMockHouseSlides(MOCK_WRAP_HOUSES[0], 0);
+  assert.equal(resolveViewerSlides(full).length, 10);
 
-  const single = full7.slice(0, 1);
+  const single = full.slice(0, 1);
   assert.equal(resolveViewerSlides(single).length, 1);
 
   const filtered = resolveViewerSlides(MOCK_MISSING_DATA_SNAPSHOT.slides);
@@ -27,7 +27,7 @@ test("resolveViewerSlides handles 1 slide, 7 slides, hidden, null-stat, and unkn
   );
 
   // Registry filtering skips unregistered slide types safely
-  const withRegistry = resolveViewerSlides(full7, {
+  const withRegistry = resolveViewerSlides(full, {
     cover: () => null,
     closing: () => null,
   });
@@ -41,8 +41,8 @@ test("shouldAutoAdvanceSlide stops on cover, staff_letter, closing, reducedMotio
   const slides = createMockHouseSlides(MOCK_WRAP_HOUSES[0], 0);
   const cover = slides[0];
   const badges = slides[2];
-  const staffLetter = slides[5];
-  const closing = slides[6];
+  const staffLetter = slides.find((s) => s.type === "staff_letter");
+  const closing = slides.find((s) => s.type === "closing");
 
   assert.equal(
     shouldAutoAdvanceSlide(cover as never, {

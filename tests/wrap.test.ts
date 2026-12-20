@@ -39,14 +39,14 @@ test("filterRenderableSlides skips hidden slides, null-stat slides, and unknown 
 
 test("getSlideAssetUrls returns deduplicated asset URLs and ignores unknown slides", () => {
   const coverAssets = getSlideAssetUrls({ id: "c", type: "cover" });
-  assert.ok(coverAssets.includes("/images/wrap/cover-arc.svg"));
+  assert.ok(coverAssets.includes("/images/wrap/v2/scorpion.png"));
   assert.equal(new Set(coverAssets).size, coverAssets.length);
   const treeAssets = getSlideAssetUrls({
     id: "m",
     type: "house_messages",
     count: 10,
   });
-  assert.ok(treeAssets.includes("/images/wrap/tree-main.png"));
+  assert.ok(treeAssets.includes("/images/wrap/v2/tree.webp"));
   assert.deepEqual(getSlideAssetUrls({ id: "u", type: "unknown_v2" }), []);
   assert.deepEqual(getSlideAssetUrls(undefined), []);
 });
@@ -58,14 +58,24 @@ test("mock fixtures cover all 8 houses with exact Basil and Baboon Figma values 
   assert.equal(basil.status, "ready");
   assert.equal(basil.house?.name, "บาซิล");
   const basilSlides = filterRenderableSlides(basil.snapshot?.slides ?? []);
-  assert.equal(basilSlides.length, 7);
+  assert.equal(basilSlides.length, 10);
   assert.equal(basilSlides[2].type === "badges" && basilSlides[2].count, 56);
   assert.equal(
-    basilSlides[3].type === "game_score" && basilSlides[3].points,
+    basilSlides[3].type === "passport" &&
+      basilSlides[3].stamps.filter((stamp) => stamp.earned).length,
+    14,
+  );
+  assert.equal(
+    basilSlides[4].type === "game_score" && basilSlides[4].points,
     7890,
   );
   assert.equal(
-    basilSlides[4].type === "house_messages" && basilSlides[4].count,
+    basilSlides[5].type === "leaderboard" &&
+      basilSlides[5].entries.filter((entry) => entry.isMine).length,
+    1,
+  );
+  assert.equal(
+    basilSlides[7].type === "house_messages" && basilSlides[7].count,
     128,
   );
 
@@ -74,7 +84,11 @@ test("mock fixtures cover all 8 houses with exact Basil and Baboon Figma values 
   const baboonSlides = filterRenderableSlides(baboon.snapshot?.slides ?? []);
   assert.equal(baboonSlides[2].type === "badges" && baboonSlides[2].count, 62);
   assert.equal(
-    baboonSlides[4].type === "house_messages" && baboonSlides[4].count,
+    baboonSlides[4].type === "game_score" && baboonSlides[4].points,
+    7890,
+  );
+  assert.equal(
+    baboonSlides[7].type === "house_messages" && baboonSlides[7].count,
     141,
   );
 

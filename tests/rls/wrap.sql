@@ -9,6 +9,7 @@ DECLARE
 BEGIN
     ASSERT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.wrap_snapshots'::regclass);
     ASSERT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.wrap_settings'::regclass);
+    ASSERT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.wrap_house_content'::regclass);
 
     -- Exercise direct table access as both PostgREST client roles, including
     -- the same published rows that the Passport API can return when authorized.
@@ -24,7 +25,9 @@ BEGIN
             'SELECT is_open, opens_at FROM public.wrap_settings',
             'INSERT INTO public.wrap_settings DEFAULT VALUES',
             'UPDATE public.wrap_settings SET is_open = false WHERE false',
-            'DELETE FROM public.wrap_settings WHERE false'
+            'DELETE FROM public.wrap_settings WHERE false',
+            'SELECT letter_text FROM public.wrap_house_content',
+            'UPDATE public.wrap_house_content SET letter_text = '''' WHERE false'
         ] LOOP
             BEGIN
                 EXECUTE statement;
@@ -40,7 +43,13 @@ BEGIN
     FOREACH private_function IN ARRAY ARRAY[
         to_regprocedure('public.read_wrap_house_stats(uuid)'),
         to_regprocedure('public.save_wrap_drafts(jsonb)'),
-        to_regprocedure('public.mutate_wrap_snapshot(uuid,uuid,text,jsonb)')
+        to_regprocedure('public.mutate_wrap_snapshot(uuid,uuid,text,jsonb)'),
+        to_regprocedure('public.create_wrap_drafts(uuid,jsonb)'),
+        to_regprocedure('public.update_wrap_drafts(uuid,integer,jsonb)'),
+        to_regprocedure('public.publish_wrap_version(uuid,integer,uuid)'),
+        to_regprocedure('public.unpublish_wrap_version(uuid,integer)'),
+        to_regprocedure('public.wrap_house_facts()'),
+        to_regprocedure('public.wrap_house_camper_booths(uuid)')
     ] LOOP
         IF private_function IS NOT NULL THEN
             ASSERT NOT has_function_privilege('anon', private_function, 'EXECUTE');
@@ -53,6 +62,9 @@ BEGIN
     ASSERT has_table_privilege('service_role', 'public.wrap_snapshots', 'INSERT');
     ASSERT has_table_privilege('service_role', 'public.wrap_snapshots', 'UPDATE');
     ASSERT NOT has_table_privilege('service_role', 'public.wrap_snapshots', 'DELETE');
+    ASSERT has_table_privilege('service_role', 'public.wrap_house_content', 'SELECT');
+    ASSERT has_table_privilege('service_role', 'public.wrap_house_content', 'UPDATE');
+    ASSERT NOT has_table_privilege('service_role', 'public.wrap_house_content', 'DELETE');
     ASSERT has_table_privilege('service_role', 'public.wrap_settings', 'SELECT');
     ASSERT has_column_privilege('service_role', 'public.wrap_settings', 'is_open', 'UPDATE');
     ASSERT has_column_privilege('service_role', 'public.wrap_settings', 'opens_at', 'UPDATE');

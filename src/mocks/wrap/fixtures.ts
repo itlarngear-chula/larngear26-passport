@@ -177,8 +177,32 @@ const HOUSE_STATS_SEED: ReadonlyArray<{
   { badges: 62, points: 7890, messages: 141 },
 ];
 
+/** The 18 passport stamps (one per department) shown on the "My Passport" slide. */
+const PASSPORT_STAMP_LABELS: ReadonlyArray<string> = [
+  "NANO",
+  "CP&CEDT",
+  "CE",
+  "ICE",
+  "IE",
+  "Semi",
+  "SV",
+  "GE",
+  "PE",
+  "ME&AE",
+  "Metal",
+  "ADME",
+  "Aero",
+  "NE",
+  "Che&ChPE",
+  "Envi",
+  "ROBOT",
+  "EE",
+];
+
+const MOCK_EARNED_STAMPS = 14;
+
 const DEFAULT_STAFF_LETTER_TEXT =
-  "“ขอบคุณน้อง ๆ ทุกคนที่ตั้งใจทำกิจกรรม และสร้างเสียงหัวเราะให้บ้านของเรา พี่ดีใจนะที่ได้รู้จักทุกคน และหวังว่าค่ายนี้จะเป็นอีกหนึ่งความทรงจำดี ๆ ของน้อง ๆ นะ”";
+  "“ขอบคุณน้อง ๆ ทุกคนที่ตั้งใจทำกิจกรรม และสร้างเสียงหัวเราะให้บ้านของเรา\nพี่ดีใจนะที่ได้รู้จักทุกคน และหวังว่าค่ายนี้จะเป็นอีกหนึ่งความทรงจำดี ๆ ของน้อง ๆ นะ”";
 
 export function createMockHouseSlides(
   house: WrapHouseSummary,
@@ -204,27 +228,56 @@ export function createMockHouseSlides(
       id: `slide-${houseIndex + 1}-badges`,
       type: "badges",
       count: stats.badges,
-      headline: "ไม่น่าเชื่อเลย",
-      subline: "พวกเราปลดล็อคไปถึง",
+      headline: "สุดยอดนักล่าเหรียญ!!!",
+      subline: "ตลอด 4 วันที่ผ่านมา บ้านเราคือ…",
+    },
+    {
+      id: `slide-${houseIndex + 1}-passport`,
+      type: "passport",
+      title: "My Passport",
+      stamps: PASSPORT_STAMP_LABELS.map((label, index) => ({
+        label,
+        imageUrl: null,
+        earned: index < MOCK_EARNED_STAMPS,
+      })),
     },
     {
       id: `slide-${houseIndex + 1}-game-score`,
       type: "game_score",
       points: stats.points,
       headline: "ยามศึกเราร่วมรบ",
-      subline: "โอโห สุดยอดดด!",
+      subline: "โอโห สุดยอดดดด!",
+    },
+    {
+      id: `slide-${houseIndex + 1}-leaderboard`,
+      type: "leaderboard",
+      title: "Leaderboard",
+      entries: MOCK_WRAP_HOUSES.map((other, otherIndex) => ({
+        houseId: other.id,
+        houseName: other.name,
+        points: HOUSE_STATS_SEED[otherIndex]?.points ?? 0,
+        isMine: other.id === house.id,
+      })),
+    },
+    {
+      id: `slide-${houseIndex + 1}-memories`,
+      type: "memories",
+      headline: "ความทรงจำของบ้านเรา",
+      subline: "บางช่วงเวลาที่พี่ ๆ แอบเก็บไว้",
+      // Placeholders until photos can be added from the admin page.
+      photos: [],
     },
     {
       id: `slide-${houseIndex + 1}-house-messages`,
       type: "house_messages",
       count: stats.messages,
-      label: "จดหมายที่ฝากไว้",
+      label: "จดหมาย\nที่ฝากไว้",
       unit: "ฉบับ",
     },
     {
       id: `slide-${houseIndex + 1}-staff-letter`,
       type: "staff_letter",
-      teaser: "4 วันอาจดูสั้น แต่สำหรับพี่ มันมีความหมายมากนะ",
+      teaser: "ระหว่างที่น้องเขียน\nพี่ก็แอบเขียน\nถึงน้องอยู่เหมือนกัน...",
       tapHint: "แตะเพื่อเปิดอ่านจดหมาย",
       text: DEFAULT_STAFF_LETTER_TEXT,
       signoff: `— จากพี่ ๆ บ้าน${house.name}`,

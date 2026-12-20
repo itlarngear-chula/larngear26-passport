@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   try {
-    const wrap = await fetchMyWrap(auth.user.houseId);
+    const wrap = await fetchMyWrap(auth.user.houseId, auth.user.id);
     return NextResponse.json(wrap, {
       headers: { "Cache-Control": "private, no-store" },
     });

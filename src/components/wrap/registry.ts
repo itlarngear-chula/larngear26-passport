@@ -7,17 +7,22 @@ import { ClosingSlide } from "./slides/ClosingSlide";
 import { CoverSlide } from "./slides/CoverSlide";
 import { GameScoreSlide } from "./slides/GameScoreSlide";
 import { HouseMessagesSlide } from "./slides/HouseMessagesSlide";
+import { LeaderboardSlide } from "./slides/LeaderboardSlide";
+import { MemoriesSlide } from "./slides/MemoriesSlide";
+import { PassportSlide } from "./slides/PassportSlide";
 import { StaffLetterSlide } from "./slides/StaffLetterSlide";
 
 /**
- * Single slide registry mapping all 7 known Wrap slide types to their
- * Figma-aligned slide components (IT-04-FE-03).
+ * Maps every known Wrap slide type to its "Larngear Wrap 26" slide component.
  */
 export const WRAP_SLIDE_REGISTRY: WrapSlideRegistry = {
   cover: CoverSlide,
   camp_intro: CampIntroSlide,
   badges: BadgesSlide,
+  passport: PassportSlide,
   game_score: GameScoreSlide,
+  leaderboard: LeaderboardSlide,
+  memories: MemoriesSlide,
   house_messages: HouseMessagesSlide,
   staff_letter: StaffLetterSlide,
   closing: ClosingSlide,
