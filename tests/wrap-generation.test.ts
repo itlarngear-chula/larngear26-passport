@@ -4,14 +4,13 @@ import { createClient } from "@supabase/supabase-js";
 import { buildWrapDraftSlides, generateWrapDrafts } from "@/lib/wrap/generate";
 import { isKnownWrapSlide, type WrapSlide } from "@/types/wrap";
 
-test("Wrap generation preserves zero and omits partial game totals", () => {
+test("Wrap generation preserves zero and labels credited game Gear", () => {
   const stats = {
     house_id: "house",
     house_name: "Basil",
-    waste_sorting_points: 20,
+    game_gear: null,
     message_count: 0,
     badgeCount: null,
-    wordlePoints: null,
   };
   const slides = buildWrapDraftSlides(stats);
   assert.equal(slides.length, 7);
@@ -29,16 +28,20 @@ test("Wrap generation preserves zero and omits partial game totals", () => {
     0,
   );
   assert.equal(
-    buildWrapDraftSlides({ ...stats, wordlePoints: 0 }).find(
+    buildWrapDraftSlides({ ...stats, game_gear: 0 }).find(
       (slide) => slide.type === "game_score",
     )?.points,
-    20,
+    0,
   );
   assert.equal(
-    buildWrapDraftSlides({ ...stats, wordlePoints: 7 }).find(
+    buildWrapDraftSlides({ ...stats, game_gear: 27 }).find(
       (slide) => slide.type === "game_score",
     )?.points,
     27,
+  );
+  assert.equal(
+    slides.find((slide) => slide.type === "game_score")?.unit,
+    "Gear",
   );
   assert.throws(() => buildWrapDraftSlides({ ...stats, badgeCount: -1 }));
 });
@@ -47,7 +50,7 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
   const rows = ["house-a", "house-b"].map((house_id) => ({
     house_id,
     house_name: house_id,
-    waste_sorting_points: 25,
+    game_gear: 25,
     message_count: 0,
   }));
   let badgeError: string | null = null;

@@ -2,7 +2,7 @@ CREATE FUNCTION public.read_wrap_house_stats(p_house_id uuid DEFAULT NULL)
 RETURNS TABLE (
     house_id uuid,
     house_name text,
-    waste_sorting_points bigint,
+    game_gear bigint,
     message_count bigint
 )
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -11,16 +11,13 @@ AS $$
     WITH target_houses AS (
         SELECT id, name FROM public.houses
         WHERE p_house_id IS NULL OR id = p_house_id
-    ), best_scores AS (
-        SELECT camper.house_id, camper.id, max(result.final_score) AS best_score
-        FROM target_houses house
-        JOIN public.campers camper ON camper.house_id = house.id
-        JOIN public.waste_sorting_attempts attempt ON attempt.camper_id = camper.id
-        JOIN public.waste_sorting_results result ON result.attempt_id = attempt.id
-        GROUP BY camper.house_id, camper.id
     ), house_scores AS (
-        SELECT best_scores.house_id, sum(best_score) AS points
-        FROM best_scores GROUP BY best_scores.house_id
+        -- Sum posted credits and corrections, excluding other Gear sources.
+        SELECT entry.house_id, sum(entry.amount)::bigint AS points
+        FROM target_houses house
+        JOIN public.gear_transactions entry ON entry.house_id = house.id
+        WHERE entry.source IN ('wordle_daily', 'waste_sorting')
+        GROUP BY entry.house_id
     ), house_messages AS (
         -- The camp shares one Christmas tree. Attribute each visible post to
         -- the current house of its Camper author.
