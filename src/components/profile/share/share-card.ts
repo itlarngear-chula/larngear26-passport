@@ -2,6 +2,7 @@
  * Draws the share card on a canvas. Figma "Profile: Share (9:16)" (UI page,
  * 1397:2305). All positions are in Figma px, on a frame 402 px wide.
  */
+import type { CamperProfile } from "@/types/camper";
 
 /** Export size in px. */
 export const CARD_WIDTH = 1080;
@@ -32,7 +33,7 @@ export type ShareStamp = {
 
 export type ShareCard = {
   name: string;
-  lgId: string;
+  passportNo: string;
   department: string;
   avatar: ImageBitmap;
   /** null when the camper has no house. */
@@ -46,6 +47,28 @@ export type ShareCard = {
     doneStar: CanvasImageSource;
   };
 };
+
+/**
+ * A random number shown where Figma has the LG ID. The LG ID is the login
+ * name, and the card is made to be posted. Without "LG", so it never looks
+ * like the ID of another camper.
+ */
+export function createPassportNo(): string {
+  return String(Math.floor(100_000 + Math.random() * 900_000));
+}
+
+/** A camper with no name who skips setup gets the LG ID as display name. */
+export function getCardName(
+  {
+    displayName,
+    nickname,
+    lgId,
+  }: Pick<CamperProfile, "displayName" | "nickname" | "lgId">,
+  passportNo: string,
+): string {
+  const name = displayName ?? nickname ?? lgId;
+  return name.trim().toLowerCase() === lgId.toLowerCase() ? passportNo : name;
+}
 
 /** Booth order, so a stamp keeps its place. The API sends earned ones first. */
 export function sortStamps<T extends { number: number }>(
@@ -147,7 +170,7 @@ function drawFrame(ctx: CanvasRenderingContext2D) {
 function drawIdentity(
   ctx: CanvasRenderingContext2D,
   font: string,
-  { avatar, name, lgId, department }: ShareCard,
+  { avatar, name, passportNo, department }: ShareCard,
 ) {
   ctx.save();
   ctx.beginPath();
@@ -167,7 +190,7 @@ function drawIdentity(
     color: COLORS.ink,
     maxWidth: right - left,
   });
-  const idWidth = drawText(ctx, font, `@${lgId}`, left, 66.5, {
+  const idWidth = drawText(ctx, font, `@${passportNo}`, left, 66.5, {
     weight: 400,
     size: 12,
     color: COLORS.inkSoft,
@@ -191,7 +214,7 @@ function drawIdentity(
 function drawDetails(
   ctx: CanvasRenderingContext2D,
   font: string,
-  { lgId, house, stamps, art }: ShareCard,
+  { passportNo, house, stamps, art }: ShareCard,
 ) {
   const earned = stamps.filter((stamp) => stamp.image).length;
   const isDone = stamps.length > 0 && earned === stamps.length;
@@ -224,7 +247,7 @@ function drawDetails(
     ctx.restore();
   }
 
-  const details = `PASSPORT NO. ${lgId}${house ? `   สังกัด: ${house.name}` : ""}`;
+  const details = `PASSPORT NO. ${passportNo}${house ? `   สังกัด: ${house.name}` : ""}`;
   drawText(ctx, font, details, 25, 97.4, {
     weight: 400,
     size: 11,
