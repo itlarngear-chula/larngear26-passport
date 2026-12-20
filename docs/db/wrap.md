@@ -121,12 +121,23 @@ functions. The test transaction rolls back.
 
 ## Draft generation
 
-The game score slide shows the house's net credited Gear from the
-`wordle_daily` and `waste_sorting` entries in `gear_transactions`, including
-signed corrections. Other Gear sources, including the Wordle bonus, are
-excluded. Generate or regenerate the draft after the Gear job posts credits.
-Without any matching entries the value is `null`; a net total of zero stays
-zero. New snapshots use `unit: "Gear"` on the game score slide.
+The game score slide combines two house totals:
+
+- Waste Sorting sums each Camper's highest raw score per Bangkok completion day
+  during camp. Houses with no completed rounds get zero.
+- Wordle uses the house counts from `admin_wordle_house_summary` (IT-211).
+  Each eligible daily word and the bonus word score
+  `10,000 × correct ÷ members` with the configured cap and rounding per word.
+  A house with no active members gets zero for Wordle.
+
+The migrations for the Waste Sorting daily-best view (IT-200) and Wordle
+house-summary view (IT-211) run before Wrap aggregation. The game slide hides
+when the total is unavailable and shows zero when both sources total zero.
+
+The camp window runs from `gear_config.camp_start_date` through three days
+after it, inclusive (22–25 December 2026, Bangkok time). The intro duration
+comes from this window and defaults to four days if unavailable. The Staff
+letter defaults come from `src/config/wrap-placeholders.ts`.
 
 The shared Christmas tree groups non-deleted decoration posts by the
 author's current house. A house with no visible posts has a count of zero.
@@ -136,8 +147,14 @@ scan counts once for the house recorded at the time of the award. Houses with
 no scans receive zero. A missing view or house row produces `null`; other read
 errors stop generation before replacing drafts.
 
-The four-day intro and Staff letter use placeholder copy.
-
 Generating a new draft archives earlier drafts for the same house, assigns
 the next version, and leaves published snapshots available. Generating
 drafts for multiple houses writes them in one transaction.
+
+After applying the migrations locally, run
+`psql "$LOCAL_WRAP_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/wrap-aggregation.sql`
+to test raw scores, visible posts, and draft versioning across two houses.
+
+Local benchmark with eight seeded houses, the Wordle summary view from IT-211,
+and empty fixture payloads took **2.74 ms** for the SQL statistics read and
+draft write in one rolled-back run. This measures database work only.

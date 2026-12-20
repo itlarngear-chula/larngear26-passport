@@ -4,12 +4,13 @@ import { createClient } from "@supabase/supabase-js";
 import { buildWrapDraftSlides, generateWrapDrafts } from "@/lib/wrap/generate";
 import { isKnownWrapSlide, type WrapSlide } from "@/types/wrap";
 
-test("Wrap generation preserves zero and labels credited game Gear", () => {
+test("Wrap generation preserves zero and uses configured camp duration", () => {
   const stats = {
     house_id: "house",
     house_name: "Basil",
-    game_gear: null,
+    game_points: null,
     message_count: 0,
+    camp_days: null,
     badgeCount: null,
   };
   const slides = buildWrapDraftSlides(stats);
@@ -28,20 +29,23 @@ test("Wrap generation preserves zero and labels credited game Gear", () => {
     0,
   );
   assert.equal(
-    buildWrapDraftSlides({ ...stats, game_gear: 0 }).find(
+    buildWrapDraftSlides({ ...stats, game_points: 0 }).find(
       (slide) => slide.type === "game_score",
     )?.points,
     0,
   );
   assert.equal(
-    buildWrapDraftSlides({ ...stats, game_gear: 27 }).find(
+    buildWrapDraftSlides({ ...stats, game_points: 27 }).find(
       (slide) => slide.type === "game_score",
     )?.points,
     27,
   );
+  assert.equal(slides.find((slide) => slide.type === "camp_intro")?.days, 4);
   assert.equal(
-    slides.find((slide) => slide.type === "game_score")?.unit,
-    "Gear",
+    buildWrapDraftSlides({ ...stats, camp_days: 3 }).find(
+      (slide) => slide.type === "camp_intro",
+    )?.days,
+    3,
   );
   assert.throws(() => buildWrapDraftSlides({ ...stats, badgeCount: -1 }));
 });
@@ -50,8 +54,9 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
   const rows = ["house-a", "house-b"].map((house_id) => ({
     house_id,
     house_name: house_id,
-    game_gear: 25,
+    game_points: 25,
     message_count: 0,
+    camp_days: null,
   }));
   let badgeError: string | null = null;
   let saves = 0;
