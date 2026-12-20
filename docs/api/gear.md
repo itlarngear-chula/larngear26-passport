@@ -30,7 +30,7 @@ Acty records base results in the shared Google Sheet. IT handles uploads and Gea
 | Day 3    | No new base-score CSV is scheduled in the current flow. Re-export and upload Sheet1 only if Acty is correcting Day 1 or Day 2. Game Gear comes from saved game results via IT-204. Waste Sorting reconciles after saving a result. Wordle needs the IT-212 data connection.                                                                                                       |
 | Day 4    | Acty handles trading outside this app and tells IT the adjustment to record. The IT Super Admin selects the house, enters the signed change and a reason in **ปรับยอด Gear**, then confirms. Use the change in balance as the adjustment amount. The activity CSV imports base awards and does not set a house's remaining balance.                                               |
 
-The current game implementation counts Day 1–3. IT-201 and IT-204 in Linear still describe Day 1–2. IT uses the same manual adjustment form throughout the event. Include the context in the reason, such as a Day 4 purchase.
+Game Gear counts Day 1–3 under IT-201 and IT-204. The Acty export can be limited to Day 1–2. IT uses the same manual adjustment form throughout the event. Include the context in the reason, such as a Day 4 purchase.
 
 Sheet1 accepts exported whole-number amounts such as `"10,000"`, uses the activity columns described above, and leaves out the cumulative IT columns. It recognizes the supplied template's two house-name spelling variants. Unknown or ambiguous houses appear in errors. The normalized `base,house,gear` CSV supports up to 1,000 house/base targets. Use the full Sheet1 export for the camp's Day 2 awards so the importer can check that all 16 scores are present.
 
@@ -45,6 +45,12 @@ The dashboard at `/admin/gear` shows house balances, transaction history and a s
 Waste Sorting attempts automatically reconcile their house's Gear after a result is saved. A reconciliation failure leaves the result saved. Replaying that result or using Super Admin's recalculation action retries the update. Reconciliation writes only the difference.
 
 A base correction can send the `previousTarget` returned by the base GET endpoint so stale edits are rejected.
+
+## Acty CSV export
+
+Download the report from the house balances card. It contains one row per house with net base activity Gear, Waste Sorting and Wordle Gear by day, manual adjustments and a total. All-day exports also show retired or uncategorized source totals so the total can be compared with the house balance.
+
+`GET /api/admin/gear/export?period=day1-2` requires `gear.read`. Set `period=all` for the full ledger. The Day 1–2 filter looks at the activity day in the base and game references, so later corrections to those days are included. Manual adjustments use their posting date in Asia/Bangkok. The filtered total is the sum of included ledger entries. Undated base references appear only in the all-day export. The export includes posted Gear and uses UTF-8 with a BOM for Thai house names.
 
 ## Trusted game code
 
