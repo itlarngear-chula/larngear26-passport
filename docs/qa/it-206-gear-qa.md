@@ -16,6 +16,8 @@ This local run used `main` at `76b3364` and the heads of PRs [#91](https://githu
 
 ## Open items
 
+- **Wordle Day 3 seed.** The current seed in [#77](https://github.com/itlarngear-chula/larngear26-passport/pull/77) and [#91](https://github.com/itlarngear-chula/larngear26-passport/pull/91) still sets `NIAOKAI`. [IT-208](https://linear.app/it-lg26/issue/IT-208/12-implement-wordle-mini-game) specifies `SEE YOU AT CU`, stored as `SEEYOUATCU` with pattern `{3,3,2,2}`. The local Gear test uses the specified answer as a fixture. The Wordle owner needs to update the seed before the first deploy. If Day 3 is already seeded in an environment, verify the stored row separately because re-running the seed preserves existing rows.
+
 - IT-206's description still has the old 3,000 cap, rounding to 10, and credits for Badge and Wordle Bonus. This run used the rules in [IT-201](https://linear.app/it-lg26/issue/IT-201/09-implement-camp-gear-currency-system) and [IT-204](https://linear.app/it-lg26/issue/IT-204/be-03-implement-mini-game-gear-formulas-and-automatic-crediting).
 - The agreed manual deduction writes source `manual` with a reason. The parent issue separately mentions `purchase` source and CSV export. Those requirements need issue or implementation alignment if still in scope.
 
