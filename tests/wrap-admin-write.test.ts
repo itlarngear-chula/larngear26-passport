@@ -7,7 +7,7 @@ const adminId = "00000000-0000-4000-8000-000000000002";
 const validSlides = [{ id: "score", type: "game_score", points: 0 }];
 const timestamp = "2026-12-18T09:00:00Z";
 
-let rpcError: { code: string } | null = null;
+let rpcError: { code: string; message?: string } | null = null;
 let allowed = true;
 let adminRole: "staff" | "super_admin" = "super_admin";
 const mutateSnapshot = mock.fn(
@@ -59,19 +59,17 @@ mock.module("@/lib/auth/guards", {
 mock.module("@/lib/auth/session", {
   namedExports: {
     authDatabase: () => ({
-      rpc: mutateSnapshot,
-      from: (table: string) => {
-        assert.equal(table, "wrap_settings");
-        return {
-          update: (data: unknown) => ({
-            eq: (key: string, value: number) => {
-              assert.deepEqual([key, value], ["id", 1]);
-              return {
-                select: () => ({ single: async () => ({ error: null, data }) }),
-              };
-            },
-          }),
-        };
+      rpc: (name: string, args: Record<string, unknown>) => {
+        if (name === "update_wrap_settings") {
+          assert.equal(args.p_admin_id, adminId);
+          return {
+            single: async () => ({
+              error: null,
+              data: { is_open: args.p_is_open, opens_at: args.p_opens_at },
+            }),
+          };
+        }
+        return mutateSnapshot(name, args);
       },
     }),
   },
@@ -164,6 +162,16 @@ test("Admin Wrap mutations enforce origin and role, validate input, and map data
   const archived = await unpublish(request(`${url}/unpublish`), context);
   assert.equal((await archived.json()).status, "archived");
 
+  rpcError = { code: "PW400", message: "Only editable fields may change" };
+  const protectedEdit = await edit(
+    request(url, { slides: validSlides }),
+    context,
+  );
+  assert.equal(protectedEdit.status, 400);
+  assert.equal(
+    (await protectedEdit.json()).error.details.slides,
+    "Only editable fields may change",
+  );
   rpcError = { code: "PW409" };
   const conflict = await edit(request(url, { slides: validSlides }), context);
   assert.equal(conflict.status, 409);

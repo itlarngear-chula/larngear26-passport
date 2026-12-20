@@ -20,6 +20,10 @@ const auditEntities = {
   "admins.update": "admin",
   // Written in SQL by admin_update_wordle_word() together with the edit.
   "wordle.words.update": "wordle_word",
+  "wrap.edit": "wrap_snapshot",
+  "wrap.publish": "wrap_snapshot",
+  "wrap.unpublish": "wrap_snapshot",
+  "wrap.settings": "wrap_settings",
 } as const;
 
 type AuditAction = keyof typeof auditEntities;
@@ -59,6 +63,8 @@ const validAuditFields = {
     isActive: (value: unknown) => typeof value === "boolean",
     regenerated: (value: unknown) => typeof value === "boolean",
   },
+  wrap_snapshot: {},
+  wrap_settings: {},
   admin: {
     role: (value: unknown) => value === "staff" || value === "super_admin",
   },
