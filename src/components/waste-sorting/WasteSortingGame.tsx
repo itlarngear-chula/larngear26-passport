@@ -54,6 +54,7 @@ export function WasteSortingGame() {
           score={state.score}
           secondsLeft={state.secondsLeft}
           nickname={user?.role === "camper" ? user.nickname : null}
+          isPlaying={phase === "playing"}
         />
         <BinRow />
 

@@ -37,7 +37,7 @@ Successful Start response (`200`):
 
 For Start, an invalid UUID returns `400 VALIDATION_ERROR`. Session and origin errors use the shared auth contract. If the user has spent all three attempts and there is no active attempt to resume, a fresh Start returns `409 ATTEMPT_LIMIT_REACHED`.
 
-**FE flow:** generate and retain a start request UUID when the Camper starts play, use `remainingMs` to drive the timer, then submit that attempt's final score. Preserve the same result payload on network errors. A fresh play gets a new start request UUID.
+**FE flow:** generate and retain a start request UUID when the Camper starts play, use `remainingMs` to drive the timer, then submit that attempt's final score. Preserve the same result payload on network errors. FE also keeps it on the device until the server saves or refuses it, and sends it again when the page is next opened. A fresh play gets a new start request UUID.
 
 ### Submit an attempt result
 
@@ -52,7 +52,7 @@ Request (JSON):
 }
 ```
 
-`attemptId` comes from Start. `finalScore` is the score displayed by FE for that play and must be a multiple of 50 from 0 through 5,000, inclusive, for a new result. Each round lasts 30 seconds and a correct sort earns 100 points. The current rules cap the raw score at 5,000 per round. Identical retries of previously saved results still return the original score. Proposed FE scoring behavior: apply penalties to the running raw score, which may go below zero. At the end, display and submit `Math.max(0, rawScore)`. A final score of zero is valid. BE checks attempt ownership, the server deadline and the score format. The stored total is currently client-reported. Verifying it against gameplay remains follow-up work.
+`attemptId` comes from Start. `finalScore` is the score displayed by FE for that play and must be a multiple of 50 from 0 through 5,000, inclusive, for a new result. Each round lasts 30 seconds and a correct sort earns 100 points. The current rules cap the raw score at 5,000 per round. Identical retries of previously saved results still return the original score. The running score never goes below zero: a penalty at zero keeps it at zero, so a miss followed by a correct sort scores 100 (confirmed in IT-198). A final score of zero is valid. BE checks attempt ownership, the server deadline and the score format. The stored total is currently client-reported. Verifying it against gameplay remains follow-up work.
 
 Success and an identical retry both return `200` with the saved result:
 
