@@ -75,10 +75,7 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
         >
           {tab === "main" ? (
             <>
-              {/* Hidden until the API has a bio: saving one would fail. */}
-              {profile.bio !== undefined && (
-                <BioCard bio={profile.bio} onEdit={() => setDialog("bio")} />
-              )}
+              <BioCard bio={profile.bio} onEdit={() => setDialog("bio")} />
               <BadgePreview onViewAll={() => setTab("badges")} />
             </>
           ) : (

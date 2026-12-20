@@ -23,6 +23,7 @@ Returns the authenticated camper's full profile, onboarding status, and assigned
     "displayName": "ลานเกียร์ น่ารัก",
     "avatarKey": "preset:dog-1",
     "department": "คอมพิวเตอร์",
+    "bio": "อยากรู้ดูใต้เม้น",
     "onboardingCompleted": true,
     "onboardingCompletedAt": "2026-12-12T10:00:00.000Z"
   },
@@ -35,7 +36,7 @@ Returns the authenticated camper's full profile, onboarding status, and assigned
 }
 ```
 
-If the camper has no house assigned yet, `house` is `null`.
+If the camper has no house assigned yet, `house` is `null`. `bio` is `null` until the camper writes one.
 
 ---
 
@@ -48,6 +49,7 @@ Updates editable fields on the authenticated camper's own row. Requires same-ori
 - `displayName` (`string`, trimmed, non-blank, 1–50 chars)
 - `avatarKey` (`string | null`, non-blank if string, max 128 chars)
 - `department` (`string | null`, max 100 chars; blank string clears to `null`)
+- `bio` (`string | null`, trimmed, max 150 chars, line breaks allowed; blank string clears to `null`)
 
 **Read-only fields (rejected with `400 VALIDATION_ERROR`):**
 `id`, `lgId`, `firstName`, `lastName`, `nickname`, `houseId`, `onboardingCompleted`, `onboardingCompletedAt`, and any unknown field.
@@ -81,6 +83,7 @@ Saves initial setup fields and stamps `onboarding_completed_at`. Requires same-o
 - `displayName` (**required**, `string`, trimmed, non-blank, 1–50 chars)
 - `avatarKey` (optional, `string | null`, max 128 chars)
 - `department` (optional, `string | null`, max 100 chars)
+- `bio` (optional, `string | null`, max 150 chars)
 
 **Response `200 OK`:** same shape as `GET /api/camper/profile` with `onboardingCompleted: true`.
 
