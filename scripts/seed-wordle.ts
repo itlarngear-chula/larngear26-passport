@@ -50,7 +50,7 @@ function campDay(day: number): Pick<WordleWordSeed, "opens_at" | "closes_at"> {
 export const WORDLE_WORD_SEEDS: ReadonlyArray<WordleWordSeed> = [
   { kind: "daily", day: 1, phrase: "ADMISSION", hint: null, ...campDay(1) },
   { kind: "daily", day: 2, phrase: "SIXSEVEN", hint: null, ...campDay(2) },
-  { kind: "daily", day: 3, phrase: "NIAOKAI", hint: null, ...campDay(3) },
+  { kind: "daily", day: 3, phrase: "SEE YOU AT CU", hint: null, ...campDay(3) },
   {
     kind: "bonus",
     day: null,
