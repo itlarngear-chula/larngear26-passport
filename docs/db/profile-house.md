@@ -35,6 +35,7 @@ Extends `public.campers` and `public.houses` from `[01]` (`identity`) with profi
 | `display_name`            | `text`        | Yes      | `NULL`  | `CHECK (display_name IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 50))` | Read: own profile + approved housemate public view (D5) + admins. Write: camper (own) + admins.               |
 | `avatar_key`              | `text`        | Yes      | `NULL`  | `CHECK (avatar_key IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 128))`  | Read: own profile + approved housemate public view (D5) + admins. Write: camper (own) + admins.               |
 | `department`              | `text`        | Yes      | `NULL`  | `CHECK (department IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 100))`  | Read: own profile + admins. Write: camper (own during onboarding/profile edit) + admins.                      |
+| `bio`                     | `text`        | Yes      | `NULL`  | `CHECK (bio IS NULL OR (btrim(..., E' \t\n\r') <> '' AND len <= 150))`         | Read: own profile + admins. Write: camper (own profile edit) + admins.                                        |
 | `onboarding_completed_at` | `timestamptz` | Yes      | `NULL`  | —                                                                              | Read: own profile (`onboardingCompleted` boolean in API) + admins. Write: server sets on onboarding complete. |
 
 **New Index:**

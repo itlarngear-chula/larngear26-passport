@@ -8,12 +8,14 @@ export const PROFILE_LIMITS = {
   displayNameMax: 50,
   avatarKeyMax: 128,
   departmentMax: 100,
+  bioMax: 150,
 } as const;
 
 export const EDITABLE_PROFILE_FIELDS = [
   "displayName",
   "avatarKey",
   "department",
+  "bio",
 ] as const;
 
 export interface CamperHouseSummary {
@@ -32,6 +34,7 @@ export interface CamperProfile {
   displayName: string | null;
   avatarKey: string | null;
   department: string | null;
+  bio: string | null;
   onboardingCompleted: boolean;
   onboardingCompletedAt: string | null;
 }
@@ -45,6 +48,7 @@ export interface ProfileDbPatch {
   display_name?: string | null;
   avatar_key?: string | null;
   department?: string | null;
+  bio?: string | null;
 }
 
 export type ValidationResult<T> =
@@ -147,6 +151,27 @@ export function validateProfilePatch(
     }
   }
 
+  if ("bio" in input) {
+    const raw = input.bio;
+    if (raw === null) {
+      patch.bio = null;
+    } else if (typeof raw !== "string") {
+      details.bio = "Bio must be a string or null.";
+    } else {
+      const trimmed = raw.trim();
+      if (isBlank(trimmed)) {
+        patch.bio = null;
+      } else if (trimmed.length > PROFILE_LIMITS.bioMax) {
+        details.bio = `Bio must be at most ${PROFILE_LIMITS.bioMax} characters.`;
+      } else if (trimmed.includes("\0")) {
+        // Postgres text cannot store NUL, so reject it here instead of a 500.
+        details.bio = "Bio contains an unsupported character.";
+      } else {
+        patch.bio = trimmed;
+      }
+    }
+  }
+
   if (Object.keys(details).length > 0) {
     return { ok: false, details };
   }
@@ -195,6 +220,7 @@ export interface CamperProfileDbRow {
   display_name: string | null;
   avatar_key: string | null;
   department: string | null;
+  bio: string | null;
   onboarding_completed_at: string | null;
   house: {
     id: string;
@@ -217,6 +243,7 @@ export function mapCamperProfileRow(
       displayName: row.display_name,
       avatarKey: row.avatar_key,
       department: row.department,
+      bio: row.bio,
       onboardingCompleted: row.onboarding_completed_at !== null,
       onboardingCompletedAt: row.onboarding_completed_at,
     },
@@ -232,7 +259,7 @@ export function mapCamperProfileRow(
 }
 
 const PROFILE_SELECT =
-  "id,lg_id,first_name,last_name,nickname,display_name,avatar_key,department,onboarding_completed_at,house:houses(id,name,color,theme_key)";
+  "id,lg_id,first_name,last_name,nickname,display_name,avatar_key,department,bio,onboarding_completed_at,house:houses(id,name,color,theme_key)";
 
 export async function fetchCamperProfile(
   camperId: string,

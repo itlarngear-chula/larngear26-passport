@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(11);
+SELECT plan(14);
 
 -- Valid camper profile update
 SELECT lives_ok(
@@ -67,6 +67,31 @@ SELECT throws_ok(
     '23514',
     NULL,
     'rejects department over 100 chars'
+);
+
+SELECT lives_ok(
+    $$
+    UPDATE public.campers SET bio = E'บรรทัดแรก\nบรรทัดสอง' WHERE id = '88888888-8888-4888-8888-888888888801'
+    $$,
+    'accepts a multi-line bio'
+);
+
+SELECT throws_ok(
+    $$
+    UPDATE public.campers SET bio = E' \n\t ' WHERE id = '88888888-8888-4888-8888-888888888801'
+    $$,
+    '23514',
+    NULL,
+    'rejects whitespace-only bio'
+);
+
+SELECT throws_ok(
+    $$
+    UPDATE public.campers SET bio = repeat('b', 151) WHERE id = '88888888-8888-4888-8888-888888888801'
+    $$,
+    '23514',
+    NULL,
+    'rejects bio over 150 chars'
 );
 
 -- Valid house details update
