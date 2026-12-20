@@ -4,6 +4,7 @@
 import { Lock } from "lucide-react";
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import "./badge-medal.css";
+import { medalColor } from "./medal-colors";
 
 export interface BadgeMedalProps {
   abbreviation: string;
@@ -70,7 +71,12 @@ export function BadgeMedal({
     <div className={`badge-medal-float shrink-0 ${className}`}>
       <div
         className={`badge-medal ${dim}`}
-        style={tiltStyle(tilt)}
+        style={
+          {
+            "--medal-color": medalColor(badgeImage),
+            ...tiltStyle(tilt),
+          } as CSSProperties
+        }
         onPointerMove={(event) => setTilt(pointerTilt(event))}
         onPointerLeave={() => setTilt(null)}
         onPointerCancel={() => setTilt(null)}
