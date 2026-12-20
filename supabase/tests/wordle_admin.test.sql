@@ -1,6 +1,6 @@
 BEGIN;
 
-SELECT plan(28);
+SELECT plan(33);
 
 -- ---------------------------------------------------------------- fixtures
 -- Everything is rolled back. Existing answers are cleared inside the
@@ -43,9 +43,7 @@ SELECT
     (SELECT id FROM public.wordle_words WHERE kind = 'daily' AND day = 4) AS day4_id,
     (SELECT id FROM public.wordle_words WHERE kind = 'bonus') AS bonus_id,
     (SELECT opens_at FROM public.wordle_words WHERE kind = 'daily' AND day = 1) AS day1_opens,
-    (SELECT closes_at FROM public.wordle_words WHERE kind = 'daily' AND day = 1) AS day1_closes,
-    (SELECT opens_at FROM public.wordle_words WHERE kind = 'bonus') AS bonus_opens,
-    (SELECT closes_at FROM public.wordle_words WHERE kind = 'bonus') AS bonus_closes;
+    (SELECT closes_at FROM public.wordle_words WHERE kind = 'daily' AND day = 1) AS day1_closes;
 
 -- Shorthand: edit Day 1 with the given answer/pattern/hint/confirm.
 CREATE FUNCTION pg_temp.edit_day1(a text, p smallint[], h text, c boolean)
@@ -125,7 +123,7 @@ SELECT is(
 SELECT is(
     (SELECT meta FROM public.admin_audit_log
      WHERE action = 'wordle.words.update' AND entity_id = (SELECT day1_id FROM t)
-       AND admin_id = (SELECT admin_id FROM t)) - 'answerCount' - 'regradedCount',
+       AND admin_id = (SELECT admin_id FROM t)) - 'answeredCount' - 'regradedCount',
     jsonb_build_object(
         'changedFields', '["answer","pattern"]'::jsonb,
         'before', '{"answer":"ADMISSION","pattern":[9]}'::jsonb,
@@ -149,8 +147,12 @@ FROM t, (VALUES
 ) AS c(id, guess);
 
 SELECT is(
-    (SELECT answer_count FROM public.admin_wordle_words WHERE id = (SELECT day1_id FROM t)),
-    3, 'answer_count counts the word''s submissions'
+    (SELECT answered_count FROM public.admin_wordle_words WHERE id = (SELECT day1_id FROM t)),
+    3, 'answered_count counts the word''s submissions'
+);
+SELECT is(
+    (SELECT correct_count FROM public.admin_wordle_words WHERE id = (SELECT day1_id FROM t)),
+    2, 'correct_count counts the word''s correct submissions'
 );
 SELECT is(
     pg_temp.edit_day1('ADMISSIONS', '{10}', 'A way in', false)->>'status',
@@ -163,7 +165,7 @@ SELECT is(
 
 SELECT is(
     pg_temp.edit_day1('ADMISSION', '{9}', 'A way in', false),
-    '{"status":"needs_confirmation","answerCount":3}'::jsonb,
+    '{"status":"needs_confirmation","answeredCount":3}'::jsonb,
     'changing the letters after answers needs confirmation'
 );
 SELECT is(
@@ -180,10 +182,20 @@ SELECT is(
     pg_temp.audit_count(), (SELECT n FROM before_unchanged),
     'an unchanged edit writes no audit entry'
 );
+SELECT is(
+    public.admin_update_wordle_word(
+        t.admin_id, t.day1_id, NULL, NULL, NULL, NULL, NULL, false)->>'status',
+    'unchanged', 'NULL arguments keep the stored values'
+) FROM t;
+SELECT is(
+    public.admin_update_wordle_word(
+        t.admin_id, t.day1_id, NULL, NULL, NULL, NULL, t.day1_opens - interval '1 hour', false)->>'status',
+    'invalid_window', 'a closing time before the stored opening time is invalid_window'
+) FROM t;
 
 SELECT is(
     (pg_temp.edit_day1('ADMISSION', '{9}', 'A way in', true)->>'regradedCount')::integer,
-    3, 'confirmRegrade changes the answer and regrades every affected submission'
+    3, 'a confirmed edit changes the answer and regrades every affected submission'
 );
 SELECT results_eq(
     $$ SELECT guess, is_correct FROM public.wordle_submissions
@@ -202,14 +214,18 @@ INSERT INTO public.wordle_bonus_solves (camper_id, house_id, guess_id)
 VALUES ('33333333-3333-4333-8333-333333330211', '11111111-1111-4111-8111-111111110211', '44444444-4444-4444-8444-444444440212');
 
 SELECT is(
+    (SELECT answered_count FROM public.admin_wordle_words WHERE kind = 'bonus'),
+    2, 'the bonus answered_count counts campers who guessed, not guesses'
+);
+SELECT is(
     public.admin_update_wordle_word(
-        t.admin_id, t.bonus_id, 'ITIMSKIBIDX', '{4,7}', NULL, t.bonus_opens, t.bonus_closes, false)->>'status',
+        t.admin_id, t.bonus_id, 'ITIMSKIBIDX', '{4,7}', NULL, NULL, NULL, false)->>'status',
     'needs_confirmation', 'the bonus word also needs confirmation once guessed'
 ) FROM t;
 SELECT is(
     (public.admin_update_wordle_word(
-        t.admin_id, t.bonus_id, 'ITIMSKIBIDX', '{4,7}', NULL, t.bonus_opens, t.bonus_closes, true)->>'regradedCount')::integer,
-    3, 'confirmRegrade regrades every bonus guess'
+        t.admin_id, t.bonus_id, 'ITIMSKIBIDX', '{4,7}', NULL, NULL, NULL, true)->>'regradedCount')::integer,
+    3, 'confirming the edit regrades every bonus guess'
 ) FROM t;
 SELECT results_eq(
     $$ SELECT camper_id, guess_id FROM public.wordle_bonus_solves ORDER BY camper_id $$,
@@ -218,13 +234,19 @@ SELECT results_eq(
         ('33333333-3333-4333-8333-333333330212'::uuid, '44444444-4444-4444-8444-444444440213'::uuid) $$,
     'bonus solves are rebuilt from each camper''s first correct guess'
 );
+SELECT is(
+    (SELECT correct_count FROM public.admin_wordle_words WHERE kind = 'bonus'),
+    2, 'the bonus correct_count counts solves'
+);
 
 -- ---------------------------------------------------------------- summary
 SELECT is(
-    (SELECT jsonb_build_object('members', members, 'day1', days->0, 'bonus', bonus_solves)
+    (SELECT jsonb_build_object(
+                'members', members, 'answered', campers_answered,
+                'day1', days->0, 'bonus', bonus_solves)
      FROM public.admin_wordle_house_summary
      WHERE house_id = '11111111-1111-4111-8111-111111110211'),
-    '{"members":2,"day1":{"day":1,"answered":2,"correct":1},"bonus":2}'::jsonb,
+    '{"members":2,"answered":2,"day1":{"day":1,"answered":2,"correct":1},"bonus":2}'::jsonb,
     'summary counts active campers only, by current house'
 );
 

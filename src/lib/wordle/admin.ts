@@ -1,26 +1,30 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { patternLength } from "./feedback";
-import { GEAR_DAYS, type WordleFailure, type WordleResult } from "./service";
+import type { WordleFailure, WordleResult } from "./service";
 import type {
+  AdminUpdateWordleWordResponse,
   AdminWordleEditableField,
-  AdminWordleHouseSummary,
+  AdminWordleHouseSummaryItem,
   AdminWordleSummaryResponse,
-  AdminWordleWord,
-  AdminWordleWordsResponse,
-  UpdateAdminWordleWordResponse,
+  AdminWordleWordItem,
+  AdminWordleWordListResponse,
   WordleDayNumber,
 } from "./types";
 
 /**
- * Limits for Admin word edits. The letter and word limits match the
- * wordle_words CHECK constraints; the hint limit is counted in characters
+ * Limits for Admin word edits. The total letter and word limits match the
+ * wordle_words CHECK constraints; the per-word limit is the Admin panel's
+ * (src/components/wordle/admin/wordle-admin-validation.ts), so a saved word
+ * always fits the mobile board. The hint limit is counted in characters
  * (code points), as PostgreSQL's char_length does.
  */
 export const ADMIN_WORDLE_RULES = {
   /** Raw `answer` string, spaces included, before normalization. */
   answerInputMax: 128,
   /** Letters after spaces are removed. Same cap as camper guesses. */
-  answerLettersMax: 64,
+  answerLettersMax: 32,
+  /** Letters in any one word, i.e. each entry in `pattern`. */
+  answerWordLettersMax: 11,
   /** Words in the answer, i.e. entries in `pattern`. */
   answerWordsMax: 8,
   hintMax: 300,
@@ -39,7 +43,7 @@ const UPDATE_FIELDS = [
   "hint",
   "opensAt",
   "closesAt",
-  "confirmRegrade",
+  "confirmAnsweredEdit",
 ] as const;
 
 type Details = Record<string, string>;
@@ -98,6 +102,12 @@ export function normalizeAdminAnswer(
       message: `answer must have at most ${rules.answerLettersMax} letters (spaces not counted).`,
     };
   }
+  if (words.some((w) => w.length > rules.answerWordLettersMax)) {
+    return {
+      ok: false,
+      message: `each word of answer must have at most ${rules.answerWordLettersMax} letters.`,
+    };
+  }
   return { ok: true, answer, pattern: words.map((w) => w.length) };
 }
 
@@ -115,16 +125,21 @@ export function displayAnswer(
   return words.join(" ");
 }
 
+/** A field that is null was left out (or, for the times, sent as null): keep it. */
 export interface AdminWordUpdate {
-  answer: string;
-  pattern: Array<number>;
+  answer: string | null;
+  pattern: Array<number> | null;
   hint: string | null;
-  opensAt: string;
-  closesAt: string;
-  confirmRegrade: boolean;
+  opensAt: string | null;
+  closesAt: string | null;
+  confirmAnsweredEdit: boolean;
 }
 
-/** PUT replaces every editable field, so all four are required. */
+/**
+ * Every field is optional and one left out keeps its stored value. opensAt and
+ * closesAt may also be null with the same meaning: the Admin panel sends null
+ * for the bonus word, whose window it does not edit.
+ */
 export function parseWordUpdate(
   body: unknown,
 ): { ok: true; value: AdminWordUpdate } | WordleFailure {
@@ -142,60 +157,74 @@ export function parseWordUpdate(
     }
   }
 
-  const normalized = normalizeAdminAnswer(input.answer);
-  if (!normalized.ok) details.answer = normalized.message;
+  let answer: string | null = null;
+  let pattern: Array<number> | null = null;
+  if (input.answer !== undefined) {
+    const normalized = normalizeAdminAnswer(input.answer);
+    if (normalized.ok) {
+      answer = normalized.answer;
+      pattern = normalized.pattern;
+    } else {
+      details.answer = normalized.message;
+    }
+  }
 
   let hint: string | null = null;
-  if (!("hint" in input)) {
-    details.hint = "hint is required (use null for no hint).";
-  } else if (input.hint !== null && typeof input.hint !== "string") {
-    details.hint = "hint must be a string or null.";
-  } else if (typeof input.hint === "string") {
-    const text = input.hint.trim();
-    if (UNSTORABLE.test(text)) {
+  if (input.hint !== undefined) {
+    const text = typeof input.hint === "string" ? input.hint.trim() : null;
+    if (text === null) {
+      details.hint = "hint must be a string.";
+    } else if (text === "") {
+      details.hint = "hint must not be blank.";
+    } else if (UNSTORABLE.test(text)) {
       details.hint = "hint contains an unsupported character.";
     } else if ([...text].length > ADMIN_WORDLE_RULES.hintMax) {
       details.hint = `hint must be at most ${ADMIN_WORDLE_RULES.hintMax} characters.`;
     } else {
-      hint = text === "" ? null : text;
+      hint = text;
     }
   }
 
   const readTime = (field: "opensAt" | "closesAt") => {
     const value = input[field];
+    if (value === undefined || value === null) return null;
     if (
       typeof value !== "string" ||
       !TIMESTAMP.test(value) ||
       !Number.isFinite(Date.parse(value))
     ) {
       details[field] =
-        `${field} must be an ISO 8601 timestamp with a timezone, e.g. 2026-12-22T18:00:00+07:00.`;
+        `${field} must be null or an ISO 8601 timestamp with a timezone, e.g. 2026-12-22T18:00:00+07:00.`;
       return null;
     }
     return new Date(value).toISOString();
   };
   const opensAt = readTime("opensAt");
   const closesAt = readTime("closesAt");
+  // With only one of the two, the database checks it against the stored other.
   if (opensAt && closesAt && Date.parse(opensAt) >= Date.parse(closesAt)) {
     details.closesAt = "closesAt must be after opensAt.";
   }
 
-  if ("confirmRegrade" in input && typeof input.confirmRegrade !== "boolean") {
-    details.confirmRegrade = "confirmRegrade must be a boolean.";
+  if (
+    input.confirmAnsweredEdit !== undefined &&
+    typeof input.confirmAnsweredEdit !== "boolean"
+  ) {
+    details.confirmAnsweredEdit = "confirmAnsweredEdit must be a boolean.";
   }
 
-  if (Object.keys(details).length > 0 || !normalized.ok) {
+  if (Object.keys(details).length > 0) {
     return failure("VALIDATION_ERROR", details);
   }
   return {
     ok: true,
     value: {
-      answer: normalized.answer,
-      pattern: normalized.pattern,
+      answer,
+      pattern,
       hint,
-      opensAt: opensAt as string,
-      closesAt: closesAt as string,
-      confirmRegrade: input.confirmRegrade === true,
+      opensAt,
+      closesAt,
+      confirmAnsweredEdit: input.confirmAnsweredEdit === true,
     },
   };
 }
@@ -216,7 +245,8 @@ export interface AdminWordleWordRow {
   closes_at: string;
   updated_at: string;
   updated_by: string | null;
-  answer_count: number;
+  answered_count: number;
+  correct_count: number;
 }
 
 export interface AdminWordleHouseRow {
@@ -224,13 +254,15 @@ export interface AdminWordleHouseRow {
   house_name: string;
   house_color: string | null;
   members: number;
+  campers_answered: number;
   days: Array<{ day: number; answered: number; correct: number }>;
   bonus_solves: number;
 }
 
 export type AdminWordUpdateOutcome =
   | { status: "not_found" }
-  | { status: "needs_confirmation"; answerCount: number }
+  | { status: "invalid_window" }
+  | { status: "needs_confirmation"; answeredCount: number }
   | { status: "unchanged"; word: AdminWordleWordRow }
   | {
       status: "updated";
@@ -251,7 +283,7 @@ export interface AdminWordleRepository {
 }
 
 const WORD_COLUMNS =
-  "id,kind,day,answer,pattern,hint,opens_at,closes_at,updated_at,updated_by,answer_count";
+  "id,kind,day,answer,pattern,hint,opens_at,closes_at,updated_at,updated_by,answered_count,correct_count";
 
 export function createSupabaseAdminWordleRepository(
   database: SupabaseClient,
@@ -275,7 +307,7 @@ export function createSupabaseAdminWordleRepository(
         p_hint: update.hint,
         p_opens_at: update.opensAt,
         p_closes_at: update.closesAt,
-        p_confirm_regrade: update.confirmRegrade,
+        p_confirm_regrade: update.confirmAnsweredEdit,
       });
       if (error)
         throw new Error("Could not update Wordle word", { cause: error });
@@ -285,7 +317,9 @@ export function createSupabaseAdminWordleRepository(
     async listHouseSummaries() {
       const { data, error } = await database
         .from("admin_wordle_house_summary")
-        .select("house_id,house_name,house_color,members,days,bonus_solves");
+        .select(
+          "house_id,house_name,house_color,members,campers_answered,days,bonus_solves",
+        );
       if (error)
         throw new Error("Could not read Wordle summary", { cause: error });
       return (data ?? []) as Array<AdminWordleHouseRow>;
@@ -301,20 +335,23 @@ function iso(value: string): string {
   return new Date(value).toISOString();
 }
 
-export function toAdminWord(row: AdminWordleWordRow): AdminWordleWord {
+export function toAdminWord(row: AdminWordleWordRow): AdminWordleWordItem {
   const pattern = [...row.pattern];
+  const isBonus = row.kind === "bonus";
+  const day = isBonus ? null : (row.day as WordleDayNumber);
   return {
     id: row.id,
-    kind: row.kind,
-    day: row.kind === "daily" ? (row.day as WordleDayNumber) : null,
+    slot: day === null ? "bonus" : `day${day}`,
+    day,
+    isBonus,
     answer: displayAnswer(row.answer, pattern),
     pattern,
     totalLength: patternLength(pattern),
-    hint: row.hint,
+    hint: row.hint ?? "",
     opensAt: iso(row.opens_at),
     closesAt: iso(row.closes_at),
-    awardsGear: row.kind === "daily" && GEAR_DAYS.has(row.day as number),
-    answerCount: row.answer_count,
+    answeredCount: row.answered_count,
+    correctCount: row.correct_count,
     updatedAt: iso(row.updated_at),
     updatedBy: row.updated_by,
   };
@@ -323,7 +360,7 @@ export function toAdminWord(row: AdminWordleWordRow): AdminWordleWord {
 /** Days 1-3 in order, then the bonus word. */
 export async function listAdminWords(
   repo: AdminWordleRepository,
-): Promise<AdminWordleWordsResponse> {
+): Promise<AdminWordleWordListResponse> {
   const rows = await repo.listWords();
   const rank = (row: AdminWordleWordRow) =>
     row.kind === "bonus" ? Number.MAX_SAFE_INTEGER : (row.day ?? 0);
@@ -337,7 +374,7 @@ export async function updateAdminWord(
   adminId: string,
   rawId: string,
   body: unknown,
-): Promise<WordleResult<UpdateAdminWordleWordResponse>> {
+): Promise<WordleResult<AdminUpdateWordleWordResponse>> {
   const details: Details = {};
   if (!UUID.test(rawId)) details.id = "id must be a valid UUID.";
   const parsed = parseWordUpdate(body);
@@ -356,11 +393,15 @@ export async function updateAdminWord(
       return failure("NOT_FOUND", {
         id: "No Day 1-3 or bonus word has this id.",
       });
+    case "invalid_window":
+      return failure("VALIDATION_ERROR", {
+        closesAt: "closesAt must be after opensAt.",
+      });
     case "needs_confirmation":
-      return failure("WORD_HAS_ANSWERS", {
-        answerCount: String(outcome.answerCount),
-        confirmRegrade:
-          "Campers have already answered this word. Send confirmRegrade: true to change the answer and regrade their answers.",
+      return failure("WORD_ALREADY_ANSWERED", {
+        answeredCount: String(outcome.answeredCount),
+        confirmAnsweredEdit:
+          "Campers have already answered this word. Send confirmAnsweredEdit: true to change the answer and regrade their answers.",
       });
     case "unchanged":
       return {
@@ -385,25 +426,29 @@ export async function updateAdminWord(
 
 export async function getAdminWordleSummary(
   repo: AdminWordleRepository,
-  now: Date,
 ): Promise<AdminWordleSummaryResponse> {
   const rows = await repo.listHouseSummaries();
-  const houses: Array<AdminWordleHouseSummary> = rows
+  const houses: Array<AdminWordleHouseSummaryItem> = rows
     .map((row) => ({
       houseId: row.house_id,
-      name: row.house_name,
+      houseName: row.house_name,
       color: row.house_color,
-      members: row.members,
+      memberCount: row.members,
       days: row.days.map((d) => ({
         day: d.day as WordleDayNumber,
-        answered: d.answered,
-        correct: d.correct,
+        answeredCount: d.answered,
+        correctCount: d.correct,
       })),
       bonusSolves: row.bonus_solves,
     }))
     .sort(
       (a, b) =>
-        a.name.localeCompare(b.name) || a.houseId.localeCompare(b.houseId),
+        a.houseName.localeCompare(b.houseName) ||
+        a.houseId.localeCompare(b.houseId),
     );
-  return { generatedAt: now.toISOString(), houses };
+  return {
+    totalCampersAnswered: rows.reduce((n, row) => n + row.campers_answered, 0),
+    totalBonusSolves: houses.reduce((n, house) => n + house.bonusSolves, 0),
+    houses,
+  };
 }
