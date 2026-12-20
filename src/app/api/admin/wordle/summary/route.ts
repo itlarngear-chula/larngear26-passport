@@ -6,6 +6,6 @@ export const runtime = "nodejs";
 
 export function GET(request: NextRequest) {
   return withAdminWordle(request, "read summary", async ({ repo }) =>
-    wordleJson(await getAdminWordleSummary(repo, new Date())),
+    wordleJson(await getAdminWordleSummary(repo)),
   );
 }

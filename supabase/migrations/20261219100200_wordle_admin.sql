@@ -10,8 +10,10 @@ ALTER TABLE public.wordle_words
 -- ---------------------------------------------------------------------------
 -- admin_wordle_words: Days 1-3 and the bonus word, with how many answers each has
 -- ---------------------------------------------------------------------------
--- answer_count is what the edit rule checks: submissions for a daily word, all
--- bonus guesses for the bonus word. A Day 4 row is left out, as in the Camper API.
+-- answered_count / correct_count: for a daily word its submissions and the
+-- correct ones; for the bonus word the campers with at least one guess and the
+-- campers who solved it. answered_count > 0 is what the edit rule checks. A Day 4
+-- row is left out, as in the Camper API.
 CREATE VIEW public.admin_wordle_words WITH (security_invoker = true) AS
 SELECT
     w.id,
@@ -28,8 +30,15 @@ SELECT
         WHEN w.kind = 'daily' THEN (
             SELECT count(*) FROM public.wordle_submissions s WHERE s.word_id = w.id
         )
-        ELSE (SELECT count(*) FROM public.wordle_bonus_guesses)
-    END::integer AS answer_count
+        ELSE (SELECT count(DISTINCT g.camper_id) FROM public.wordle_bonus_guesses g)
+    END::integer AS answered_count,
+    CASE
+        WHEN w.kind = 'daily' THEN (
+            SELECT count(*) FROM public.wordle_submissions s
+            WHERE s.word_id = w.id AND s.is_correct
+        )
+        ELSE (SELECT count(*) FROM public.wordle_bonus_solves)
+    END::integer AS correct_count
 FROM public.wordle_words w
 WHERE w.kind = 'bonus' OR w.day BETWEEN 1 AND 3;
 
@@ -38,6 +47,8 @@ WHERE w.kind = 'bonus' OR w.day BETWEEN 1 AND 3;
 -- ---------------------------------------------------------------------------
 -- Counted by each camper's current house among active campers, the same roster
 -- as members and as wordle_gear_stats, so correct never exceeds members.
+-- campers_answered counts each camper once however many days they answered; the
+-- API sums it into totalCampersAnswered.
 CREATE VIEW public.admin_wordle_house_summary WITH (security_invoker = true) AS
 WITH members AS (
     SELECT c.id, c.house_id
@@ -62,6 +73,13 @@ SELECT
     h.color AS house_color,
     (SELECT count(*) FROM members m WHERE m.house_id = h.id)::integer AS members,
     (
+        SELECT count(DISTINCT s.camper_id)
+        FROM public.wordle_submissions s
+        JOIN public.wordle_words w ON w.id = s.word_id
+        JOIN members m ON m.id = s.camper_id
+        WHERE m.house_id = h.id AND w.kind = 'daily' AND w.day BETWEEN 1 AND 3
+    )::integer AS campers_answered,
+    (
         SELECT jsonb_agg(
             jsonb_build_object(
                 'day', d.day,
@@ -84,10 +102,12 @@ FROM public.houses h;
 -- ---------------------------------------------------------------------------
 -- admin_update_wordle_word: edit + optional regrade + audit, in one transaction
 -- ---------------------------------------------------------------------------
--- Replaces answer, pattern, hint, opens_at and closes_at (the API validates and
--- normalizes them; the table's CHECKs still apply). Returns jsonb:
+-- Sets answer + pattern, hint, opens_at and closes_at; a NULL argument keeps the
+-- stored value (p_answer and p_pattern are given together or not at all). The API
+-- validates and normalizes them; the table's CHECKs still apply. Returns jsonb:
 --   {"status":"not_found"}
---   {"status":"needs_confirmation","answerCount":n}   letters change, answers exist, no confirm
+--   {"status":"invalid_window"}                         opens_at would not be before closes_at
+--   {"status":"needs_confirmation","answeredCount":n} letters change, answers exist, no confirm
 --   {"status":"unchanged","word":{...}}
 --   {"status":"updated","word":{...},"changedFields":[...],"regradedCount":n}
 --
@@ -114,6 +134,11 @@ AS $$
 DECLARE
     previous public.wordle_words;
     answer_count integer;
+    new_answer text;
+    new_pattern smallint[];
+    new_hint text;
+    new_opens_at timestamptz;
+    new_closes_at timestamptz;
     letters_changed boolean;
     changed_fields text[] := ARRAY[]::text[];
     before_meta jsonb := '{}'::jsonb;
@@ -135,18 +160,28 @@ BEGIN
         RETURN jsonb_build_object('status', 'not_found');
     END IF;
 
+    new_answer := coalesce(p_answer, previous.answer);
+    new_pattern := coalesce(p_pattern, previous.pattern);
+    new_hint := coalesce(p_hint, previous.hint);
+    new_opens_at := coalesce(p_opens_at, previous.opens_at);
+    new_closes_at := coalesce(p_closes_at, previous.closes_at);
+    IF new_opens_at >= new_closes_at THEN
+        RETURN jsonb_build_object('status', 'invalid_window');
+    END IF;
+
+    -- Counted as admin_wordle_words.answered_count is.
     IF previous.kind = 'bonus' THEN
         -- Bonus guesses have no FK to the word; block concurrent inserts instead.
         LOCK TABLE public.wordle_bonus_guesses IN SHARE MODE;
-        SELECT count(*) INTO answer_count FROM public.wordle_bonus_guesses;
+        SELECT count(DISTINCT camper_id) INTO answer_count FROM public.wordle_bonus_guesses;
     ELSE
         SELECT count(*) INTO answer_count
         FROM public.wordle_submissions WHERE word_id = p_word;
     END IF;
 
-    letters_changed := previous.answer IS DISTINCT FROM p_answer;
+    letters_changed := previous.answer IS DISTINCT FROM new_answer;
     IF letters_changed AND answer_count > 0 AND NOT coalesce(p_confirm_regrade, false) THEN
-        RETURN jsonb_build_object('status', 'needs_confirmation', 'answerCount', answer_count);
+        RETURN jsonb_build_object('status', 'needs_confirmation', 'answeredCount', answer_count);
     END IF;
 
     -- The answer is not free text and Admins already read it from the list, so
@@ -154,25 +189,25 @@ BEGIN
     IF letters_changed THEN
         changed_fields := array_append(changed_fields, 'answer');
         before_meta := before_meta || jsonb_build_object('answer', previous.answer);
-        after_meta := after_meta || jsonb_build_object('answer', p_answer);
+        after_meta := after_meta || jsonb_build_object('answer', new_answer);
     END IF;
-    IF previous.pattern IS DISTINCT FROM p_pattern THEN
+    IF previous.pattern IS DISTINCT FROM new_pattern THEN
         changed_fields := array_append(changed_fields, 'pattern');
         before_meta := before_meta || jsonb_build_object('pattern', to_jsonb(previous.pattern));
-        after_meta := after_meta || jsonb_build_object('pattern', to_jsonb(p_pattern));
+        after_meta := after_meta || jsonb_build_object('pattern', to_jsonb(new_pattern));
     END IF;
-    IF previous.hint IS DISTINCT FROM p_hint THEN
+    IF previous.hint IS DISTINCT FROM new_hint THEN
         changed_fields := array_append(changed_fields, 'hint');
     END IF;
-    IF previous.opens_at IS DISTINCT FROM p_opens_at THEN
+    IF previous.opens_at IS DISTINCT FROM new_opens_at THEN
         changed_fields := array_append(changed_fields, 'opensAt');
         before_meta := before_meta || jsonb_build_object('opensAt', previous.opens_at);
-        after_meta := after_meta || jsonb_build_object('opensAt', p_opens_at);
+        after_meta := after_meta || jsonb_build_object('opensAt', new_opens_at);
     END IF;
-    IF previous.closes_at IS DISTINCT FROM p_closes_at THEN
+    IF previous.closes_at IS DISTINCT FROM new_closes_at THEN
         changed_fields := array_append(changed_fields, 'closesAt');
         before_meta := before_meta || jsonb_build_object('closesAt', previous.closes_at);
-        after_meta := after_meta || jsonb_build_object('closesAt', p_closes_at);
+        after_meta := after_meta || jsonb_build_object('closesAt', new_closes_at);
     END IF;
 
     IF cardinality(changed_fields) = 0 THEN
@@ -183,24 +218,24 @@ BEGIN
     END IF;
 
     UPDATE public.wordle_words SET
-        answer = p_answer,
-        pattern = p_pattern,
-        hint = p_hint,
-        opens_at = p_opens_at,
-        closes_at = p_closes_at,
+        answer = new_answer,
+        pattern = new_pattern,
+        hint = new_hint,
+        opens_at = new_opens_at,
+        closes_at = new_closes_at,
         updated_by = p_admin
     WHERE id = p_word;
 
     IF letters_changed AND answer_count > 0 THEN
         IF previous.kind = 'daily' THEN
             UPDATE public.wordle_submissions
-            SET is_correct = (guess = p_answer)
-            WHERE word_id = p_word AND is_correct IS DISTINCT FROM (guess = p_answer);
+            SET is_correct = (guess = new_answer)
+            WHERE word_id = p_word AND is_correct IS DISTINCT FROM (guess = new_answer);
             GET DIAGNOSTICS regraded = ROW_COUNT;
         ELSE
             UPDATE public.wordle_bonus_guesses
-            SET is_correct = (guess = p_answer)
-            WHERE is_correct IS DISTINCT FROM (guess = p_answer);
+            SET is_correct = (guess = new_answer)
+            WHERE is_correct IS DISTINCT FROM (guess = new_answer);
             GET DIAGNOSTICS regraded = ROW_COUNT;
 
             IF regraded > 0 THEN
@@ -222,7 +257,7 @@ BEGIN
             'changedFields', changed_fields,
             'before', before_meta,
             'after', after_meta,
-            'answerCount', answer_count,
+            'answeredCount', answer_count,
             'regradedCount', regraded
         )
     );

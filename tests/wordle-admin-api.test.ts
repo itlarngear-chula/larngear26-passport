@@ -24,7 +24,8 @@ const wordRow = (overrides: Record<string, unknown> = {}) => ({
   closes_at: "2026-12-22T16:59:00+00:00",
   updated_at: "2026-12-19T00:00:00+00:00",
   updated_by: null,
-  answer_count: 0,
+  answered_count: 0,
+  correct_count: 0,
   ...overrides,
 });
 
@@ -35,10 +36,12 @@ const VIEW_WORDS = [
     day: null,
     answer: "ITIMSKIBIDI",
     pattern: [4, 7],
-    answer_count: 5,
+    hint: "Two words",
+    answered_count: 5,
+    correct_count: 2,
   }),
   wordRow({ id: "w3", day: 3, answer: "NIAOKAI", pattern: [7] }),
-  wordRow({ answer_count: 12, updated_by: ADMIN_ID }),
+  wordRow({ answered_count: 12, correct_count: 7, updated_by: ADMIN_ID }),
   wordRow({ id: "w2", day: 2, answer: "SIXSEVEN", pattern: [8] }),
 ];
 
@@ -48,6 +51,7 @@ const HOUSE_ROWS = [
     house_name: "Zeta",
     house_color: "#112233",
     members: 10,
+    campers_answered: 9,
     days: [
       { day: 1, answered: 8, correct: 6 },
       { day: 2, answered: 0, correct: 0 },
@@ -60,6 +64,7 @@ const HOUSE_ROWS = [
     house_name: "Alpha",
     house_color: null,
     members: 0,
+    campers_answered: 0,
     days: [1, 2, 3].map((day) => ({ day, answered: 0, correct: 0 })),
     bonus_solves: 0,
   },
@@ -187,19 +192,25 @@ test("answers with other characters or over the limits are rejected", () => {
     "สวัสดี",
     "TAB\tSEP",
     "LINE\nBREAK",
-    "A".repeat(65),
+    "AAAAAAAAAAA ".repeat(2) + "AAAAAAAAAAA",
+    "A".repeat(12),
     "A B C D E F G H I",
-    `${"A".repeat(64)}${" ".repeat(65)}`,
+    `${"AAAAAAAA ".repeat(4)}${" ".repeat(93)}`,
     42,
     null,
   ]) {
     assert.equal(normalizeAdminAnswer(raw).ok, false, JSON.stringify(raw));
   }
-  assert.equal(normalizeAdminAnswer("A".repeat(64)).ok, true);
+  // 32 letters in total and 11 per word, as the Admin panel allows.
+  assert.equal(
+    normalizeAdminAnswer("AAAAAAAAAAA AAAAAAAAAAA AAAAAAAAAA").ok,
+    true,
+  );
+  assert.equal(normalizeAdminAnswer("A".repeat(11)).ok, true);
   assert.equal(normalizeAdminAnswer("A B C D E F G H").ok, true);
 });
 
-test("PUT body needs every field, valid times in order, and nothing extra", () => {
+test("PUT body fields are optional, validated when sent, and nothing extra", () => {
   const ok = parseWordUpdate(VALID);
   assert.ok(ok.ok);
   assert.deepEqual(ok.value, {
@@ -208,30 +219,47 @@ test("PUT body needs every field, valid times in order, and nothing extra", () =
     hint: "A way in",
     opensAt: "2026-12-22T11:00:00.000Z",
     closesAt: "2026-12-22T16:59:00.000Z",
-    confirmRegrade: false,
+    confirmAnsweredEdit: false,
   });
 
-  const blankHint = parseWordUpdate({ ...VALID, hint: "   " });
-  assert.ok(blankHint.ok);
-  assert.equal(blankHint.value.hint, null);
-
-  const missing = parseWordUpdate({});
-  assert.ok(!missing.ok);
-  assert.deepEqual(Object.keys(missing.details ?? {}).sort(), [
-    "answer",
-    "closesAt",
-    "hint",
-    "opensAt",
-  ]);
+  // Left out, or null times (the Admin panel's bonus save), keeps stored values.
+  const keep = {
+    answer: null,
+    pattern: null,
+    hint: null,
+    opensAt: null,
+    closesAt: null,
+    confirmAnsweredEdit: false,
+  };
+  assert.deepEqual(parseWordUpdate({}), { ok: true, value: keep });
+  const bonus = parseWordUpdate({
+    answer: "itim skibidi",
+    hint: "Two words",
+    opensAt: null,
+    closesAt: null,
+    confirmAnsweredEdit: true,
+  });
+  assert.ok(bonus.ok);
+  assert.deepEqual(bonus.value, {
+    ...keep,
+    answer: "ITIMSKIBIDI",
+    pattern: [4, 7],
+    hint: "Two words",
+    confirmAnsweredEdit: true,
+  });
 
   const cases: Array<[Record<string, unknown>, string]> = [
     [{ ...VALID, closesAt: VALID.opensAt }, "closesAt"],
     [{ ...VALID, opensAt: "2026-12-22T18:00:00" }, "opensAt"],
     [{ ...VALID, opensAt: "tomorrow" }, "opensAt"],
+    [{ ...VALID, hint: "   " }, "hint"],
+    [{ ...VALID, hint: null }, "hint"],
     [{ ...VALID, hint: "ก".repeat(301) }, "hint"],
     [{ ...VALID, hint: 5 }, "hint"],
     [{ ...VALID, hint: "bad\u0000" }, "hint"],
-    [{ ...VALID, confirmRegrade: "yes" }, "confirmRegrade"],
+    [{ ...VALID, answer: null }, "answer"],
+    [{ ...VALID, confirmAnsweredEdit: "yes" }, "confirmAnsweredEdit"],
+    [{ ...VALID, confirmRegrade: true }, "confirmRegrade"],
     [{ ...VALID, pattern: [9] }, "pattern"],
     [{ ...VALID, answer: "ADM1SSION" }, "answer"],
   ];
@@ -278,7 +306,7 @@ test("a cross-origin PUT is refused before the database", async () => {
 // GET /api/admin/wordle/words
 // ---------------------------------------------------------------------------
 
-test("lists Days 1-3 in order then the bonus, with the spaced answer", async () => {
+test("lists Days 1-3 in order then the bonus, in the Admin panel's shape", async () => {
   principal = "staff";
   const response = await listWords(get("/api/admin/wordle/words"));
   assert.equal(response.status, 200);
@@ -290,22 +318,29 @@ test("lists Days 1-3 in order then the bonus, with the spaced answer", async () 
   );
   assert.deepEqual(words[0], {
     id: WORD_ID,
-    kind: "daily",
+    slot: "day1",
     day: 1,
+    isBonus: false,
     answer: "ADMISSION",
     pattern: [9],
     totalLength: 9,
-    hint: null,
+    hint: "",
     opensAt: "2026-12-22T11:00:00.000Z",
     closesAt: "2026-12-22T16:59:00.000Z",
-    awardsGear: true,
-    answerCount: 12,
+    answeredCount: 12,
+    correctCount: 7,
     updatedAt: "2026-12-19T00:00:00.000Z",
     updatedBy: ADMIN_ID,
   });
-  assert.equal(words[2].awardsGear, false);
+  assert.deepEqual(
+    words.map((w: { slot: string }) => w.slot),
+    ["day1", "day2", "day3", "bonus"],
+  );
+  assert.equal(words[3].isBonus, true);
   assert.equal(words[3].answer, "ITIM SKIBIDI");
-  assert.equal(words[3].awardsGear, false);
+  assert.equal(words[3].hint, "Two words");
+  assert.equal(words[3].answeredCount, 5);
+  assert.equal(words[3].correctCount, 2);
 });
 
 // ---------------------------------------------------------------------------
@@ -362,27 +397,27 @@ test("a valid edit passes the acting Admin and the derived pattern to the RPC", 
   assert.equal(body.regradedCount, 0);
 });
 
-test("changing a word with answers needs confirmRegrade, then reports the regrade", async () => {
+test("changing a word with answers needs confirmAnsweredEdit, then reports the regrade", async () => {
   principal = "staff";
-  rpcResult = { status: "needs_confirmation", answerCount: 12 };
+  rpcResult = { status: "needs_confirmation", answeredCount: 12 };
   const refused = await put({ ...VALID, answer: "ADMISSIONS" });
   assert.equal(refused.status, 409);
   const error = (await refused.json()).error;
-  assert.equal(error.code, "WORD_HAS_ANSWERS");
-  assert.equal(error.details.answerCount, "12");
-  assert.ok(error.details.confirmRegrade);
+  assert.equal(error.code, "WORD_ALREADY_ANSWERED");
+  assert.equal(error.details.answeredCount, "12");
+  assert.ok(error.details.confirmAnsweredEdit);
 
   rpcCalls = [];
   rpcResult = {
     status: "updated",
-    word: wordRow({ answer: "ADMISSIONS", pattern: [10], answer_count: 12 }),
+    word: wordRow({ answer: "ADMISSIONS", pattern: [10], answered_count: 12 }),
     changedFields: ["answer", "pattern"],
     regradedCount: 4,
   };
   const confirmed = await put({
     ...VALID,
     answer: "ADMISSIONS",
-    confirmRegrade: true,
+    confirmAnsweredEdit: true,
   });
   assert.equal(confirmed.status, 200);
   assert.equal(rpcCalls[0].p_confirm_regrade, true);
@@ -393,6 +428,15 @@ test("an unknown or Day 4 word is NOT_FOUND; a no-op edit returns no changed fie
   principal = "staff";
   rpcResult = { status: "not_found" };
   assert.equal((await put(VALID)).status, 404);
+
+  // One time sent: the database checks it against the stored other one.
+  rpcResult = { status: "invalid_window" };
+  const window = await put({ closesAt: "2026-12-21T18:00:00+07:00" });
+  assert.equal(window.status, 400);
+  assert.deepEqual((await window.json()).error, {
+    code: "VALIDATION_ERROR",
+    details: { closesAt: "closesAt must be after opensAt." },
+  });
 
   rpcResult = { status: "unchanged", word: wordRow() };
   const response = await put(VALID);
@@ -406,27 +450,31 @@ test("an unknown or Day 4 word is NOT_FOUND; a no-op edit returns no changed fie
 // GET /api/admin/wordle/summary
 // ---------------------------------------------------------------------------
 
-test("summary returns per-house counts sorted by name and no camper fields", async () => {
+test("summary returns totals and per-house counts sorted by name, no camper fields", async () => {
   principal = "staff";
   const response = await summary(get("/api/admin/wordle/summary"));
   assert.equal(response.status, 200);
   const body = await response.json();
-  assert.ok(Number.isFinite(Date.parse(body.generatedAt)));
+  assert.equal(body.totalCampersAnswered, 9);
+  assert.equal(body.totalBonusSolves, 1);
   assert.deepEqual(
-    body.houses.map((h: { name: string }) => h.name),
+    body.houses.map((h: { houseName: string }) => h.houseName),
     ["Alpha", "Zeta"],
   );
   assert.deepEqual(body.houses[1], {
     houseId: HOUSE_ID,
-    name: "Zeta",
+    houseName: "Zeta",
     color: "#112233",
-    members: 10,
+    memberCount: 10,
     days: [
-      { day: 1, answered: 8, correct: 6 },
-      { day: 2, answered: 0, correct: 0 },
-      { day: 3, answered: 1, correct: 1 },
+      { day: 1, answeredCount: 8, correctCount: 6 },
+      { day: 2, answeredCount: 0, correctCount: 0 },
+      { day: 3, answeredCount: 1, correctCount: 1 },
     ],
     bonusSolves: 1,
   });
-  assert.doesNotMatch(JSON.stringify(body), /camper|lg_id|first_name/i);
+  assert.doesNotMatch(
+    JSON.stringify(body),
+    /camper_?id|lg_?id|first_?name|nickname|guess/i,
+  );
 });

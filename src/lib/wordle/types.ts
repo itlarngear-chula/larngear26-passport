@@ -64,71 +64,80 @@ export interface SubmitWordleBonusGuessResponse {
 
 // ---------------------------------------------------------------------------
 // /api/admin/wordle/* (Admin, IT-12-BE-03). Contract: docs/api/wordle.md
-// "Admin Endpoints".
+// "Admin Endpoints". Field-for-field match with the Admin types in
+// src/types/wordle.ts (FE #75); change them together.
 // ---------------------------------------------------------------------------
 
-export interface AdminWordleWord {
+export type AdminWordleSlot = "day1" | "day2" | "day3" | "bonus";
+
+export interface AdminWordleWordItem {
   id: string;
-  kind: "daily" | "bonus";
+  slot: AdminWordleSlot;
   /** 1-3 for a daily word, null for the bonus word. */
   day: WordleDayNumber | null;
+  isBonus: boolean;
   /** Display form with a space between words, e.g. "ITIM SKIBIDI". */
   answer: string;
   pattern: Array<number>;
   totalLength: number;
-  hint: string | null;
-  opensAt: string;
-  closesAt: string;
-  awardsGear: boolean;
-  /** Stored answers: submissions for a daily word, all guesses for the bonus. */
-  answerCount: number;
+  /** "" when the word has no hint. */
+  hint: string;
+  opensAt: string | null;
+  closesAt: string | null;
+  /** Daily: submissions. Bonus: campers with at least one guess. */
+  answeredCount: number;
+  /** Daily: correct submissions. Bonus: campers who solved it. */
+  correctCount: number;
   updatedAt: string;
   /** Admin who last edited the word; null if never edited through the API. */
   updatedBy: string | null;
 }
 
-export interface AdminWordleWordsResponse {
-  words: Array<AdminWordleWord>;
+export interface AdminWordleWordListResponse {
+  words: Array<AdminWordleWordItem>;
 }
 
-export interface UpdateAdminWordleWordRequest {
+/** Every field is optional: one that is left out (or null) keeps its stored value. */
+export interface AdminUpdateWordleWordRequest {
   /** Letters A-Z (any case) and spaces; spaces separate words. */
-  answer: string;
-  /** null or blank clears the hint. */
-  hint: string | null;
-  opensAt: string;
-  closesAt: string;
+  answer?: string;
+  /** Non-blank text. */
+  hint?: string;
+  opensAt?: string | null;
+  closesAt?: string | null;
   /** Required (true) to change the letters of a word that has answers. */
-  confirmRegrade?: boolean;
+  confirmAnsweredEdit?: boolean;
 }
 
 export type AdminWordleEditableField =
   "answer" | "pattern" | "hint" | "opensAt" | "closesAt";
 
-export interface UpdateAdminWordleWordResponse {
-  word: AdminWordleWord;
+export interface AdminUpdateWordleWordResponse {
+  word: AdminWordleWordItem;
   /** Empty when the request matched what was stored (nothing written). */
   changedFields: Array<AdminWordleEditableField>;
   /** Stored answers whose correctness changed because of this edit. */
   regradedCount: number;
 }
 
-export interface AdminWordleDaySummary {
+export interface AdminWordleHouseDayStat {
   day: WordleDayNumber;
-  answered: number;
-  correct: number;
+  answeredCount: number;
+  correctCount: number;
 }
 
-export interface AdminWordleHouseSummary {
+export interface AdminWordleHouseSummaryItem {
   houseId: string;
-  name: string;
+  houseName: string;
   color: string | null;
-  members: number;
-  days: Array<AdminWordleDaySummary>;
+  memberCount: number;
+  days: Array<AdminWordleHouseDayStat>;
   bonusSolves: number;
 }
 
 export interface AdminWordleSummaryResponse {
-  generatedAt: string;
-  houses: Array<AdminWordleHouseSummary>;
+  /** Active campers in a house who answered at least one of Days 1-3. */
+  totalCampersAnswered: number;
+  totalBonusSolves: number;
+  houses: Array<AdminWordleHouseSummaryItem>;
 }
