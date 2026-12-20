@@ -2,25 +2,49 @@ CREATE FUNCTION public.read_wrap_house_stats(p_house_id uuid DEFAULT NULL)
 RETURNS TABLE (
     house_id uuid,
     house_name text,
-    game_gear bigint,
-    message_count bigint
+    game_points bigint,
+    message_count bigint,
+    camp_days integer
 )
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = ''
 AS $$
     WITH target_houses AS (
-        SELECT id, name FROM public.houses
-        WHERE p_house_id IS NULL OR id = p_house_id
-    ), house_scores AS (
-        -- Sum posted credits and corrections, excluding other Gear sources.
-        SELECT entry.house_id, sum(entry.amount)::bigint AS points
+        SELECT house.id, house.name FROM public.houses house
+        WHERE p_house_id IS NULL OR house.id = p_house_id
+    ), camp AS (
+        SELECT config.camp_start_date AS starts_on,
+               config.camp_start_date + 3 AS ends_on,
+               config.wordle_daily_cap,
+               config.rounding_step,
+               config.gear_days
+        FROM public.gear_config config WHERE config.singleton
+    ), waste_scores AS (
+        SELECT daily.house_id, sum(daily.best_score) AS points
         FROM target_houses house
-        JOIN public.gear_transactions entry ON entry.house_id = house.id
-        WHERE entry.source IN ('wordle_daily', 'waste_sorting')
-        GROUP BY entry.house_id
+        JOIN public.waste_sorting_daily_best daily ON daily.house_id = house.id
+        CROSS JOIN camp
+        WHERE daily.completed_on BETWEEN camp.starts_on AND camp.ends_on
+        GROUP BY daily.house_id
+    ), wordle_scores AS (
+        SELECT summary.house_id,
+               sum(CASE WHEN summary.members = 0 THEN 0 ELSE least(
+                   camp.wordle_daily_cap,
+                   round(camp.wordle_daily_cap::numeric * result.correct /
+                         nullif(summary.members, 0) / camp.rounding_step) * camp.rounding_step
+               ) END)::bigint AS points
+        FROM target_houses house
+        JOIN public.admin_wordle_house_summary summary ON summary.house_id = house.id
+        CROSS JOIN camp
+        CROSS JOIN LATERAL (
+            SELECT (entry->>'correct')::integer AS correct
+            FROM jsonb_array_elements(summary.days) entry
+            WHERE (entry->>'day')::integer = ANY (camp.gear_days)
+            UNION ALL
+            SELECT summary.bonus_solves
+        ) result
+        GROUP BY summary.house_id
     ), house_messages AS (
-        -- The camp shares one Christmas tree. Attribute each visible post to
-        -- the current house of its Camper author.
         SELECT camper.house_id, count(*) AS total
         FROM target_houses house
         JOIN public.campers camper ON camper.house_id = house.id
@@ -30,9 +54,16 @@ AS $$
           AND message.deleted_at IS NULL
         GROUP BY camper.house_id
     )
-    SELECT house.id, house.name, house_scores.points, coalesce(house_messages.total, 0)
+    SELECT house.id, house.name,
+           CASE WHEN camp.starts_on IS NOT NULL AND wordle_scores.points IS NOT NULL
+                THEN coalesce(waste_scores.points, 0) + wordle_scores.points
+           END,
+           coalesce(house_messages.total, 0),
+           camp.ends_on - camp.starts_on + 1
     FROM target_houses house
-    LEFT JOIN house_scores ON house_scores.house_id = house.id
+    LEFT JOIN camp ON true
+    LEFT JOIN waste_scores ON waste_scores.house_id = house.id
+    LEFT JOIN wordle_scores ON wordle_scores.house_id = house.id
     LEFT JOIN house_messages ON house_messages.house_id = house.id
     ORDER BY house.id;
 $$;

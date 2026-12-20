@@ -1,12 +1,14 @@
 import { validateAdminSlides } from "@/components/wrap/admin/wrap-admin-validation";
+import { WRAP_PLACEHOLDERS } from "@/config/wrap-placeholders";
 import { authDatabase } from "@/lib/auth/session";
 import type { KnownWrapSlide, WrapSnapshot } from "@/types/wrap";
 
 interface WrapHouseStats {
   house_id: string;
   house_name: string;
-  game_gear: number | null;
+  game_points: number | null;
   message_count: number;
+  camp_days: number | null;
 }
 
 interface WrapStats extends WrapHouseStats {
@@ -19,15 +21,14 @@ export function buildWrapDraftSlides(stats: WrapStats): Array<KnownWrapSlide> {
     {
       id: "camp-intro",
       type: "camp_intro",
-      days: 4,
+      days: stats.camp_days ?? WRAP_PLACEHOLDERS.days,
       houseName: stats.house_name,
     },
     { id: "badges", type: "badges", count: stats.badgeCount },
     {
       id: "game-score",
       type: "game_score",
-      points: stats.game_gear,
-      unit: "Gear",
+      points: stats.game_points,
     },
     {
       id: "house-messages",
@@ -39,8 +40,8 @@ export function buildWrapDraftSlides(stats: WrapStats): Array<KnownWrapSlide> {
     {
       id: "staff-letter",
       type: "staff_letter",
-      text: "ขอบคุณน้อง ๆ ที่มาสร้างความทรงจำด้วยกัน",
-      signoff: `จากพี่ ๆ บ้าน${stats.house_name}`,
+      text: WRAP_PLACEHOLDERS.staffLetterText,
+      signoff: `${WRAP_PLACEHOLDERS.staffLetterSignoffPrefix}${stats.house_name}`,
     },
     { id: "closing", type: "closing" },
   ];
