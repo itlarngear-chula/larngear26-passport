@@ -15,7 +15,7 @@ test("the seed has 3 daily words and the bonus with their patterns", () => {
     [
       ["daily", 1, "ADMISSION", [9]],
       ["daily", 2, "SIXSEVEN", [8]],
-      ["daily", 3, "NIAOKAI", [7]],
+      ["daily", 3, "SEEYOUATCU", [3, 3, 2, 2]],
       ["bonus", null, "ITIMSKIBIDI", [4, 7]],
     ],
   );

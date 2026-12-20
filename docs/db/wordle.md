@@ -95,11 +95,11 @@ A camper's first correct bonus guess.
 
 `pnpm seed:wordle` upserts the 4 starting words on `(kind, day)` with `ignoreDuplicates`, so running it again adds nothing and keeps changes an Admin made. `--dry-run` prints the words without touching the database. It needs `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) and `SUPABASE_SERVICE_ROLE_KEY`.
 
-| Slot  | Answer        | Pattern | Open (Bangkok time)               |
-| ----- | ------------- | ------- | --------------------------------- |
-| Day 1 | `ADMISSION`   | `{9}`   | 22 Dec 2026 18:00 to 23:59        |
-| Day 2 | `SIXSEVEN`    | `{8}`   | 23 Dec 2026 18:00 to 23:59        |
-| Day 3 | `NIAOKAI`     | `{7}`   | 24 Dec 2026 18:00 to 23:59        |
-| Bonus | `ITIMSKIBIDI` | `{4,7}` | 22 Dec 2026 18:00 to 24 Dec 23:59 |
+| Slot  | Answer        | Pattern     | Open (Bangkok time)               |
+| ----- | ------------- | ----------- | --------------------------------- |
+| Day 1 | `ADMISSION`   | `{9}`       | 22 Dec 2026 18:00 to 23:59        |
+| Day 2 | `SIXSEVEN`    | `{8}`       | 23 Dec 2026 18:00 to 23:59        |
+| Day 3 | `SEEYOUATCU`  | `{3,3,2,2}` | 24 Dec 2026 18:00 to 23:59        |
+| Bonus | `ITIMSKIBIDI` | `{4,7}`     | 22 Dec 2026 18:00 to 24 Dec 23:59 |
 
 Hints are empty for now. Edit `WORDLE_WORD_SEEDS` before the first seed, or update the rows afterwards; re-running the seed does not overwrite existing rows.
