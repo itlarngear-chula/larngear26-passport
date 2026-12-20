@@ -30,7 +30,10 @@ export function shouldRetryBadgeQuery(
 
 export interface UseMyBadgesResult {
   data: CamperBadgeCollectionResponse | undefined;
+  /** The first load only. */
   isLoading: boolean;
+  /** Any load, also a retry after an error. */
+  isFetching: boolean;
   error: BadgeApiError | Error | null;
   refetch: () => Promise<unknown>;
 }
@@ -45,6 +48,7 @@ export function useMyBadges(): UseMyBadgesResult {
   return {
     data: query.data,
     isLoading: query.isLoading,
+    isFetching: query.isFetching,
     error: query.error,
     refetch: query.refetch,
   };

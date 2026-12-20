@@ -58,7 +58,7 @@ export function ShareDialog({ data, avatarUrl, onClose }: ShareDialogProps) {
 
   const file = image.data?.file;
   const canShare = canShareImage();
-  const isLoading = badges.isLoading || image.isFetching;
+  const isLoading = badges.data ? image.isFetching : badges.isFetching;
   const hasFailed = !image.data && !isLoading;
 
   return (
