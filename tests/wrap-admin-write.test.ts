@@ -9,6 +9,7 @@ const timestamp = "2026-12-18T09:00:00Z";
 
 let rpcError: { code: string } | null = null;
 let allowed = true;
+let adminRole: "staff" | "super_admin" = "super_admin";
 const mutateSnapshot = mock.fn(
   (name: string, args: Record<string, unknown>) => {
     assert.equal(name, "mutate_wrap_snapshot");
@@ -43,7 +44,7 @@ mock.module("@/lib/auth/guards", {
     AUTH_NO_STORE: { "Cache-Control": "no-store" },
     requireAdmin: async () =>
       allowed
-        ? { ok: true, user: { id: adminId } }
+        ? { ok: true, user: { id: adminId, adminRole } }
         : { ok: false, response: Response.json({}, { status: 403 }) },
     requireSameOrigin: (request: Request) =>
       request.headers.get("Origin") === new URL(request.url).origin
@@ -131,6 +132,17 @@ test("Admin Wrap mutations enforce origin and role, validate input, and map data
     ).status,
     400,
   );
+  adminRole = "staff";
+  assert.equal((await publish(request(`${url}/publish`), context)).status, 403);
+  assert.equal(
+    (await unpublish(request(`${url}/unpublish`), context)).status,
+    403,
+  );
+  assert.equal(
+    (await updateSettings(request("settings", { isOpen: true, opensAt: null })))
+      .status,
+    403,
+  );
   assert.equal(mutateSnapshot.mock.callCount(), 0);
 
   const edited = await edit(request(url, { slides: validSlides }), context);
@@ -146,6 +158,7 @@ test("Admin Wrap mutations enforce origin and role, validate input, and map data
     },
   ]);
 
+  adminRole = "super_admin";
   const published = await publish(request(`${url}/publish`), context);
   assert.equal((await published.json()).status, "published");
   const archived = await unpublish(request(`${url}/unpublish`), context);

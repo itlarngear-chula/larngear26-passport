@@ -1,11 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { requireAdminPermission } from "@/lib/admin/permissions";
 import { validateAdminSlides } from "@/components/wrap/admin/wrap-admin-validation";
-import {
-  AUTH_NO_STORE,
-  authError,
-  requireAdmin,
-  requireSameOrigin,
-} from "@/lib/auth/guards";
+import { AUTH_NO_STORE, authError, requireSameOrigin } from "@/lib/auth/guards";
 import { authDatabase } from "@/lib/auth/session";
 import type { AdminWrapSettings, WrapSlide } from "@/types/wrap";
 import { mapSnapshot } from "./admin-read";
@@ -94,9 +90,10 @@ function parseSettings(body: unknown): AdminWrapSettings | null {
 
 async function withAdminWrite(
   request: NextRequest,
+  permission: "wrap.edit" | "wrap.publish",
   action: (database: Database, adminId: string) => Promise<NextResponse>,
 ) {
-  const auth = await requireAdmin(request);
+  const auth = await requireAdminPermission(request, permission);
   if (!auth.ok) return auth.response;
   const origin = requireSameOrigin(request);
   if (!origin.ok) return origin.response;
@@ -114,7 +111,8 @@ export function writeWrapSnapshot(
   id: string,
   action: Action,
 ) {
-  return withAdminWrite(request, async (database, adminId) => {
+  const permission = action === "edit" ? "wrap.edit" : "wrap.publish";
+  return withAdminWrite(request, permission, async (database, adminId) => {
     if (!UUID.test(id)) return invalid({ id: "Expected a snapshot UUID." });
     let slides: Array<WrapSlide> | undefined;
     if (action === "edit") {
@@ -163,7 +161,7 @@ export function writeWrapSnapshot(
 }
 
 export function writeWrapSettings(request: NextRequest) {
-  return withAdminWrite(request, async (database) => {
+  return withAdminWrite(request, "wrap.publish", async (database) => {
     const settings = parseSettings(await readBody(request));
     if (!settings)
       return invalid({
