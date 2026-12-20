@@ -2,6 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useState, type ButtonHTMLAttributes } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
@@ -63,14 +64,19 @@ export function BoardScreen() {
       <HomeHeader
         className="mt-0"
         left={
-          // TRACKED-IT-238: link it to /leaderboard once that page exists.
-          <Image
-            src="/images/board/trophy.svg"
-            alt=""
-            width={28}
-            height={29}
-            className="ml-2"
-          />
+          // 44px, so it is easy to tap.
+          <Link
+            href="/leaderboard"
+            aria-label="อันดับ Gear ของทุกบ้าน"
+            className="focus-visible:outline-neon-cyan flex size-11 items-center justify-center rounded-full focus-visible:outline-2"
+          >
+            <Image
+              src="/images/board/trophy.svg"
+              alt=""
+              width={28}
+              height={29}
+            />
+          </Link>
         }
       />
 
@@ -154,6 +160,7 @@ function RefreshButton({ isRefreshing, ...props }: RefreshButtonProps) {
 
 // Figma decorate button (UI page, 707:2884). The art reaches past the edge of
 // the button, so it lies on top of it instead of inside.
+// Below 360px the mascot is smaller, or it would cover the end of the text.
 function DecorateButton({
   disabled,
   onClick,
@@ -180,7 +187,7 @@ function DecorateButton({
         alt=""
         width={167}
         height={109}
-        className="pointer-events-none absolute top-[-27px] right-[-55px] max-w-none peer-disabled:opacity-50"
+        className="pointer-events-none absolute top-[-27px] right-[-55px] max-w-none origin-right peer-disabled:opacity-50 max-[359px]:scale-75"
       />
     </div>
   );

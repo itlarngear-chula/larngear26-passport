@@ -4,6 +4,8 @@ import Image from "next/image";
 import { preload } from "react-dom";
 import { WASTE_ITEMS } from "@/config/waste-sorting";
 import { useAuth } from "@/hooks/useAuth";
+import { useProfile } from "@/hooks/useProfile";
+import { resolveAvatarUrl } from "@/lib/camper/avatar-keys";
 import { BinRow } from "./BinRow";
 import { GameHud } from "./GameHud";
 import { HowToPlayCard } from "./HowToPlayCard";
@@ -21,6 +23,7 @@ import { useWasteSortingGame } from "./useWasteSortingGame";
  */
 export function WasteSortingGame() {
   const { user } = useAuth();
+  const { data } = useProfile();
   const {
     state,
     plays,
@@ -55,6 +58,7 @@ export function WasteSortingGame() {
           secondsLeft={state.secondsLeft}
           nickname={user?.role === "camper" ? user.nickname : null}
           isPlaying={phase === "playing"}
+          avatarUrl={resolveAvatarUrl(data?.profile.avatarKey)}
         />
         <BinRow />
 

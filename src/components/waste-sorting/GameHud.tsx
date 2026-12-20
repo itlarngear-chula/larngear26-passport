@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { DEFAULT_AVATAR_URL } from "@/lib/camper/avatar-keys";
 import { cn } from "@/lib/cn";
 
 export type GameHudProps = {
@@ -7,6 +8,7 @@ export type GameHudProps = {
   secondsLeft: number;
   nickname: string | null;
   isPlaying: boolean;
+  avatarUrl: string;
 };
 
 const PILL_STYLE =
@@ -18,6 +20,7 @@ export function GameHud({
   secondsLeft,
   nickname,
   isPlaying,
+  avatarUrl,
 }: GameHudProps) {
   return (
     <div className="absolute inset-x-0 top-0 text-[#8f5153]">
@@ -52,12 +55,14 @@ export function GameHud({
       </Link>
       <p className={`${PILL_STYLE} right-15 gap-6 pr-3 pl-17`}>
         <span className="max-w-120 truncate">{nickname}</span>
-        {/* TRACKED-IT-130: show the camper's own avatar once PR #70 is merged. */}
-        <Image
-          src="/images/login-mascot.png"
+        {/* eslint-disable-next-line @next/next/no-img-element -- may be a Supabase URL */}
+        <img
+          src={avatarUrl}
           alt=""
-          width={33}
-          height={33}
+          onError={({ currentTarget }) => {
+            if (!currentTarget.src.endsWith(DEFAULT_AVATAR_URL))
+              currentTarget.src = DEFAULT_AVATAR_URL;
+          }}
           className="size-33 rounded-full bg-white object-cover"
         />
       </p>
