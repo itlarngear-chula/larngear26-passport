@@ -14,6 +14,9 @@ import {
   type ScannedBadgePayload,
 } from "@/types/badges";
 
+// Without this, a server that never answers leaves the badges loading.
+const LOAD_TIMEOUT_MS = 10_000;
+
 interface RawErrorBody {
   error?: {
     code?: string;
@@ -179,6 +182,7 @@ export async function getMyBadges(): Promise<CamperBadgeCollectionResponse> {
   }
   return requestJson<CamperBadgeCollectionResponse>("/api/badges/me", {
     method: "GET",
+    signal: AbortSignal.timeout(LOAD_TIMEOUT_MS),
   });
 }
 

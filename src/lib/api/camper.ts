@@ -9,6 +9,8 @@ import {
 } from "@/types/camper";
 import { ApiError, apiRequest, getApiErrorMessage } from "./request";
 
+// The whole page waits for the profile, so give up and offer a retry.
+const LOAD_TIMEOUT_MS = 10_000;
 // A save that never answers would lock the form, so give up after this long.
 const SAVE_TIMEOUT_MS = 15_000;
 // Longer, for a photo on slow camp Wi-Fi.
@@ -17,7 +19,9 @@ const UPLOAD_TIMEOUT_MS = 30_000;
 const realCamperApi = {
   /** GET /api/camper/profile */
   getProfile(): Promise<CamperProfileResponse> {
-    return apiRequest<CamperProfileResponse>("/api/camper/profile");
+    return apiRequest<CamperProfileResponse>("/api/camper/profile", {
+      signal: AbortSignal.timeout(LOAD_TIMEOUT_MS),
+    });
   },
 
   /** PATCH /api/camper/profile. Throws VALIDATION_ERROR with `details`. */
