@@ -9,6 +9,7 @@ export type AdminNavIconKey =
   | "campers"
   | "houses"
   | "badges"
+  | "gear"
   | "messages"
   | "wrap"
   | "letters"
@@ -87,6 +88,14 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<AdminNavItem> = [
     icon: "badges",
     group: "camp",
     permission: "badges.read",
+  },
+  {
+    id: "gear",
+    label: "จัดการ Gear",
+    href: "/admin/gear",
+    icon: "gear",
+    group: "camp",
+    permission: "gear.read",
   },
   {
     id: "messages",
