@@ -116,6 +116,8 @@ export async function listAdminHouses() {
   const { data, error } = await authDatabase()
     .from("admin_house_overview")
     .select(HOUSE_COLUMNS)
+    // theme_key is "house-1".."house-8": list houses in camp order.
+    .order("theme_key", { nullsFirst: false })
     .order("name")
     .order("id");
   if (error) throw error;

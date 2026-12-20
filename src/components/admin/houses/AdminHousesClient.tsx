@@ -7,7 +7,10 @@ import { AdminPermissionGate } from "@/components/admin/AdminPermissionGate";
 import { AdminPageHeader, ErrorState } from "@/components/admin/ui";
 import { useAdminHouses } from "@/hooks/useAdminHouses";
 import { getAdminErrorMessage, type AdminHouse } from "@/types/admin";
-import { computeOnboardingPercent } from "./house-admin-helpers";
+import {
+  computeOnboardingPercent,
+  houseNumberFromThemeKey,
+} from "./house-admin-helpers";
 
 function OnboardingRing({ percent }: { percent: number }) {
   const radius = 16;
@@ -63,7 +66,9 @@ function HouseOverviewCard({
     house.imageReference && failedSrc !== house.imageReference
       ? house.imageReference
       : FALLBACK_HOUSE_MASCOT;
-  const houseNumber = String(index + 1).padStart(2, "0");
+  // Prefer the canonical number from theme_key; fall back to list position.
+  const number = houseNumberFromThemeKey(house.themeKey) ?? index + 1;
+  const houseNumber = String(number).padStart(2, "0");
 
   return (
     <Link
@@ -93,7 +98,7 @@ function HouseOverviewCard({
         {/* Left: Decorative House Number */}
         <div className="relative z-10 flex flex-col justify-between self-stretch py-1">
           <span className="inline-flex w-fit items-center rounded-full bg-[var(--admin-surface)]/90 px-2.5 py-0.5 text-[11px] font-bold text-[var(--admin-ink)] shadow-xs backdrop-blur-xs">
-            บ้าน {index + 1}
+            บ้าน {number}
           </span>
           <span
             aria-hidden="true"

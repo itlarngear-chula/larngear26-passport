@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { useId } from "react";
+import { ChevronDown } from "lucide-react";
 import type { AdminMessageFilters as Filters } from "@/hooks/useAdminMessages";
 import {
   ALL_HOUSES_TARGET,
@@ -30,6 +30,10 @@ const KIND_OPTIONS: Array<SelectOption> = [
   { value: "announcement", label: "ประกาศ" },
 ];
 
+/**
+ * Native <select> drawn like the Admin inputs. Native keeps full keyboard,
+ * screen reader and mobile picker support for free.
+ */
 function FilterDropdown({
   label,
   value,
@@ -42,32 +46,9 @@ function FilterDropdown({
   onChange: (value: string) => void;
 }) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-
-  const selected =
-    options.find((option) => option.value === value) ?? options[0];
-
-  useEffect(() => {
-    if (!open) return;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [open]);
 
   return (
-    <div ref={rootRef} className="relative flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5">
       <label
         htmlFor={id}
         className="text-xs font-semibold text-[var(--admin-ink-secondary,#475569)]"
@@ -75,61 +56,24 @@ function FilterDropdown({
         {label}
       </label>
 
-      <button
-        id={id}
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((prev) => !prev)}
-        className={`flex h-11 w-full items-center justify-between gap-2 rounded-xl border bg-[var(--admin-surface,#ffffff)] px-3.5 text-left text-sm font-medium text-[var(--admin-ink,#081738)] transition focus-visible:outline-2 focus-visible:outline-[var(--admin-primary,#444594)] ${
-          open
-            ? "border-[var(--admin-primary,#444594)] ring-2 ring-[var(--admin-focus-ring,rgba(68,69,148,0.2))]"
-            : "border-[var(--admin-border-strong,#dcdad0)] hover:border-[var(--admin-primary-border,#c7cbef)]"
-        }`}
-      >
-        <span className="truncate">{selected?.label ?? "ทั้งหมด"}</span>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          className="h-11 w-full cursor-pointer appearance-none truncate rounded-xl border border-[var(--admin-border-strong,#dcdad0)] bg-[var(--admin-surface,#ffffff)] pr-10 pl-3.5 text-sm font-medium text-[var(--admin-ink,#081738)] transition hover:border-[var(--admin-primary-border,#c7cbef)] focus-visible:border-[var(--admin-primary,#444594)] focus-visible:ring-2 focus-visible:ring-[var(--admin-focus-ring,rgba(68,69,148,0.2))] focus-visible:outline-none"
+        >
+          {options.map((option) => (
+            <option key={option.value || "__any__"} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
         <ChevronDown
           aria-hidden="true"
-          className={`h-4 w-4 shrink-0 text-[var(--admin-ink-muted,#64748b)] transition-transform duration-150 ${
-            open ? "rotate-180" : ""
-          }`}
+          className="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-[var(--admin-ink-muted,#64748b)]"
         />
-      </button>
-
-      {open ? (
-        <ul
-          role="listbox"
-          aria-label={label}
-          className="absolute top-full right-0 left-0 z-40 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-[var(--admin-border,#e5e3d8)] bg-[var(--admin-surface,#ffffff)] p-1.5 shadow-lg"
-        >
-          {options.map((option) => {
-            const active = option.value === value;
-            return (
-              <li key={option.value || "__any__"} role="none">
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => {
-                    onChange(option.value);
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition ${
-                    active
-                      ? "bg-[var(--admin-primary-soft,#eef0ff)] font-semibold text-[var(--admin-primary,#444594)]"
-                      : "text-[var(--admin-ink,#081738)] hover:bg-[var(--admin-surface-hover,#f3f2eb)]"
-                  }`}
-                >
-                  <span className="truncate">{option.label}</span>
-                  {active ? (
-                    <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      </div>
     </div>
   );
 }
