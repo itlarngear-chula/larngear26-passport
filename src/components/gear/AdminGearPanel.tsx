@@ -12,6 +12,7 @@ import { ADMIN_PERMISSIONS } from "@/config/admin-permissions";
 import { useAuth } from "@/hooks/useAuth";
 import { AuthError } from "@/lib/auth/errors";
 import { gearAdminClient, gearSourceLabels } from "@/lib/gear/admin-client";
+import { GearExport } from "./GearExport";
 import { GearImport } from "./GearImport";
 import { GearAdjustment, GearBaseEntry } from "./GearWriteForms";
 
@@ -175,6 +176,7 @@ function GearTables({
           <div className="space-y-1">
             <h2 className="text-lg font-semibold">ยอด Gear รายบ้าน</h2>
           </div>
+          <GearExport />
           {houses.isPending && <p role="status">กำลังโหลดยอด…</p>}
           {houses.isError && (
             <p role="alert">

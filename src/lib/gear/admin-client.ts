@@ -49,7 +49,7 @@ export class GearRequestError extends Error {
   }
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+async function gearResponse(path: string, options?: RequestInit) {
   let response: Response;
   try {
     response = await fetch("/api/admin/gear" + path, {
@@ -60,12 +60,16 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     if (options?.signal?.aborted) throw error;
     throw new AuthError("NETWORK_ERROR", null);
   }
-  if (response.ok) return response.json() as Promise<T>;
+  if (response.ok) return response;
   const code = (await response.json().catch(() => null))?.error?.code;
   if (isApiErrorCode(code)) throw new AuthError(code, response.status);
   throw new GearRequestError(
     typeof code === "string" ? code : "INTERNAL_ERROR",
   );
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  return (await gearResponse(path, options)).json() as Promise<T>;
 }
 
 function basePath(houseId: string, base: string) {
@@ -85,6 +89,9 @@ function json(method: "POST" | "PUT", body: unknown): RequestInit {
 }
 
 export const gearAdminClient = {
+  async exportCsv(period: "day1-2" | "all") {
+    return (await gearResponse("/export?period=" + period)).blob();
+  },
   baseTarget(houseId: string, base: string, signal?: AbortSignal) {
     return request<{ targetGear: number }>(basePath(houseId, base), { signal });
   },
