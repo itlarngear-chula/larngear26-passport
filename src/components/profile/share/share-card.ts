@@ -27,6 +27,10 @@ const COLORS = {
 
 export type ShareStamp = {
   label: string;
+  /** Wax colour and outline, the same as the medal on the badge page. */
+  color: string;
+  /** A CSS border-radius such as "58% 42% 55% 45% / 45% 55% 45% 55%". */
+  shape: string;
   /** The badge picture; null when the camper does not have this stamp yet. */
   image: CanvasImageSource | null;
 };
@@ -262,26 +266,119 @@ function drawDetails(
   });
 }
 
+/** Mixes two #rrggbb colours like CSS color-mix(in srgb, a w%, b). */
+function mixColor(a: string, b: string, weight: number): string {
+  const channel = (hex: string, i: number) =>
+    parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const parts = [0, 1, 2].map((i) =>
+    Math.round(channel(a, i) * weight + channel(b, i) * (1 - weight)),
+  );
+  return `rgb(${parts.join(", ")})`;
+}
+
+/** A CSS border-radius in percent, as roundRect corner radii for a w x h box. */
+function waxRadii(shape: string, w: number, h: number): Array<DOMPointInit> {
+  const [across, down = across] = shape.split("/").map((part) =>
+    part
+      .trim()
+      .split(/\s+/)
+      .map((v) => parseFloat(v) / 100),
+  );
+  return [0, 1, 2, 3].map((i) => ({ x: across[i] * w, y: down[i] * h }));
+}
+
+/**
+ * An earned stamp drawn like its medal on the badge page: the art on a white
+ * face, pressed into a blob of wax in the department's colour.
+ */
+function drawMedal(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  color: string,
+  shape: string,
+  x: number,
+  y: number,
+) {
+  const face = 19;
+  const wax = face * 1.3;
+  const ink = "#0b1438";
+
+  // The wax blob, lit from the top left.
+  ctx.save();
+  ctx.shadowColor = "rgba(3, 6, 30, 0.35)";
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 2.5;
+  const light = ctx.createRadialGradient(
+    x - wax + wax * 2 * 0.32,
+    y - wax + wax * 2 * 0.24,
+    0,
+    x - wax + wax * 2 * 0.32,
+    y - wax + wax * 2 * 0.24,
+    wax * 2,
+  );
+  light.addColorStop(0, mixColor(color, "#ffffff", 0.55));
+  light.addColorStop(0.42, color);
+  light.addColorStop(1, mixColor(color, ink, 0.7));
+  ctx.beginPath();
+  ctx.roundRect(
+    x - wax,
+    y - wax,
+    wax * 2,
+    wax * 2,
+    waxRadii(shape, wax * 2, wax * 2),
+  );
+  ctx.fillStyle = light;
+  ctx.fill();
+  ctx.restore();
+
+  // The sunken ring where the stamp pressed in.
+  ctx.beginPath();
+  ctx.arc(x, y, face * 1.12, 0, Math.PI * 2);
+  ctx.fillStyle = mixColor(color, ink, 0.85);
+  ctx.fill();
+
+  // The white face with the art.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, face, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+  const art = face * 2 * 0.86;
+  ctx.filter = "saturate(1.2) contrast(1.12)";
+  ctx.drawImage(image, x - art / 2, y - art / 2, art, art);
+  ctx.filter = "none";
+  const sheen = ctx.createRadialGradient(
+    x - face + face * 2 * 0.3,
+    y - face + face * 2 * 0.22,
+    0,
+    x - face + face * 2 * 0.3,
+    y - face + face * 2 * 0.22,
+    face * 2 * 0.28,
+  );
+  sheen.addColorStop(0, "rgba(255, 255, 255, 0.5)");
+  sheen.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = sheen;
+  ctx.fillRect(x - face, y - face, face * 2, face * 2);
+  ctx.restore();
+}
+
 function drawStamps(
   ctx: CanvasRenderingContext2D,
   font: string,
   stamps: ReadonlyArray<ShareStamp>,
 ) {
-  stamps.forEach(({ label, image }, index) => {
+  stamps.forEach(({ label, image, color, shape }, index) => {
     const x = 78.33 + (index % 3) * 98.67;
     const top = 141.8 + Math.floor(index / 3) * 79;
     const y = top + 24;
 
-    ctx.save();
-    ctx.beginPath();
     if (image) {
-      ctx.arc(x, y, 24, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.fillStyle = COLORS.peach;
-      ctx.fill();
-      ctx.drawImage(image, x - 24, y - 24, 48, 48);
+      drawMedal(ctx, image, color, shape, x, y);
     } else {
       // 16 dashes around the circle, as in Figma.
+      ctx.save();
+      ctx.beginPath();
       const step = (2 * Math.PI * 24.6) / 16;
       ctx.arc(x, y, 24.6, 0, Math.PI * 2);
       ctx.lineWidth = 1.2;
@@ -289,8 +386,8 @@ function drawStamps(
       ctx.setLineDash([step / 2, step / 2]);
       ctx.lineDashOffset = step / 4;
       ctx.stroke();
+      ctx.restore();
     }
-    ctx.restore();
 
     drawText(ctx, font, label, x, top + 61.6, {
       weight: 400,
