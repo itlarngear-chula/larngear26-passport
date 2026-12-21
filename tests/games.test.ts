@@ -62,12 +62,17 @@ test("waste sorting availability maps the optional closed API field and uses api
     globalThis.fetch = (async (input, init) => {
       requestedUrl = String(input);
       credentials = init?.credentials;
-      return Response.json({ attemptsUsed: 0, remainingAttempts: 2, closed: true });
+      return Response.json({
+        attemptsUsed: 0,
+        remainingAttempts: 2,
+        closed: true,
+      });
     }) as typeof fetch;
     assert.equal(await getWasteSortingAvailability(), "closed");
     assert.equal(requestedUrl, "/api/games/waste-sorting/attempts");
     assert.equal(credentials, "include");
-    globalThis.fetch = (async () => Response.json({ attemptsUsed: 0, remainingAttempts: 2 })) as typeof fetch;
+    globalThis.fetch = (async () =>
+      Response.json({ attemptsUsed: 0, remainingAttempts: 2 })) as typeof fetch;
     assert.equal(await getWasteSortingAvailability(), "open");
   } finally {
     globalThis.fetch = previousFetch;
@@ -93,13 +98,29 @@ test("Wordle closes only when every daily puzzle is closed and bonus is locked",
         awardsGear: false,
         submission: null,
       })),
-      bonus: { state: bonus, pattern: [], totalLength: 0, hint: null, guesses: [], solvedAt: null },
+      bonus: {
+        state: bonus,
+        pattern: [],
+        totalLength: 0,
+        hint: null,
+        guesses: [],
+        solvedAt: null,
+      },
     });
-    globalThis.fetch = (async () => Response.json(status(["closed", "closed", "closed", "open"], "locked"))) as typeof fetch;
+    globalThis.fetch = (async () =>
+      Response.json(
+        status(["closed", "closed", "closed", "open"], "locked"),
+      )) as typeof fetch;
     assert.equal(await getWordleAvailability(), "open");
-    globalThis.fetch = (async () => Response.json(status(["closed", "closed", "closed", "closed"], "unlocked"))) as typeof fetch;
+    globalThis.fetch = (async () =>
+      Response.json(
+        status(["closed", "closed", "closed", "closed"], "unlocked"),
+      )) as typeof fetch;
     assert.equal(await getWordleAvailability(), "open");
-    globalThis.fetch = (async () => Response.json(status(["closed", "closed", "closed", "closed"], "locked"))) as typeof fetch;
+    globalThis.fetch = (async () =>
+      Response.json(
+        status(["closed", "closed", "closed", "closed"], "locked"),
+      )) as typeof fetch;
     assert.equal(await getWordleAvailability(), "closed");
   } finally {
     globalThis.fetch = previousFetch;

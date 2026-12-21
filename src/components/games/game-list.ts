@@ -16,7 +16,7 @@ export const GAME_LIST: ReadonlyArray<GameListItem> = [
     title: "เพราะความจริงน่ะ มีเพียงถังเดียวเท่านั้น!",
     href: "/games/waste-sorting",
     artwork: "waste",
-    ready: false,
+    ready: true,
   },
   {
     id: "wordle",
