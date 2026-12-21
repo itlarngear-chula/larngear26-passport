@@ -65,6 +65,8 @@ interface WrapCanvasProps {
 /**
  * Scales the exact 402x736 Figma slide artboard proportionally to fill any
  * portrait mobile viewport or desktop phone frame without clipping or distortion.
+ * Uses `overflow: clip`, not `hidden`: art that bleeds past the edge (the
+ * closed envelope button) must not let focus scroll the canvas sideways.
  */
 export function WrapCanvas({
   backgroundColor,
@@ -99,7 +101,7 @@ export function WrapCanvas({
       ref={containerRef}
       role="region"
       aria-label={ariaLabel}
-      className="relative h-full w-full overflow-hidden"
+      className="relative h-full w-full overflow-clip"
       style={{ backgroundColor }}
     >
       <div

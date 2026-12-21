@@ -1,3 +1,4 @@
+import { WRAP_PLACEHOLDERS } from "@/config/wrap-placeholders";
 import type {
   AdminHouseWrapDetail,
   AdminWrapSettings,
@@ -177,8 +178,7 @@ const HOUSE_STATS_SEED: ReadonlyArray<{
   { badges: 62, points: 7890, messages: 141 },
 ];
 
-const DEFAULT_STAFF_LETTER_TEXT =
-  "“ขอบคุณน้อง ๆ ทุกคนที่ตั้งใจทำกิจกรรม และสร้างเสียงหัวเราะให้บ้านของเรา พี่ดีใจนะที่ได้รู้จักทุกคน และหวังว่าค่ายนี้จะเป็นอีกหนึ่งความทรงจำดี ๆ ของน้อง ๆ นะ”";
+const DEFAULT_STAFF_LETTER_TEXT = WRAP_PLACEHOLDERS.staffLetterText;
 
 export function createMockHouseSlides(
   house: WrapHouseSummary,
@@ -224,17 +224,17 @@ export function createMockHouseSlides(
     {
       id: `slide-${houseIndex + 1}-staff-letter`,
       type: "staff_letter",
-      teaser: "4 วันอาจดูสั้น แต่สำหรับพี่ มันมีความหมายมากนะ",
+      teaser: "4 วันอาจดูสั้น\nแต่สำหรับพี่\nมันมีความหมายมากนะ",
       tapHint: "แตะเพื่อเปิดอ่านจดหมาย",
       text: DEFAULT_STAFF_LETTER_TEXT,
-      signoff: `— จากพี่ ๆ บ้าน${house.name}`,
+      signoff: `${WRAP_PLACEHOLDERS.staffLetterSignoffPrefix}${house.name}`,
     },
     {
       id: `slide-${houseIndex + 1}-closing`,
       type: "closing",
       title: "จากดาวคนละดวง",
       subtitle: "สู่กลุ่มดาวเดียวกัน",
-      message: "ขอบคุณที่มาเป็นส่วนหนึ่ง ของเรื่องราวของเรา",
+      message: "ขอบคุณที่มาเป็นส่วนหนึ่ง\nของเรื่องราวของเรา",
     },
   ];
 }

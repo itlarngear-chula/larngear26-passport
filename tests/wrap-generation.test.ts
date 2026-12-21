@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
+import { ADMIN_WRAP_LIMITS } from "@/components/wrap/admin/wrap-admin-validation";
 import { buildWrapDraftSlides, generateWrapDrafts } from "@/lib/wrap/generate";
 import { isKnownWrapSlide, type WrapSlide } from "@/types/wrap";
 
@@ -48,6 +49,20 @@ test("Wrap generation preserves zero and uses configured camp duration", () => {
     3,
   );
   assert.throws(() => buildWrapDraftSlides({ ...stats, badgeCount: -1 }));
+});
+
+test("Wrap generation uses the Figma staff letter copy and Linear signoff", () => {
+  const letter = buildWrapDraftSlides({
+    house_id: "house",
+    house_name: "บาซิล",
+    game_points: 1,
+    message_count: 1,
+    camp_days: 4,
+    badgeCount: 1,
+  }).find((slide) => slide.type === "staff_letter");
+  assert.equal(letter?.signoff, "— จากพี่ ๆ บ้านบาซิล");
+  assert.match(letter?.text ?? "", /^“ขอบคุณน้อง ๆ ทุกคนที่ตั้งใจทำกิจกรรม/);
+  assert.ok((letter?.text.length ?? 0) <= ADMIN_WRAP_LIMITS.staffLetterTextMax);
 });
 
 test("Wrap generation reads badge totals for the target houses and preserves zero", async () => {
