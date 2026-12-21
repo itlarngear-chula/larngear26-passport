@@ -6,7 +6,6 @@ import {
   BarChart3,
   ChevronRight,
   Flag,
-  Mail,
   RefreshCw,
   Upload,
 } from "lucide-react";
@@ -100,10 +99,6 @@ export function AdminDashboardClient() {
   );
 
   const canImport = hasAdminRolePermission(adminRole, "campers.import");
-  const canModerateLetters = hasAdminRolePermission(
-    adminRole,
-    "letters.moderate",
-  );
   const canEditWrap = hasAdminRolePermission(adminRole, "wrap.edit");
   const canReadHouses = hasAdminRolePermission(adminRole, "houses.read");
 
@@ -134,8 +129,8 @@ export function AdminDashboardClient() {
           }
         />
 
-        {/* Row 1: 4 Per-Card Isolated Summary KPIs */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {/* Row 1: 3 Per-Card Isolated Summary KPIs */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {/* Card 1: Campers */}
           <div className="rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5">
             <p className="text-xs font-semibold text-[var(--admin-ink-muted)]">
@@ -234,52 +229,6 @@ export function AdminDashboardClient() {
                   className="mt-3 inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--admin-primary)] hover:underline"
                 >
                   <span>จัดการข้อความ</span>
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </>
-            )}
-          </div>
-
-          {/* Card 4: Letters awaiting review */}
-          <div
-            className={`rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] p-5 ${
-              data && data.lettersAwaitingReview > 0
-                ? "border-l-4 border-l-[var(--admin-warning)]"
-                : ""
-            }`}
-          >
-            <p className="text-xs font-semibold text-[var(--admin-ink-muted)]">
-              จดหมายรอตรวจ
-            </p>
-            {isLoading ? (
-              <div className="mt-3 space-y-2">
-                <div className="h-8 w-16 animate-pulse rounded-lg bg-[var(--admin-skeleton)]" />
-                <div className="h-3.5 w-28 animate-pulse rounded bg-[var(--admin-skeleton)]" />
-              </div>
-            ) : hasGlobalError || !data || !data.sources.letters ? (
-              <CardErrorFallback
-                message={
-                  data && !data.sources.letters
-                    ? "แหล่งข้อมูลจดหมายยังไม่พร้อม"
-                    : "โหลดตัวเลขนี้ไม่สำเร็จ"
-                }
-                onRetry={retry}
-              />
-            ) : (
-              <>
-                <p className="mt-2 text-3xl font-extrabold text-[var(--admin-ink)]">
-                  {data.lettersAwaitingReview.toLocaleString()}
-                </p>
-                <p className="mt-1 text-xs text-[var(--admin-ink-muted)]">
-                  {data.lettersAwaitingReview === 0
-                    ? "ไม่มีจดหมายค้างตรวจ"
-                    : "รอตรวจสอบเนื้อหา"}
-                </p>
-                <Link
-                  href="/admin/letters"
-                  className="mt-3 inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--admin-primary)] hover:underline"
-                >
-                  <span>ไปตรวจ</span>
                   <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </>
@@ -481,24 +430,6 @@ export function AdminDashboardClient() {
                 aria-hidden="true"
               />
               <span>นำเข้าผู้เข้าค่าย</span>
-            </Link>
-          ) : null}
-
-          {canModerateLetters ? (
-            <Link
-              href="/admin/letters"
-              className="flex items-center gap-2.5 rounded-2xl border border-[var(--admin-border)] bg-[var(--admin-surface)] px-4 py-3.5 text-xs font-bold text-[var(--admin-ink)] transition hover:border-[var(--admin-primary-border)] hover:bg-[var(--admin-surface-subtle)]"
-            >
-              <Mail
-                className="h-4 w-4 text-[var(--admin-primary)]"
-                aria-hidden="true"
-              />
-              <span>
-                ตรวจจดหมาย
-                {data && data.lettersAwaitingReview > 0
-                  ? ` ${data.lettersAwaitingReview} ฉบับ`
-                  : ""}
-              </span>
             </Link>
           ) : null}
 
