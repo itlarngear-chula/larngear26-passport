@@ -72,12 +72,19 @@ with attempts as (
   cross join generate_series(0,2) d(day_offset)
   cross join (values (1,time '10:00'),(2,time '11:00'),(3,time '23:59:45')) r(attempt_no,start_time)
   where c.id in ('${camperA}','${camperB}')
+    and (r.attempt_no < 3 or d.day_offset = 2)
   returning id, attempt_number, started_at
 )
 insert into public.waste_sorting_results(attempt_id,final_score,submitted_at)
 select id,case attempt_number when 1 then 2500 when 2 then 1000 else 5000 end,
        started_at+interval '32 seconds'
 from attempts;`);
+
+assert.equal(
+  sql(`select string_agg(best_score::text, ',' order by completed_on)
+from public.waste_sorting_daily_best where camper_id='${camperA}'`),
+  "2500,2500,2500,5000",
+);
 
 async function session(id, role) {
   const response = NextResponse.json({});
