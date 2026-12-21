@@ -2,7 +2,6 @@
 
 import { RefreshCw } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useState, type ButtonHTMLAttributes } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
@@ -11,6 +10,7 @@ import { useAnnouncements } from "@/hooks/useAnnouncements";
 import { useTree } from "@/hooks/useMessages";
 import { cn } from "@/lib/cn";
 import { Announcements } from "./Announcements";
+import { BoardBackground } from "./BoardBackground";
 import { ChristmasTreeBoard } from "./ChristmasTreeBoard";
 import { MessageComposer } from "./MessageComposer";
 import { HomeBottomNavigation } from "../home/HomeBottomNavigation";
@@ -49,36 +49,11 @@ export function BoardScreen() {
   }
 
   return (
-    // bg-background-900 shows until the sky loads; its top is that navy too.
+    // bg-background-900 shows until the background images load.
     <main className="bg-background-900 relative isolate flex min-h-dvh flex-1 flex-col overflow-x-clip">
-      {/* Figma night sky. Covers the page; the moon and stars stay at the top. */}
-      <Image
-        src="/images/board/sky.jpg"
-        alt=""
-        fill
-        loading="eager"
-        sizes="100vw"
-        className="pointer-events-none -z-10 object-cover object-top"
-      />
+      <BoardBackground />
       <h1 className="sr-only">ต้นคริสต์มาส</h1>
-      <HomeHeader
-        className="mt-0"
-        left={
-          // 44px, so it is easy to tap.
-          <Link
-            href="/leaderboard"
-            aria-label="อันดับ Gear ของทุกบ้าน"
-            className="focus-visible:outline-neon-cyan flex size-11 items-center justify-center rounded-full focus-visible:outline-2"
-          >
-            <Image
-              src="/images/board/trophy.svg"
-              alt=""
-              width={28}
-              height={29}
-            />
-          </Link>
-        }
-      />
+      <HomeHeader className="mt-0" />
 
       <div className="px-6 pt-4">
         <Announcements />
