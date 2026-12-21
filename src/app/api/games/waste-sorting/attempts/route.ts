@@ -8,6 +8,22 @@ import {
 } from "@/lib/auth/guards";
 import { authDatabase } from "@/lib/auth/session";
 
+/** Days after camp start when new rounds stop (Day 3 ends at 23:59 Bangkok). */
+const PLAY_DAYS = 3;
+
+/**
+ * True once the Bangkok date reaches camp start + 3 days. Mirrors the
+ * `enforce_waste_sorting_start_window` trigger, which refuses the start.
+ */
+export function isWasteSortingClosed(campStartDate: string, now = new Date()) {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+  }).format(now);
+  const closesOn = new Date(`${campStartDate}T00:00:00Z`);
+  closesOn.setUTCDate(closesOn.getUTCDate() + PLAY_DAYS);
+  return today >= closesOn.toISOString().slice(0, 10);
+}
+
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -16,15 +32,26 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   try {
-    const { data: status, error } = await authDatabase()
-      .rpc("get_waste_sorting_attempt_status", { p_camper_id: auth.user.id })
-      .single<{ attempts_used: number; remaining_attempts: number }>();
-    if (error) throw error;
+    const database = authDatabase();
+    const [statusResult, configResult] = await Promise.all([
+      database
+        .rpc("get_waste_sorting_attempt_status", { p_camper_id: auth.user.id })
+        .single<{ attempts_used: number; remaining_attempts: number }>(),
+      database
+        .from("gear_config")
+        .select("camp_start_date")
+        .eq("singleton", true)
+        .single<{ camp_start_date: string }>(),
+    ]);
+    if (statusResult.error) throw statusResult.error;
+    if (configResult.error) throw configResult.error;
+    const status = statusResult.data;
 
     return NextResponse.json(
       {
         attemptsUsed: status.attempts_used,
         remainingAttempts: status.remaining_attempts,
+        closed: isWasteSortingClosed(configResult.data.camp_start_date),
       },
       { headers: AUTH_NO_STORE },
     );

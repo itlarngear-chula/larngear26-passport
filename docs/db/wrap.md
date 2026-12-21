@@ -8,7 +8,7 @@ the publishing actor references `public.admins.id`.
 | Table            | Columns                                                                                                                                                                                                                 |
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `wrap_snapshots` | `id` (UUID), `house_id` (house UUID), `version` (positive integer), `status` (draft, published, or archived), `slides` (ordered JSONB array), `generated_at`, `published_at`, `published_by` (admin UUID), `updated_at` |
-| `wrap_settings`  | `id` (singleton key, always 1), `is_open` (defaults to false), `opens_at` (optional timestamp)                                                                                                                          |
+| `wrap_settings`  | `id` (singleton key, always 1), `is_open` (defaults to false), `opens_at` (optional timestamp). Migration `20261221140000` sets them to open at 2026-12-24 23:59 Asia/Bangkok (IT-102) if Admin has not set them        |
 
 PostgreSQL enforces unique versions per house and at most one published snapshot
 per house. Archive the current snapshot and publish its replacement in the same

@@ -60,7 +60,7 @@ export function useWasteSortingGame() {
   const hasUnsavedScore =
     result !== null && (saveStatus === "saving" || saveStatus === "failed");
 
-  // The API does not send `closed` yet, so a refused start counts as well.
+  // A refused start also counts, in case the game closes between polls.
   const isClosed =
     data?.closed === true || startError?.code === "WASTE_SORTING_CLOSED";
   const playsLeft = data?.remainingAttempts ?? 0;

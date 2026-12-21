@@ -14,7 +14,7 @@ Call these endpoints from the Passport app with the Camper session cookie. POST 
 
 ### Read today's quota
 
-`GET /api/games/waste-sorting/attempts` returns `{ "attemptsUsed": 0, "remainingAttempts": 3 }` for a Camper with no attempts today. Use `remainingAttempts` for the Start and Replay labels. The request can be repeated after a result submission, page reload, or `ATTEMPT_LIMIT_REACHED`.
+`GET /api/games/waste-sorting/attempts` returns `{ "attemptsUsed": 0, "remainingAttempts": 3, "closed": false }` for a Camper with no attempts today. Use `remainingAttempts` for the Start and Replay labels. `closed` becomes `true` once Day 3 ends (the Asia/Bangkok date reaches `gear_config.camp_start_date` + 3); then disable Start and Replay and show that the game is closed. A Start after that returns `409 WASTE_SORTING_CLOSED`. The request can be repeated after a result submission, page reload, or `ATTEMPT_LIMIT_REACHED`.
 
 ### Start an attempt
 
