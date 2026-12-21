@@ -1,29 +1,9 @@
-import { getHouseTheme } from "@/config/house-themes";
 import { cn } from "@/lib/cn";
 import type { LeaderboardHouse } from "@/types/leaderboard";
+import { HouseLogo } from "./HouseLogo";
 import { formatGear } from "./leaderboard-view";
 
 export const OWN_HOUSE_LABEL = "บ้านของคุณ";
-
-/** Theme-colour circle; mascot artwork can replace it later. */
-export function HouseDot({
-  themeKey,
-  className,
-}: {
-  themeKey: string | null;
-  className?: string;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "border-plain-cream/70 block shrink-0 rounded-full border-2",
-        className,
-      )}
-      style={{ backgroundColor: getHouseTheme(themeKey).tokens.primary }}
-    />
-  );
-}
 
 /** Replays its glow whenever `changeKey` changes. */
 export function ChangeFlash({ changeKey }: { changeKey: string }) {
@@ -48,16 +28,15 @@ export function LeaderboardRow({
   return (
     <li
       className={cn(
-        "border-plain-lavender/60 relative flex items-center gap-4 border-t px-3 py-3",
-        isOwn &&
-          "ring-neon-cyan rounded-xl border-transparent bg-white/5 ring-2",
+        "border-plain-lavender/70 relative flex items-center gap-3 border-t px-3 py-2",
+        isOwn && "ring-neon-cyan rounded-xl bg-white/5 ring-2",
       )}
     >
       {changed && <ChangeFlash changeKey={`${house.gear}-${house.rank}`} />}
-      <span className="text-th-h2 text-plain-cream w-8 shrink-0 text-center tabular-nums">
+      <span className="text-plain-cream w-7 shrink-0 text-center text-2xl font-bold tabular-nums">
         {house.rank}
       </span>
-      <HouseDot themeKey={house.themeKey} className="size-11" />
+      <HouseLogo themeKey={house.themeKey} className="size-11" />
       <span className="min-w-0 flex-1">
         <span className="text-th-h3 text-plain-lavender block truncate">
           บ้าน{house.houseName}
@@ -68,7 +47,7 @@ export function LeaderboardRow({
           </span>
         )}
       </span>
-      <span className="text-th-h3 text-plain-cream shrink-0 tabular-nums">
+      <span className="text-plain-cream shrink-0 text-xl font-bold tabular-nums">
         {formatGear(house.gear)}
       </span>
     </li>

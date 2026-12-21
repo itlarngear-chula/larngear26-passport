@@ -1,28 +1,38 @@
 import { cn } from "@/lib/cn";
 import type { LeaderboardHouse } from "@/types/leaderboard";
+import { HouseLogo } from "./HouseLogo";
 import { formatGear } from "./leaderboard-view";
-import { ChangeFlash, HouseDot, OWN_HOUSE_LABEL } from "./LeaderboardRow";
+import { ChangeFlash, OWN_HOUSE_LABEL } from "./LeaderboardRow";
 
-// Draft frame: 2nd left, 1st centre and tallest, 3rd right. DOM order stays
-// 1, 2, 3 for screen readers; `order` sets the visual position.
+// Figma leaderboard: 2nd left, 1st centre and tallest, 3rd right. DOM order
+// stays 1, 2, 3 for screen readers; `order` sets the visual position.
 const PLACES = [
   {
     rank: 1,
     order: "order-2",
-    height: "h-[168px]",
-    fill: "from-plain-peach via-plain-pink-light to-plain-lavender",
+    height: "h-[154px]",
+    logo: "size-[52px]",
+    medal: "h-[60px] w-[52px]",
+    corners: "rounded-t-2xl",
+    fill: "from-[#fde9d6] via-plain-pink-light to-[#c7a6ef]",
   },
   {
     rank: 2,
     order: "order-1",
-    height: "h-[132px]",
-    fill: "from-plain-blush to-plain-lavender",
+    height: "h-[124px]",
+    logo: "size-10",
+    medal: "h-11 w-[38px]",
+    corners: "rounded-t-xl rounded-bl-2xl",
+    fill: "from-[#ecc8f2] to-[#a99be8]",
   },
   {
     rank: 3,
     order: "order-3",
-    height: "h-[118px]",
-    fill: "from-plain-peach to-plain-mint",
+    height: "h-[104px]",
+    logo: "size-7",
+    medal: "h-10 w-[35px]",
+    corners: "rounded-t-xl rounded-br-2xl",
+    fill: "from-[#fbf3b5] to-[#8eeaa0]",
   },
 ] as const;
 
@@ -37,7 +47,7 @@ export function LeaderboardPodium({
   changedIds: Set<string>;
 }) {
   return (
-    <ol className="flex items-end gap-1.5 px-2 pt-4 pb-4">
+    <ol className="flex items-end justify-center gap-1 pb-4">
       {PLACES.map((place) => {
         const house = podium.find((entry) => entry.rank === place.rank);
         if (!house) return null;
@@ -47,43 +57,75 @@ export function LeaderboardPodium({
             key={house.houseId}
             className={cn(
               "flex min-w-0 flex-1 flex-col items-center",
+              place.rank === 1 ? "max-w-24" : "max-w-22",
               place.order,
             )}
           >
-            <HouseDot
-              themeKey={house.themeKey}
-              className="relative z-10 -mb-6 size-12"
-            />
+            <span className="text-th-h3 text-plain-lavender pb-0.5 text-center whitespace-nowrap">
+              บ้าน{house.houseName}
+            </span>
             <div
               className={cn(
-                "text-background-800 relative flex w-full flex-col items-center justify-end gap-0.5 rounded-t-2xl bg-gradient-to-br px-1 pt-8 pb-3 text-center",
+                "relative flex w-full flex-col items-center gap-0.5 bg-gradient-to-b px-1 pt-1.5",
                 place.height,
+                place.corners,
                 place.fill,
-                isOwn &&
-                  "ring-neon-cyan ring-offset-background-800 ring-2 ring-offset-2",
               )}
             >
               {changedIds.has(house.houseId) && (
                 <ChangeFlash changeKey={`${house.gear}-${house.rank}`} />
               )}
-              <span className="text-th-h1 leading-none tabular-nums">
-                {house.rank}
-              </span>
-              <span className="text-body-sm w-full truncate font-semibold">
-                บ้าน{house.houseName}
-              </span>
-              <span className="text-body-sm font-bold tabular-nums">
+              <HouseLogo themeKey={house.themeKey} className={place.logo} />
+              <span className="text-plain-cream text-xl leading-none font-bold tabular-nums [text-shadow:0_1px_3px_rgb(8_23_56/0.45)]">
                 {formatGear(house.gear)}
               </span>
-              {isOwn && (
-                <span className="text-caption font-semibold">
-                  {OWN_HOUSE_LABEL}
-                </span>
-              )}
+              <RankMedal rank={house.rank} className={place.medal} />
+              {isOwn && <span className="sr-only">{OWN_HOUSE_LABEL}</span>}
             </div>
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** Figma hexagon medal with a ribbon; the rank sits in the middle. */
+function RankMedal({ rank, className }: { rank: number; className: string }) {
+  return (
+    <svg
+      viewBox="0 0 40 46"
+      className={cn(
+        "text-plain-cream mt-auto mb-1.5 shrink-0 drop-shadow-[0_1px_2px_rgb(8_23_56/0.25)]",
+        className,
+      )}
+      role="img"
+      aria-label={`อันดับ ${rank}`}
+    >
+      <path d="M12 30 8 44l6-3 4 5 2-14z" fill="currentColor" opacity="0.6" />
+      <path d="M28 30l4 14-6-3-4 5-2-14z" fill="currentColor" opacity="0.6" />
+      <path
+        d="M20 2 36 11v18l-16 9-16-9V11z"
+        fill="currentColor"
+        fillOpacity="0.25"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M20 9.5 23 17l7.5 3-7.5 3-3 7.5-3-7.5-7.5-3 7.5-3z"
+        fill="currentColor"
+        opacity="0.55"
+      />
+      <text
+        x="20"
+        y="24.5"
+        textAnchor="middle"
+        fontSize="14"
+        fontWeight="700"
+        fill="#9a6fc0"
+      >
+        {rank}
+      </text>
+    </svg>
   );
 }

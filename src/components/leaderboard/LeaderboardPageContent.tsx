@@ -1,8 +1,10 @@
 "use client";
 
 import { ChevronLeft, RefreshCw } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { HomeHeader } from "@/components/home/HomeHeader";
 import { Button } from "@/components/ui/Button";
 import { fireConfetti } from "@/components/ui/confetti";
 import { useLeaderboard } from "@/hooks/useLeaderboard";
@@ -57,73 +59,101 @@ export function LeaderboardPageContent() {
 
   return (
     <div className="mx-auto flex w-full max-w-[402px] flex-1 flex-col pb-10">
-      <header className="bg-background-400 flex h-14 items-center px-2">
-        <Link
-          href="/"
-          aria-label="กลับหน้าหลัก"
-          className="text-plain-cream focus-visible:outline-neon-cyan inline-flex size-12 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 [&_svg]:size-8"
-        >
-          <ChevronLeft />
-        </Link>
-      </header>
+      <HomeHeader
+        className="mt-0"
+        left={
+          <Link
+            href="/"
+            aria-label="กลับหน้าหลัก"
+            className="text-plain-cream focus-visible:outline-neon-cyan inline-flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 [&_svg]:size-8"
+          >
+            <ChevronLeft />
+          </Link>
+        }
+      />
 
-      <h1 className="font-en-display text-plain-cream mt-8 text-center text-4xl font-bold">
-        leader board
+      <h1 className="text-plain-cream mt-6 flex items-center justify-center gap-2 text-[32px] leading-tight font-bold">
+        <Image src="/images/board/trophy.svg" alt="" width={34} height={35} />
+        Leaderboard
       </h1>
 
-      <section
-        aria-label="อันดับ Gear ของทุกบ้าน"
-        className="border-plain-lavender bg-background-800 mx-5 mt-6 rounded-2xl border-2 px-4 py-4"
-      >
-        {data ? (
-          <>
-            {error && (
-              <p
-                role="status"
-                className="text-body-sm text-plain-peach mb-2 flex items-center justify-between gap-2"
-              >
-                อัปเดตไม่สำเร็จ กำลังแสดงข้อมูลล่าสุด
-                <button
-                  type="button"
-                  onClick={() => void refetch()}
-                  disabled={isFetching}
-                  className="focus-visible:outline-neon-cyan inline-flex items-center gap-1 underline focus-visible:outline-2"
+      <div className="relative mx-5 mt-5">
+        {/* Figma decorations around the card; purely visual. */}
+        <Image
+          src="/images/board/decorate-stars.webp"
+          alt=""
+          width={93}
+          height={61}
+          className="pointer-events-none absolute -top-7 -left-6 z-10"
+        />
+        <Image
+          src="/images/board/decorate-mascot.webp"
+          alt=""
+          width={150}
+          height={98}
+          className="pointer-events-none absolute top-40 -right-16 z-10 max-w-none"
+        />
+        <Image
+          src="/images/board/me-star.png"
+          alt=""
+          width={70}
+          height={52}
+          className="pointer-events-none absolute -bottom-6 -left-5 z-10"
+        />
+        <section
+          aria-label="อันดับ Gear ของทุกบ้าน"
+          className="border-plain-lavender bg-background-800 relative rounded-md border-2 px-4 pt-5 pb-4"
+        >
+          {data ? (
+            <>
+              {error && (
+                <p
+                  role="status"
+                  className="text-body-sm text-plain-peach mb-2 flex items-center justify-between gap-2"
                 >
-                  <RefreshCw aria-hidden className="size-4" />
-                  ลองใหม่
-                </button>
-              </p>
-            )}
-            <Ranking
-              houses={data.houses}
-              ownHouseId={data.ownHouseId}
-              changedIds={changedIds}
-            />
-          </>
-        ) : error ? (
-          <div
-            role="alert"
-            className="flex flex-col items-center gap-4 py-10 text-center"
-          >
-            <p className="text-body text-plain-cream">
-              โหลดอันดับไม่สำเร็จ
-              <span className="text-body-sm text-plain-lavender block">
-                {getApiErrorMessage(error)}
-              </span>
-            </p>
-            <Button
-              size="md"
-              variant="navy"
-              onClick={() => void refetch()}
-              disabled={isFetching}
+                  อัปเดตไม่สำเร็จ กำลังแสดงข้อมูลล่าสุด
+                  <button
+                    type="button"
+                    onClick={() => void refetch()}
+                    disabled={isFetching}
+                    className="focus-visible:outline-neon-cyan inline-flex items-center gap-1 underline focus-visible:outline-2"
+                  >
+                    <RefreshCw aria-hidden className="size-4" />
+                    ลองใหม่
+                  </button>
+                </p>
+              )}
+              <Ranking
+                houses={data.houses}
+                ownHouseId={data.ownHouseId}
+                changedIds={changedIds}
+              />
+            </>
+          ) : error ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center gap-4 py-10 text-center"
             >
-              ลองใหม่
-            </Button>
-          </div>
-        ) : (
-          <LeaderboardSkeleton busy={isLoading} />
-        )}
-      </section>
+              <p className="text-body text-plain-cream">
+                โหลดอันดับไม่สำเร็จ
+                <span className="text-body-sm text-plain-lavender block">
+                  {getApiErrorMessage(error)}
+                </span>
+              </p>
+              <Button
+                size="md"
+                variant="navy"
+                onClick={() => void refetch()}
+                disabled={isFetching}
+              >
+                ลองใหม่
+              </Button>
+            </div>
+          ) : (
+            <LeaderboardSkeleton busy={isLoading} />
+          )}
+        </section>
+      </div>
     </div>
   );
 }
