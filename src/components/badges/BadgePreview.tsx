@@ -1,5 +1,6 @@
 "use client";
 
+import { Share } from "lucide-react";
 import Link from "next/link";
 import { CardArt } from "@/components/profile/CardArt";
 import { useMyBadges } from "@/hooks/useBadges";
@@ -12,6 +13,8 @@ export interface BadgePreviewProps {
   onViewAll?: () => void;
   /** Optional fallback href when `onViewAll` is not supplied (e.g. `/profile?tab=badges`). */
   viewAllHref?: string;
+  /** Called when the camper taps "แชร์". Shows the share button when set. */
+  onShare?: () => void;
 }
 
 /**
@@ -20,6 +23,7 @@ export interface BadgePreviewProps {
 export function BadgePreview({
   onViewAll,
   viewAllHref = "/profile?tab=badges",
+  onShare,
 }: BadgePreviewProps) {
   const { data, isLoading, error, refetch } = useMyBadges();
 
@@ -68,7 +72,8 @@ export function BadgePreview({
   return (
     <section className="relative isolate overflow-hidden rounded-2xl border border-[#dbbcf5]/20 bg-[#171b4a]/85 p-4 text-[#feffed]">
       <CardArt variant="corners" />
-      <div className="flex items-center justify-between gap-2">
+      {/* gap-1 and nowrap: on a 320px screen everything stays on one line. */}
+      <div className="flex items-center justify-between gap-1">
         <div className="flex items-baseline gap-2">
           <h2 className="text-base font-bold text-[#feffed]">เหรียญตรา</h2>
           <span className="text-sm font-semibold text-[#dbbcf5]">
@@ -76,22 +81,41 @@ export function BadgePreview({
           </span>
         </div>
 
-        {onViewAll ? (
-          <button
-            type="button"
-            onClick={onViewAll}
-            className="text-xs font-medium text-[#b3cee9] underline-offset-2 transition hover:text-[#feffed] hover:underline"
-          >
-            ดูทั้งหมด
-          </button>
-        ) : (
-          <Link
-            href={viewAllHref}
-            className="text-xs font-medium text-[#b3cee9] underline-offset-2 transition hover:text-[#feffed] hover:underline"
-          >
-            ดูทั้งหมด
-          </Link>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onShare ? (
+            <>
+              {/* before: makes the area to tap 44px high, without reaching
+                  "ดูทั้งหมด". */}
+              <button
+                type="button"
+                aria-label="แชร์โปรไฟล์"
+                onClick={onShare}
+                className="border-neon-magenta/65 bg-neon-magenta/25 text-plain-pink-light hover:bg-neon-magenta/40 focus-visible:outline-neon-cyan relative flex items-center gap-1 rounded-full border px-2.25 py-0.5 text-xs font-medium whitespace-nowrap transition before:absolute before:-inset-y-2.75 before:-right-0.75 before:-left-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <Share aria-hidden className="size-3.25" strokeWidth={2.4} />
+                แชร์
+              </button>
+              <span aria-hidden className="h-3 w-px bg-[#b3cee9]/40" />
+            </>
+          ) : null}
+
+          {onViewAll ? (
+            <button
+              type="button"
+              onClick={onViewAll}
+              className="text-xs font-medium whitespace-nowrap text-[#b3cee9] underline-offset-2 transition hover:text-[#feffed] hover:underline"
+            >
+              ดูทั้งหมด
+            </button>
+          ) : (
+            <Link
+              href={viewAllHref}
+              className="text-xs font-medium whitespace-nowrap text-[#b3cee9] underline-offset-2 transition hover:text-[#feffed] hover:underline"
+            >
+              ดูทั้งหมด
+            </Link>
+          )}
+        </div>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5">
