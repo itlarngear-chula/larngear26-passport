@@ -1,12 +1,20 @@
 import Image from "next/image";
 import { SponsorBackground } from "@/components/home/SponsorBackground";
 
-const FIRST_ROW_SPONSOR = {
+const FIRST_ROW_SPONSORS = [
+  {
+    src: "/images/sponsor/lactasoy.webp",
+    alt: "Lactasoy",
+    width: 170,
+    height: 89,
+  },
+  {
   src: "/images/sponsor/sprinkle.webp",
   alt: "Sprinkle",
-  width: 240,
-  height: 58,
-};
+    width: 170,
+    height: 41,
+  },
+] as const;
 
 const SECOND_ROW_SPONSORS = [
   {
@@ -29,6 +37,13 @@ const THIRD_ROW_SPONSOR = {
   alt: "Kohkae",
   width: 168,
   height: 220,
+};
+
+const FOURTH_ROW_SPONSOR = {
+  src: "/images/sponsor/kohkae.webp",
+  alt: "Kohkae",
+  width: 250,
+  height: 58,
 };
 
 type Sponsor = {
@@ -66,7 +81,11 @@ export function HomeSponsorsSection() {
           สนับสนุนโดย
         </h2>
         <div className="flex w-full flex-col items-center justify-center gap-6">
-          <SponsorLogo {...FIRST_ROW_SPONSOR} />
+          <div className="flex items-center justify-center gap-4">
+            {FIRST_ROW_SPONSORS.map((sponsor) => (
+              <SponsorLogo key={sponsor.alt} {...sponsor} />
+            ))}
+          </div>
           <div className="flex justify-center gap-4.5">
             {SECOND_ROW_SPONSORS.map((sponsor) => (
               <SponsorLogo key={sponsor.alt} {...sponsor} />

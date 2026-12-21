@@ -42,6 +42,9 @@ const alexBrush = Alex_Brush({
 export const metadata: Metadata = {
   title: "LG26 Passport",
   description: "Passport application for Larngear 26.",
+  icons: {
+    icon: "/images/passport-icon.png",
+  },
 };
 
 type RootLayoutProps = Readonly<{
