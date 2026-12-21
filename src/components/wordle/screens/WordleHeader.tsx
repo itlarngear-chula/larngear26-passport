@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import { DEFAULT_AVATAR_URL } from "@/lib/camper/avatar-keys";
+
 export interface WordleHeaderProps {
   camperName: string;
   camperAvatarUrl?: string | null;
@@ -78,6 +80,11 @@ export function WordleHeader({
             <img
               src={camperAvatarUrl}
               alt={camperName}
+              // A picture that does not load becomes the default one.
+              onError={({ currentTarget }) => {
+                if (!currentTarget.src.endsWith(DEFAULT_AVATAR_URL))
+                  currentTarget.src = DEFAULT_AVATAR_URL;
+              }}
               className="h-[28px] w-[28px] shrink-0 rounded-full object-cover"
             />
           ) : (

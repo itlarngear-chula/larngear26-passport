@@ -8,6 +8,7 @@ import { WordleHeader } from "@/components/wordle/screens/WordleHeader";
 import { WordleOrnateCard } from "@/components/wordle/screens/WordleOrnateCard";
 import { useAuth } from "@/hooks/useAuth";
 import { useProfile } from "@/hooks/useProfile";
+import { resolveAvatarUrl } from "@/lib/camper/avatar-keys";
 
 /**
  * Camper Wordle mini-game route (`/games/wordle`, IT-12-FE-04 / IT-217).
@@ -28,6 +29,8 @@ export default function CamperWordlePage() {
         user.firstName ||
         user.lgId
       : "น้องค่าย";
+  // No picture yet, or not a camper: the default picture (Capricorn).
+  const camperAvatarUrl = resolveAvatarUrl(profileData?.profile.avatarKey);
 
   if (status === "loading") {
     return (
@@ -69,6 +72,7 @@ export default function CamperWordlePage() {
           />
           <WordleHeader
             camperName={camperName}
+            camperAvatarUrl={camperAvatarUrl}
             onBackToGames={() => router.push("/games")}
           />
           <div className="relative z-10 flex flex-1 items-center justify-center px-4 pb-8">
@@ -102,6 +106,7 @@ export default function CamperWordlePage() {
   return (
     <WordleGameFlow
       camperName={camperName}
+      camperAvatarUrl={camperAvatarUrl}
       onBackToGames={() => router.push("/games")}
       onBackHome={() => router.push("/")}
     />
