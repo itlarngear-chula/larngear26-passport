@@ -9,7 +9,7 @@ export function GamePageArtwork() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0"
       >
-        <div className="absolute top-[113px] left-0 h-[669px] w-full overflow-hidden">
+        <div className="absolute min-h-dvh left-0 h-[669px] w-full overflow-hidden">
           <Image
             src="/images/games/game-background.webp"
             alt=""
