@@ -51,6 +51,28 @@ test("validateProfilePatch rejects read-only fields, empty/Unicode-blank strings
   assert.equal(empty.ok, false);
 });
 
+test("validateProfilePatch trims the bio, clears a blank one and limits it", () => {
+  const saved = validateProfilePatch({ bio: "  บรรทัดแรก\nบรรทัดสอง  " });
+  assert.deepEqual(saved, { ok: true, value: { bio: "บรรทัดแรก\nบรรทัดสอง" } });
+
+  for (const bio of [null, "", " \n\u200B "])
+    assert.deepEqual(validateProfilePatch({ bio }), {
+      ok: true,
+      value: { bio: null },
+    });
+
+  assert.deepEqual(validateProfilePatch({ bio: "b".repeat(150) }), {
+    ok: true,
+    value: { bio: "b".repeat(150) },
+  });
+
+  for (const bio of ["b".repeat(151), 42, "a\0b"]) {
+    const res = validateProfilePatch({ bio });
+    assert.equal(res.ok, false, String(bio));
+    if (!res.ok) assert.ok(res.details.bio);
+  }
+});
+
 test("validateOnboardingInput requires displayName and allows optional fields", () => {
   const missing = validateOnboardingInput({ department: "คอมพิวเตอร์" });
   assert.equal(missing.ok, false);
@@ -81,6 +103,7 @@ test("mapCamperProfileRow maps profile and nullable house summary", () => {
     display_name: "ลานเกียร์",
     avatar_key: "preset:1",
     department: "คอมพิวเตอร์",
+    bio: "อยากรู้ดูใต้เม้น",
     onboarding_completed_at: "2026-12-12T10:00:00.000Z",
     house: {
       id: "h-1",
@@ -92,6 +115,7 @@ test("mapCamperProfileRow maps profile and nullable house summary", () => {
 
   assert.equal(mapped.profile.onboardingCompleted, true);
   assert.equal(mapped.profile.displayName, "ลานเกียร์");
+  assert.equal(mapped.profile.bio, "อยากรู้ดูใต้เม้น");
   assert.equal(mapped.house?.themeKey, "house-1");
 
   const unassigned = mapCamperProfileRow({
@@ -103,9 +127,11 @@ test("mapCamperProfileRow maps profile and nullable house summary", () => {
     display_name: null,
     avatar_key: null,
     department: null,
+    bio: null,
     onboarding_completed_at: null,
     house: null,
   });
+  assert.equal(unassigned.profile.bio, null);
   assert.equal(unassigned.profile.onboardingCompleted, false);
   assert.equal(unassigned.house, null);
 });

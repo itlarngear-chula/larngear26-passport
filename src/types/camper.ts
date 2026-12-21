@@ -34,11 +34,8 @@ export type CamperProfile = {
   /** e.g. "preset:dog-1" */
   avatarKey: string | null;
   department: string | null;
-  /**
-   * Missing until the API supports it (only the mock has it today); null when
-   * the camper has not written one.
-   */
-  bio?: string | null;
+  /** null when the camper has not written one. */
+  bio: string | null;
   onboardingCompleted: boolean;
   /** ISO timestamp, null while onboarding is incomplete. */
   onboardingCompletedAt: string | null;
@@ -64,7 +61,7 @@ export type CamperProfileResponse = {
  * PATCH /api/camper/profile body. At least one field.
  * displayName: trimmed, 1-50 chars. avatarKey: null or 1-128 chars.
  * department: null or up to 100 chars; a blank string clears it to null.
- * bio: null or up to 150 chars. Send it only if the profile has a `bio`.
+ * bio: null or up to 150 chars; a blank string clears it to null.
  */
 export type ProfileUpdate = {
   displayName?: string;

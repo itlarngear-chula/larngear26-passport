@@ -1,20 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useReducer, useRef } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import type { SortOutcome } from "@/config/waste-sorting";
-import { usePlays, useStartAttempt } from "@/hooks/useWasteSorting";
-import { gameReducer, INITIAL_GAME_STATE } from "./game-state";
+import { useAuth } from "@/hooks/useAuth";
+import {
+  usePlays,
+  useStartAttempt,
+  useSubmitResult,
+} from "@/hooks/useWasteSorting";
+import { gameReducer, getCompletedRound, getInitialState } from "./game-state";
+import {
+  getFailedSaveStatus,
+  readUnsavedResult,
+  type SaveStatus,
+} from "./result-save";
 
 const COUNTDOWN_STEP_MS = 1000;
 const TICK_MS = 100;
 
 /**
- * Runs the game: the countdown, the start on the server and the round timer.
+ * Runs the game: the countdown, the start on the server, the round timer and
+ * saving the score.
  * What may happen when is decided in game-state.ts; this only adds the clock
  * and the API.
  */
 export function useWasteSortingGame() {
-  const [state, dispatch] = useReducer(gameReducer, INITIAL_GAME_STATE);
+  const { user } = useAuth();
+  // OnboardingGate shows this page only in the browser, with a known camper.
+  const [state, dispatch] = useReducer(gameReducer, user, (camper) =>
+    getInitialState(camper && readUnsavedResult(camper.id)),
+  );
   const { phase, count } = state;
 
   // isLoadingError: a failed refresh keeps the number that is already shown.
@@ -22,11 +37,34 @@ export function useWasteSortingGame() {
   const { mutate: startAttempt, error: startError } = useStartAttempt();
   const startRequestId = useRef<string | null>(null);
 
+  const { mutate: submitResult, ...submission } = useSubmitResult();
+  const round = getCompletedRound(state);
+  const attemptId = round?.attemptId;
+  const finalScore = round?.finalScore;
+  // What is sent for this round, also when it is sent again.
+  const result = useMemo(
+    () =>
+      attemptId === undefined || finalScore === undefined
+        ? null
+        : { attemptId, finalScore },
+    [attemptId, finalScore],
+  );
+
+  // The submission may still be the one of the round before.
+  const isOfThisRound = submission.variables === result;
+  let saveStatus: SaveStatus = "saving";
+  if (isOfThisRound && submission.isSuccess) saveStatus = "saved";
+  if (isOfThisRound && submission.error)
+    saveStatus = getFailedSaveStatus(submission.error);
+  // The next play would throw away a score that is not saved yet.
+  const hasUnsavedScore =
+    result !== null && (saveStatus === "saving" || saveStatus === "failed");
+
   // The API does not send `closed` yet, so a refused start counts as well.
   const isClosed =
     data?.closed === true || startError?.code === "WASTE_SORTING_CLOSED";
   const playsLeft = data?.remainingAttempts ?? 0;
-  const canStart = !isClosed && playsLeft > 0;
+  const canStart = !isClosed && playsLeft > 0 && !hasUnsavedScore;
 
   useEffect(() => {
     if (phase !== "countdown" || count === 0) return;
@@ -61,6 +99,10 @@ export function useWasteSortingGame() {
     return () => clearInterval(timer);
   }, [phase]);
 
+  useEffect(() => {
+    if (result) submitResult(result);
+  }, [result, submitResult]);
+
   const score = useCallback(
     (itemId: number, outcome: SortOutcome) =>
       dispatch({ type: "score", itemId, outcome, now: performance.now() }),
@@ -83,5 +125,13 @@ export function useWasteSortingGame() {
     openInstructions: () => dispatch({ type: "open-instructions" }),
     closeInstructions: () => dispatch({ type: "close-instructions" }),
     score,
+    save: {
+      status: saveStatus,
+      hasConflict:
+        isOfThisRound && submission.error?.code === "RESULT_CONFLICT",
+      retry: () => {
+        if (result) submitResult(result);
+      },
+    },
   };
 }

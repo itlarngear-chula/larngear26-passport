@@ -4,12 +4,16 @@ import {
   ROUND_SECONDS,
   type SortOutcome,
 } from "@/config/waste-sorting";
-import type { StartAttemptResponse } from "@/types/waste-sorting";
+import type {
+  StartAttemptResponse,
+  SubmitResultRequest,
+} from "@/types/waste-sorting";
 
 /**
  * idle <-> instructions
  * idle -> countdown -> playing -> round-result | completed -> countdown ...
  * A failed start goes from countdown back to idle.
+ * A page that opens with an unsaved score starts on round-result.
  *
  * "completed" is the result of the last play of the day.
  */
@@ -26,7 +30,10 @@ export type GameState = {
   /** 3, 2, 1, then 0 while waiting for the server to start the round. */
   count: number;
   /** The attempt being played, or the last one on a result screen. */
-  attempt: StartAttemptResponse | null;
+  attempt: Pick<
+    StartAttemptResponse,
+    "attemptId" | "attemptNumber" | "remainingAttempts"
+  > | null;
   /** When the round ends, on the performance.now() clock. */
   endsAt: number;
   secondsLeft: number;
@@ -57,6 +64,25 @@ export const INITIAL_GAME_STATE: GameState = {
   scoredItemIds: [],
   hasStartFailed: false,
 };
+
+/** Opens on the result of an earlier round that is not saved yet, if any. */
+export function getInitialState(
+  unsavedResult: SubmitResultRequest | null,
+): GameState {
+  if (unsavedResult === null) return INITIAL_GAME_STATE;
+  return {
+    ...INITIAL_GAME_STATE,
+    phase: "round-result",
+    // Only the id is kept. The plays left on the screen come from the server.
+    attempt: {
+      attemptId: unsavedResult.attemptId,
+      attemptNumber: null,
+      remainingAttempts: 0,
+    },
+    secondsLeft: 0,
+    score: unsavedResult.finalScore,
+  };
+}
 
 /** A round's score never goes below 0. */
 export function addScore(score: number, outcome: SortOutcome): number {
@@ -145,7 +171,7 @@ function toSeconds(ms: number): number {
 
 export type CompletedRound = {
   attemptId: string;
-  /** Null for a round that started before midnight. */
+  /** Null for a round that started before midnight or before a reload. */
   attemptNumber: number | null;
   finalScore: number;
 };

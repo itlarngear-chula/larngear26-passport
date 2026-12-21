@@ -1,0 +1,119 @@
+/* Badge medal: the art on a white face, pressed into a blob of sealing wax
+   in the department's colour, like a wax seal. The seal is tipped back and
+   tilts toward the pointer. --medal-color comes from medal-colors.ts and
+   --wax-shape gives each seal its own uneven outline. */
+.badge-medal-float {
+  perspective: 260px;
+  padding: 10px 10px 14px;
+  animation: badgeMedalBob 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes badgeMedalBob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-4px);
+  }
+}
+
+.badge-medal,
+.badge-medal-locked {
+  --medal-rim: var(--medal-color, #dbbcf5);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  transform: var(--medal-tilt, rotateX(14deg));
+  transition: transform 160ms ease-out;
+}
+
+.badge-medal {
+  touch-action: pan-y;
+}
+
+/* The wax blob: lit from the top left, with a soft rounded body. */
+.badge-medal::before,
+.badge-medal-locked::before {
+  content: "";
+  position: absolute;
+  inset: -15%;
+  z-index: -2;
+  border-radius: var(--wax-shape, 50%);
+  background: radial-gradient(
+    circle at 32% 24%,
+    color-mix(in srgb, var(--medal-rim) 55%, #ffffff) 0%,
+    var(--medal-rim) 42%,
+    color-mix(in srgb, var(--medal-rim) 70%, #0b1438) 100%
+  );
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.45),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.3),
+    0 10px 14px rgba(3, 6, 30, 0.55);
+}
+
+/* Where the stamp pressed in: a sunken ring around the face. */
+.badge-medal::after,
+.badge-medal-locked::after {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--medal-rim) 85%, #0b1438);
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.4),
+    0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.badge-medal-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.18);
+}
+
+.badge-medal-face img {
+  width: 86%;
+  height: 86%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: saturate(1.2) contrast(1.12);
+}
+
+.badge-medal-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--sheen-x, 30%) var(--sheen-y, 22%),
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0) 28%
+  );
+}
+
+.badge-medal-locked {
+  --medal-rim: #5b6478;
+  color: #fcacc9;
+}
+
+.badge-medal-locked .badge-medal-face {
+  background: #2a3150;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-medal-float {
+    animation: none;
+  }
+  .badge-medal {
+    transition: none;
+  }
+}

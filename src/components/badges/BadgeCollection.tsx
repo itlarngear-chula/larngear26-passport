@@ -77,7 +77,7 @@ export function BadgeCollection() {
             {earned.map((badge) => (
               <li
                 key={badge.id}
-                className="flex items-center gap-3 py-3 first:pt-1 last:pb-1"
+                className="flex items-center gap-4 py-4 first:pt-2 last:pb-2"
               >
                 <BadgeMedal
                   abbreviation={badge.abbreviation}
@@ -119,7 +119,7 @@ export function BadgeCollection() {
             {unearned.map((badge) => (
               <li
                 key={badge.id}
-                className="flex items-center gap-3 py-3 first:pt-1 last:pb-1"
+                className="flex items-center gap-4 py-4 first:pt-2 last:pb-2"
               >
                 <BadgeMedal
                   abbreviation={badge.abbreviation}

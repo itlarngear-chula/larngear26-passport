@@ -134,21 +134,18 @@ export function EditProfileDialog({
           error={fieldErrors.department}
           disabled={isPending}
         />
-        {/* Hidden until the API has a bio, like the card on the page. */}
-        {profile.bio !== undefined && (
-          <TextArea
-            ref={bioRef}
-            tone="dark"
-            label="ประวัติ"
-            name="bio"
-            maxLength={bioLimit.maxLength}
-            counter={`${PROFILE_LIMITS.bioMax - bioLimit.counter}/${PROFILE_LIMITS.bioMax}`}
-            value={values.bio}
-            onChange={(e) => handleChange("bio", e.target.value)}
-            error={fieldErrors.bio}
-            readOnly={isPending}
-          />
-        )}
+        <TextArea
+          ref={bioRef}
+          tone="dark"
+          label="ประวัติ"
+          name="bio"
+          maxLength={bioLimit.maxLength}
+          counter={`${PROFILE_LIMITS.bioMax - bioLimit.counter}/${PROFILE_LIMITS.bioMax}`}
+          value={values.bio}
+          onChange={(e) => handleChange("bio", e.target.value)}
+          error={fieldErrors.bio}
+          readOnly={isPending}
+        />
       </div>
     </ProfileDialog>
   );

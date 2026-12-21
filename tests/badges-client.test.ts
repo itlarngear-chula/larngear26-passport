@@ -86,11 +86,12 @@ test("mockBadgesApi supports full camper scan, rate limit, and Admin regenerate 
     method: "manual",
   });
   assert.equal(manualOk.status, "success");
-  assert.equal(manualOk.badge?.number, 1);
+  const cpBooth = MOCK_ADMIN_BOOTHS.find((b) => b.manualCode === "CP2K7M9X");
+  assert.equal(manualOk.badge?.number, cpBooth?.number);
 
   // Repeat via QR returns already_collected
   const repeatQr = await mockBadgesApi.scanBadge({
-    code: MOCK_ADMIN_BOOTHS[0].qrToken,
+    code: cpBooth!.qrToken,
     method: "qr",
   });
   assert.equal(repeatQr.status, "already_collected");

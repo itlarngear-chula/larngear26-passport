@@ -94,7 +94,7 @@ export function BadgePreview({
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-x-3 gap-y-4">
+      <div className="mt-4 grid grid-cols-3 gap-x-2 gap-y-5">
         {previewBadges.map((badge) => (
           <div
             key={badge.id}
