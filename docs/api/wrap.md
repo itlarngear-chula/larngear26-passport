@@ -84,8 +84,8 @@ because it is explicitly hidden. The Badge slide still displays zero.
       {
         "id": "staff-letter",
         "type": "staff_letter",
-        "text": "ขอบคุณที่มาสร้างความทรงจำด้วยกัน",
-        "signoff": "จากพี่ ๆ บ้านบาบูน"
+        "text": "“ขอบคุณน้อง ๆ ทุกคนที่ตั้งใจทำกิจกรรม …”",
+        "signoff": "— จากพี่ ๆ บ้านบาบูน"
       },
       { "id": "closing", "type": "closing", "title": "จากดาวคนละดวง" }
     ]

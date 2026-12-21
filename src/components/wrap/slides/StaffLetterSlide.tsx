@@ -114,7 +114,7 @@ export function StaffLetterSlide({
           data-scrollable="true"
           className="absolute top-[46px] right-[46px] left-[50px] z-10 max-h-[248px] touch-pan-y overflow-y-auto px-2 text-center"
         >
-          <p className="text-[16px] leading-[1.5] font-semibold whitespace-pre-line text-[#292d60]">
+          <p className="text-[20px] leading-[25px] font-semibold whitespace-pre-line text-[#292d60]">
             {slide.text}
           </p>
         </div>
