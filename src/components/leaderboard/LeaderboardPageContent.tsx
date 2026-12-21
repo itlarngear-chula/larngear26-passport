@@ -58,7 +58,7 @@ export function LeaderboardPageContent() {
   }, [celebrations]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[402px] flex-1 flex-col pb-10">
+    <div className="mx-auto flex w-full max-w-[402px] flex-1 flex-col pb-6">
       <HomeHeader
         className="mt-0"
         left={
@@ -72,37 +72,16 @@ export function LeaderboardPageContent() {
         }
       />
 
-      <h1 className="text-plain-cream mt-6 flex items-center justify-center gap-2 text-[32px] leading-tight font-bold">
-        <Image src="/images/board/trophy.svg" alt="" width={34} height={35} />
+      <h1 className="text-plain-cream mt-3 flex items-center justify-center gap-2 text-[28px] leading-normal font-bold">
+        <Image src="/images/board/trophy.svg" alt="" width={28} height={29} />
         Leaderboard
       </h1>
 
-      <div className="relative mx-5 mt-5">
-        {/* Figma decorations around the card; purely visual. */}
-        <Image
-          src="/images/board/decorate-stars.webp"
-          alt=""
-          width={93}
-          height={61}
-          className="pointer-events-none absolute -top-7 -left-6 z-10"
-        />
-        <Image
-          src="/images/board/decorate-mascot.webp"
-          alt=""
-          width={150}
-          height={98}
-          className="pointer-events-none absolute top-40 -right-16 z-10 max-w-none"
-        />
-        <Image
-          src="/images/board/me-star.png"
-          alt=""
-          width={70}
-          height={52}
-          className="pointer-events-none absolute -bottom-6 -left-5 z-10"
-        />
+      <div className="relative mt-4 mb-16 px-5">
+        <LeaderboardStickers />
         <section
           aria-label="อันดับ Gear ของทุกบ้าน"
-          className="border-plain-lavender bg-background-800 relative rounded-md border-2 px-4 pt-5 pb-4"
+          className="border-plain-lavender bg-background-800 relative rounded-[10px] border-2 px-4 pt-5 pb-4"
         >
           {data ? (
             <>
@@ -167,7 +146,11 @@ function Ranking({
   ownHouseId: string | null;
   changedIds: Set<string>;
 }) {
-  const layout = getLeaderboardLayout(houses);
+  // Figma numbers the houses 1 to 8 by position, so tied houses do not
+  // repeat a number. The API order already breaks ties by name.
+  const layout = getLeaderboardLayout(
+    houses.map((house, index) => ({ ...house, rank: index + 1 })),
+  );
   return (
     <>
       {layout.kind === "podium" && (
@@ -206,4 +189,88 @@ function LeaderboardSkeleton({ busy }: { busy: boolean }) {
       ))}
     </div>
   );
+}
+
+// Figma frame 1261:1257. Each sticker is a crop of a larger sheet, as in
+// Figma: a box at the frame's x, placed against the card's top or bottom edge,
+// showing the sheet at this size and offset (percent of the box).
+type Sticker = {
+  sheet: string;
+  box: { left: number; top?: number; bottom?: number; w: number; h: number };
+  crop: { left: number; top: number; w: number; h: number };
+};
+
+const STICKERS: Array<Sticker> = [
+  {
+    sheet: "sheet-stars.png",
+    box: { left: 297, top: -204, w: 223, h: 296 },
+    crop: { left: -160.56, top: 0, w: 260.59, h: 263.18 },
+  },
+  {
+    sheet: "sheet-stars.png",
+    box: { left: 300, top: -136, w: 115, h: 204 },
+    crop: { left: -405.26, top: 0, w: 505.31, h: 381.86 },
+  },
+  {
+    sheet: "sheet-stars.png",
+    box: { left: -131, top: -83, w: 327, h: 275 },
+    crop: { left: -0.02, top: 0, w: 177.71, h: 283.27 },
+  },
+  {
+    sheet: "sheet-star-creatures.png",
+    box: { left: -38, top: -37, w: 142, h: 137 },
+    crop: { left: -238.52, top: -125.18, w: 450.83, h: 627.05 },
+  },
+  {
+    sheet: "sheet-star-creatures.png",
+    box: { left: 304, top: 125, w: 177, h: 139 },
+    crop: { left: -27.51, top: -270.14, w: 361.68, h: 618.03 },
+  },
+  {
+    sheet: "sheet-stars.png",
+    box: { left: -24, bottom: -56, w: 195, h: 175 },
+    crop: { left: -213.87, top: -158.29, w: 298, h: 445.14 },
+  },
+  {
+    sheet: "sheet-crab.png",
+    box: { left: 192, bottom: -37, w: 91, h: 68 },
+    crop: { left: -12.38, top: -215.77, w: 443.65, h: 797.1 },
+  },
+  {
+    sheet: "sheet-lion.png",
+    box: { left: 271, bottom: -72, w: 162, h: 180 },
+    crop: { left: -120.3, top: -205.08, w: 269.36, h: 325.59 },
+  },
+];
+
+function LeaderboardStickers() {
+  return STICKERS.map(({ sheet, box, crop }, index) => (
+    <span
+      key={index}
+      aria-hidden
+      className="pointer-events-none absolute z-10 overflow-hidden"
+      style={{
+        left: box.left,
+        top: box.top,
+        bottom: box.bottom,
+        width: box.w,
+        height: box.h,
+      }}
+    >
+      <Image
+        src={`/images/leaderboard/${sheet}`}
+        alt=""
+        width={1433}
+        height={1921}
+        sizes={`${Math.round((box.w * crop.w) / 100)}px`}
+        className="absolute max-w-none"
+        style={{
+          left: `${crop.left}%`,
+          top: `${crop.top}%`,
+          width: `${crop.w}%`,
+          height: `${crop.h}%`,
+        }}
+      />
+    </span>
+  ));
 }
