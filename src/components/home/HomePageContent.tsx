@@ -19,7 +19,7 @@ export function HomePageContent() {
   return (
     <>
       <div
-        className={`relative z-10 mx-auto flex min-h-full w-full flex-1 flex-col items-center justify-between overflow-hidden`}
+        className="relative z-10 mx-auto flex min-h-full w-full flex-1 flex-col items-center justify-between"
       >
         {isCamper && <HomeHeader />}
 
