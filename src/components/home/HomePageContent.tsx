@@ -9,6 +9,7 @@ import { HomeHeader } from "./HomeHeader";
 import LoginButton from "./LoginButton";
 import { HomeSponsorsSection } from "./HomeSponsorsSection";
 import { LeaderboardEntryCard } from "../leaderboard/LeaderboardEntryCard";
+import { HomeWrapEntry } from "./HomeWrapEntry";
 
 export function HomePageContent() {
   const { status } = useAuth();
@@ -24,9 +25,8 @@ export function HomePageContent() {
 
         {/* Hero: top at y=204 in Figma (header is 56px tall for campers) */}
         <section
-          className={`relative z-10 flex w-full flex-col items-center gap-6 px-6 text-center ${
-            isCamper ? "mt-[148px]" : "mt-[204px]"
-          }`}
+          className={`relative z-10 flex w-full flex-col items-center gap-6 px-6 text-center ${isCamper ? "mt-[148px]" : "mt-[204px]"
+            }`}
         >
           <Image
             src="/images/home/lg26-logo.png"
@@ -46,12 +46,17 @@ export function HomePageContent() {
             </p>
           </div>
         </section>
-
+        {isCamper &&
+          <div className="mt-16 mb-6 w-full">
+            <HomeWrapEntry />
+          </div>
+        }
         {isCamper && (
-          <div className="mt-16 w-full px-6">
+          <div className="mb-16 w-full px-6">
             <LeaderboardEntryCard />
           </div>
         )}
+        {/* {isCamper && <HomeWrapEntry />} */}
 
         {/* Login button: 354×56, 165px below the hero */}
         {showLogin && (
