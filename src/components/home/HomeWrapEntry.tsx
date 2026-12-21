@@ -19,7 +19,7 @@ export function HomeWrapEntry() {
   }
 
   return (
-    <section aria-label="LG Wrap" className="w-full px-6">
+    <section aria-label="LG Wrap" className="mt-16 mb-6 w-full px-6">
       <WrapEntryCard
         houseThemeKey={data.house.themeKey}
         houseName={data.house.name}
