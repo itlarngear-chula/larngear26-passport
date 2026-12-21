@@ -11,7 +11,7 @@ export const metadata: Metadata = {
  */
 export default function LeaderboardPage() {
   return (
-    <main className="from-background-500 to-background-400 flex min-h-dvh flex-1 bg-gradient-to-b">
+    <main className="bg-background-500 flex min-h-dvh flex-1 overflow-x-clip bg-[url(/images/badges/bg-cosmos.png)] bg-cover bg-top">
       <LeaderboardPageContent />
     </main>
   );
