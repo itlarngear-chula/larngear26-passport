@@ -19,9 +19,10 @@ Workers Builds uses Node 24 and the pnpm version in `packageManager`. pnpm rejec
 
 ## Variables
 
-**Build variables** (**Settings → Build → Variables and secrets**) are baked into the client bundle by `next build`:
+**Build variables** (**Settings → Build → Variables and secrets**) are baked into the client bundle by `next build`, so a change takes effect only after the next build:
 
-- `NEXT_PUBLIC_APP_NAME`
+- `NEXT_PUBLIC_SUPABASE_URL`: the Supabase project URL, the same value as `SUPABASE_URL`. The browser uses it for uploaded avatars. Without it, every uploaded avatar shows as the default picture.
+- `NEXT_PUBLIC_APP_URL`: `https://passport.larngear.org`. It is the address in the badge booth QR codes. Without it, the QR sheet uses whatever address the Admin has open.
 - Leave `NEXT_PUBLIC_API_URL` and every `NEXT_PUBLIC_*_MOCK` unset.
 
 **Runtime secrets** (**Settings → Variables and Secrets**, type **Secret**):
@@ -42,11 +43,13 @@ Or from a terminal, which prompts for the value: `pnpm exec wrangler secret put 
 
 ## Custom domain
 
-The domain's DNS must be on Cloudflare: add the domain to Cloudflare, then switch its nameservers at the registrar to the two Cloudflare gives you. Once Cloudflare shows the domain as **Active**:
+The app is served only at `https://passport.larngear.org`, set by `routes` in `wrangler.jsonc`. `"workers_dev": false` turns off the `workers.dev` address.
 
-1. In `wrangler.jsonc`, uncomment `routes` and set the hostname, for example `passport.example.com`.
-2. Add `"workers_dev": false` so the app is served only from the custom domain.
-3. Deploy. Cloudflare creates the DNS record and certificate.
+`larngear.org` is registered at Squarespace, but its DNS is already on Cloudflare, and the root serves the camp's promo site. Don't change its nameservers.
+
+- Create the Worker in the Cloudflare account that holds the `larngear.org` zone. A Custom Domain only attaches to a zone in the Worker's own account.
+- On deploy, Cloudflare creates the DNS record and certificate for `passport.larngear.org`. It refuses if the hostname already has a CNAME record.
+- A wildcard Worker route on the zone, such as `*.larngear.org/*`, also matches `passport.larngear.org`, and routes can take precedence over a Custom Domain. Narrow any such route to the hostnames it serves.
 
 ## Local
 
