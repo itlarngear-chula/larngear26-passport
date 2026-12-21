@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { cn } from "@/lib/cn";
 import type { LeaderboardHouse } from "@/types/leaderboard";
 import { HouseLogo } from "./HouseLogo";
@@ -13,7 +14,14 @@ const PLACES = [
     order: "order-2",
     height: "h-[154px]",
     logo: "size-[52px]",
-    medal: "h-[60px] w-[52px]",
+    // Figma badge 41x55, scaled up so first place stands out.
+    medal: {
+      src: "badge-1.svg",
+      w: 45,
+      h: 60,
+      text: "text-[#f5a9d6]",
+      fontSize: 14,
+    },
     corners: "rounded-t-2xl",
     fill: "from-[#fde9d6] via-plain-pink-light to-[#c7a6ef]",
   },
@@ -22,7 +30,13 @@ const PLACES = [
     order: "order-1",
     height: "h-[124px]",
     logo: "size-10",
-    medal: "h-11 w-[38px]",
+    medal: {
+      src: "badge-2.svg",
+      w: 35,
+      h: 47,
+      text: "text-[#b48fe0]",
+      fontSize: 13,
+    },
     corners: "rounded-t-xl rounded-bl-2xl",
     fill: "from-[#ecc8f2] to-[#a99be8]",
   },
@@ -31,7 +45,13 @@ const PLACES = [
     order: "order-3",
     height: "h-[104px]",
     logo: "size-7",
-    medal: "h-10 w-[35px]",
+    medal: {
+      src: "badge-3.svg",
+      w: 32,
+      h: 43,
+      text: "text-[#7cc9a6]",
+      fontSize: 13,
+    },
     corners: "rounded-t-xl rounded-br-2xl",
     fill: "from-[#fbf3b5] to-[#8eeaa0]",
   },
@@ -62,7 +82,7 @@ export function LeaderboardPodium({
               place.order,
             )}
           >
-            <span className="text-th-h3 text-plain-lavender pb-0.5 text-center whitespace-nowrap">
+            <span className="text-th-h3 text-plain-lavender relative z-10 pb-0.5 text-center whitespace-nowrap">
               บ้าน{house.houseName}
             </span>
             <div
@@ -80,7 +100,7 @@ export function LeaderboardPodium({
               <span className="text-plain-cream text-xl leading-none font-bold tabular-nums [text-shadow:0_1px_3px_rgb(8_23_56/0.45)]">
                 {formatGear(house.gear)}
               </span>
-              <RankMedal rank={house.rank} className={place.medal} />
+              <RankMedal rank={house.rank} medal={place.medal} />
               {isOwn && <span className="sr-only">{OWN_HOUSE_LABEL}</span>}
             </div>
           </li>
@@ -90,43 +110,47 @@ export function LeaderboardPodium({
   );
 }
 
-/** Figma hexagon medal with a ribbon; the rank sits in the middle. */
-function RankMedal({ rank, className }: { rank: number; className: string }) {
+/** Figma `badge-lavender` medal; the rank sits in the hexagon. */
+function RankMedal({
+  rank,
+  medal,
+}: {
+  rank: number;
+  medal: (typeof PLACES)[number]["medal"];
+}) {
   return (
-    <svg
-      viewBox="0 0 40 46"
-      className={cn(
-        "text-plain-cream mt-auto mb-1.5 shrink-0 drop-shadow-[0_1px_2px_rgb(8_23_56/0.25)]",
-        className,
-      )}
+    <span
       role="img"
       aria-label={`อันดับ ${rank}`}
+      className="relative mt-auto mb-1.5 shrink-0"
+      style={{ width: medal.w, height: medal.h }}
     >
-      <path d="M12 30 8 44l6-3 4 5 2-14z" fill="currentColor" opacity="0.6" />
-      <path d="M28 30l4 14-6-3-4 5-2-14z" fill="currentColor" opacity="0.6" />
-      <path
-        d="M20 2 36 11v18l-16 9-16-9V11z"
-        fill="currentColor"
-        fillOpacity="0.25"
-        stroke="currentColor"
-        strokeWidth="2.5"
-        strokeLinejoin="round"
+      <Image
+        src={`/images/leaderboard/${medal.src}`}
+        alt=""
+        width={medal.w}
+        height={medal.h}
+        className="block"
       />
-      <path
-        d="M20 9.5 23 17l7.5 3-7.5 3-3 7.5-3-7.5-7.5-3 7.5-3z"
-        fill="currentColor"
-        opacity="0.55"
-      />
-      <text
-        x="20"
-        y="24.5"
-        textAnchor="middle"
-        fontSize="14"
-        fontWeight="700"
-        fill="#9a6fc0"
+      {/* The hexagon spans 2% to 85% of the badge height; centre the rank on
+          it with an SVG baseline so the Thai font's line box cannot shift it. */}
+      <svg
+        aria-hidden
+        viewBox="0 0 40 46"
+        className={cn("absolute inset-x-0 top-[2%] h-[83%] w-full", medal.text)}
       >
-        {rank}
-      </text>
-    </svg>
+        <text
+          x="20"
+          y="23"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="currentColor"
+          fontWeight="700"
+          fontSize={medal.fontSize}
+        >
+          {rank}
+        </text>
+      </svg>
+    </span>
   );
 }
