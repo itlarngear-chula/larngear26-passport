@@ -155,3 +155,25 @@ REVOKE ALL ON FUNCTION public.update_wrap_settings(uuid, boolean, timestamptz)
     FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.update_wrap_settings(uuid, boolean, timestamptz)
     TO service_role;
+
+CREATE FUNCTION public.generate_admin_wrap_drafts(
+    p_admin_id uuid,
+    p_drafts jsonb
+)
+RETURNS SETOF public.wrap_snapshots
+LANGUAGE sql
+SET search_path = ''
+AS $$
+    WITH drafts AS (
+        SELECT * FROM public.save_wrap_drafts(p_drafts)
+    ), audit AS (
+        INSERT INTO public.admin_audit_log (admin_id, action, entity_type, entity_id)
+        SELECT p_admin_id, 'wrap.generate', 'wrap_snapshot', drafts.id FROM drafts
+    )
+    SELECT * FROM drafts;
+$$;
+
+REVOKE ALL ON FUNCTION public.generate_admin_wrap_drafts(uuid, jsonb)
+    FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.generate_admin_wrap_drafts(uuid, jsonb)
+    TO service_role;

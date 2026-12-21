@@ -67,6 +67,7 @@ interface SavedDraft {
 
 export async function generateWrapDrafts(
   houseId: string | null,
+  adminId: string,
   database = authDatabase(),
 ): Promise<Array<WrapSnapshot>> {
   const { data, error } = await database.rpc("read_wrap_house_stats", {
@@ -105,9 +106,10 @@ export async function generateWrapDrafts(
     }),
   }));
   const { data: saved, error: saveError } = await database.rpc(
-    "save_wrap_drafts",
+    "generate_admin_wrap_drafts",
     {
       p_drafts: drafts,
+      p_admin_id: adminId,
     },
   );
   if (saveError || !saved)

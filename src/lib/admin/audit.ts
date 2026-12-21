@@ -20,6 +20,7 @@ const auditEntities = {
   "admins.update": "admin",
   // Written in SQL by admin_update_wordle_word() together with the edit.
   "wordle.words.update": "wordle_word",
+  "wrap.generate": "wrap_snapshot",
   "wrap.edit": "wrap_snapshot",
   "wrap.publish": "wrap_snapshot",
   "wrap.unpublish": "wrap_snapshot",
