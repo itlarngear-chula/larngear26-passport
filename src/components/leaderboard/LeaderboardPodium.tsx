@@ -4,11 +4,12 @@ import { HouseLogo } from "./HouseLogo";
 import { formatGear } from "./leaderboard-view";
 import { ChangeFlash, OWN_HOUSE_LABEL } from "./LeaderboardRow";
 
-// Figma leaderboard: 2nd left, 1st centre and tallest, 3rd right. DOM order
-// stays 1, 2, 3 for screen readers; `order` sets the visual position.
+// Figma leaderboard: 2nd left, 1st centre and tallest, 3rd right, by position
+// in the ranking. DOM order stays 1, 2, 3 for screen readers; `order` sets
+// the visual position.
 const PLACES = [
   {
-    rank: 1,
+    position: 0,
     order: "order-2",
     height: "h-[154px]",
     logo: "size-[52px]",
@@ -17,7 +18,7 @@ const PLACES = [
     fill: "from-[#fde9d6] via-plain-pink-light to-[#c7a6ef]",
   },
   {
-    rank: 2,
+    position: 1,
     order: "order-1",
     height: "h-[124px]",
     logo: "size-10",
@@ -26,7 +27,7 @@ const PLACES = [
     fill: "from-[#ecc8f2] to-[#a99be8]",
   },
   {
-    rank: 3,
+    position: 2,
     order: "order-3",
     height: "h-[104px]",
     logo: "size-7",
@@ -36,7 +37,7 @@ const PLACES = [
   },
 ] as const;
 
-/** Only rendered when the top three are exactly ranks 1, 2, 3. */
+/** The first three houses of the ranking, in order. */
 export function LeaderboardPodium({
   podium,
   ownHouseId,
@@ -49,7 +50,7 @@ export function LeaderboardPodium({
   return (
     <ol className="flex items-end justify-center gap-1 pb-4">
       {PLACES.map((place) => {
-        const house = podium.find((entry) => entry.rank === place.rank);
+        const house = podium[place.position];
         if (!house) return null;
         const isOwn = house.houseId === ownHouseId;
         return (
@@ -57,7 +58,7 @@ export function LeaderboardPodium({
             key={house.houseId}
             className={cn(
               "flex min-w-0 flex-1 flex-col items-center",
-              place.rank === 1 ? "max-w-24" : "max-w-22",
+              place.position === 0 ? "max-w-24" : "max-w-22",
               place.order,
             )}
           >

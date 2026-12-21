@@ -9,20 +9,16 @@ export type LeaderboardLayout =
   | { kind: "list"; rest: Array<LeaderboardHouse> };
 
 /**
- * Podium only when the top three are exactly ranks 1, 2, 3 and nobody else
- * shares 3rd. Any tie on the podium falls back to the flat list, so a shared
- * rank is never hidden behind podium heights. Uses `rank`, never the index.
+ * The first three houses stand on the podium whenever there are three, as in
+ * the Figma frame. With ties they keep their shared rank (1, 2, 2), and the
+ * podium goes by position, so the medal shows the real rank. Fewer than three
+ * houses fall back to the flat list.
  */
 export function getLeaderboardLayout(
   houses: Array<LeaderboardHouse>,
 ): LeaderboardLayout {
-  const top = houses.slice(0, 3);
-  const distinctTop =
-    top.length === 3 &&
-    top.every((house, index) => house.rank === index + 1) &&
-    houses.slice(3).every((house) => house.rank > 3);
-  return distinctTop
-    ? { kind: "podium", podium: top, rest: houses.slice(3) }
+  return houses.length >= 3
+    ? { kind: "podium", podium: houses.slice(0, 3), rest: houses.slice(3) }
     : { kind: "list", rest: houses };
 }
 
