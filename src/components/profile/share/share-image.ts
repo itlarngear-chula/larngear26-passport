@@ -10,9 +10,9 @@ import { departmentBadge } from "../department-badge";
 import {
   CARD_HEIGHT,
   CARD_WIDTH,
-  createPassportNo,
   drawShareCard,
   getCardName,
+  getPassportNo,
   sortStamps,
   type ShareCard,
 } from "./share-card";
@@ -82,7 +82,7 @@ async function loadCard({
       ),
     ]);
 
-  const passportNo = createPassportNo();
+  const passportNo = getPassportNo(profile.id);
   return {
     name: getCardName(profile, passportNo),
     passportNo,
