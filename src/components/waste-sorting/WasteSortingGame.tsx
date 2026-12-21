@@ -56,7 +56,12 @@ export function WasteSortingGame() {
         <GameHud
           score={state.score}
           secondsLeft={state.secondsLeft}
-          nickname={user?.role === "camper" ? user.nickname : null}
+          // The name the camper set in their profile, as in the Home header.
+          nickname={
+            data?.profile.displayName ??
+            data?.profile.nickname ??
+            (user?.role === "camper" ? user.nickname : null)
+          }
           isPlaying={phase === "playing"}
           avatarUrl={resolveAvatarUrl(data?.profile.avatarKey)}
         />

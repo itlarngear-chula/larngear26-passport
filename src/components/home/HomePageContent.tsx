@@ -20,7 +20,11 @@ export function HomePageContent() {
   return (
     <>
       <div className="relative z-10 mx-auto flex min-h-full w-full flex-1 flex-col items-center">
-        {isCamper && <HomeHeader className="mt-0" />}
+        {/* Wide screens: as wide as the page, as on Games and the board. It is
+            centred, so it reaches past both sides of the column. */}
+        {isCamper && (
+          <HomeHeader className="mt-0 md:w-[100cqw] md:max-w-none md:shrink-0" />
+        )}
 
         {/* Hero: y=204 in Figma, which has a 62px status bar on top. Campers
             also have the 56px header. */}
