@@ -114,14 +114,6 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<AdminNavItem> = [
     permission: "wrap.edit",
   },
   {
-    id: "letters",
-    label: "จดหมาย",
-    href: "/admin/letters",
-    icon: "letters",
-    group: "content",
-    permission: "letters.moderate",
-  },
-  {
     id: "faq",
     label: "FAQ",
     href: "/admin/faq",
