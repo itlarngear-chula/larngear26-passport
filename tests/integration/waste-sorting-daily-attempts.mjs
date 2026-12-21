@@ -102,7 +102,8 @@ const adminCookie = await session(
 );
 await check(await status(""), 401);
 await check(await status(adminCookie), 403);
-const pristine = { attemptsUsed: 0, remainingAttempts: 3 };
+// The fixture database keeps the default camp start, so the game is still open.
+const pristine = { attemptsUsed: 0, remainingAttempts: 3, closed: false };
 assert.deepEqual(await check(await status(cookie)), pristine);
 assert.deepEqual(await check(await status(cookie)), pristine);
 const replay = await check(await start(cookie, oldRequest));
@@ -125,6 +126,7 @@ for (const attempt of starts) {
 assert.deepEqual(await check(await status(cookie)), {
   attemptsUsed: 1,
   remainingAttempts: 2,
+  closed: false,
 });
 
 function expire(attemptId) {
@@ -155,6 +157,7 @@ assert.equal(
 assert.deepEqual(await check(await status(cookie)), {
   attemptsUsed: 3,
   remainingAttempts: 0,
+  closed: false,
 });
 assert.deepEqual(await check(await status(otherCookie)), pristine);
 assert.equal(
@@ -204,6 +207,7 @@ assert.equal(result.finalScore, 100);
 assert.deepEqual(await check(await status(cookie)), {
   attemptsUsed: 3,
   remainingAttempts: 0,
+  closed: false,
 });
 console.log(
   "PASS Bangkok midnight, fresh daily quota, preserved prior results, status auth, concurrent starts, third active resume, fourth rejected, and separate camper quotas",

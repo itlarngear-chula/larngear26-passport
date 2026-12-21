@@ -5,10 +5,7 @@ export type PlaysResponse = {
   attemptsUsed: number;
   /** Plays left today (Asia/Bangkok). */
   remainingAttempts: number;
-  /**
-   * True after the game closes on Day 3. Planned in IT-200 but not sent by the
-   * API yet; until then only starting a round tells that the game is closed.
-   */
+  /** True once Day 3 ends (Asia/Bangkok); starting a round is refused. */
   closed?: boolean;
 };
 

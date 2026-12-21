@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useState, type KeyboardEvent } from "react";
 import { LogoutDialog } from "@/components/auth/LogoutDialog";
 import { BadgeCollection } from "@/components/badges/BadgeCollection";
@@ -15,7 +16,6 @@ import { BioCard } from "./BioCard";
 import { EditProfileDialog } from "./EditProfileDialog";
 import { ProfileActions } from "./ProfileActions";
 import { ProfileHeader } from "./ProfileHeader";
-import { ShareDialog } from "./share/ShareDialog";
 
 const TABS = [
   { id: "main", label: "หลัก" },
@@ -23,6 +23,11 @@ const TABS = [
 ] as const;
 
 type ProfileTab = (typeof TABS)[number]["id"];
+
+// The share card renderer only loads when the camper opens Share (IT-240).
+const ShareDialog = dynamic(() =>
+  import("./share/ShareDialog").then((mod) => mod.ShareDialog),
+);
 
 type ProfileScreenProps = {
   initialTab: ProfileTab;

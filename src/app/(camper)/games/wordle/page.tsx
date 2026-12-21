@@ -62,8 +62,7 @@ export default function CamperWordlePage() {
           />
           <WordleHeader
             camperName={camperName}
-            // Route to "/" until the /games list page is implemented.
-            onBackToGames={() => router.push("/")}
+            onBackToGames={() => router.push("/games")}
           />
           <div className="relative z-10 flex flex-1 items-center justify-center px-4 pb-8">
             <WordleOrnateCard variant="compact">
@@ -96,8 +95,7 @@ export default function CamperWordlePage() {
   return (
     <WordleGameFlow
       camperName={camperName}
-      // Route to "/" until the /games list page is implemented.
-      onBackToGames={() => router.push("/")}
+      onBackToGames={() => router.push("/games")}
       onBackHome={() => router.push("/")}
     />
   );
