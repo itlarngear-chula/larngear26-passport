@@ -49,12 +49,17 @@ export type ShareCard = {
 };
 
 /**
- * A random number shown where Figma has the LG ID. The LG ID is the login
- * name, and the card is made to be posted. Without "LG", so it never looks
- * like the ID of another camper.
+ * The eight digits shown where Figma has the LG ID. The LG ID is the login
+ * name, and the card is made to be posted.
+ *
+ * Made from the camper's database id, a random UUID, so a camper always gets
+ * the same number. Two campers can share one, but it is very unlikely: about
+ * 0.02% for 200 campers. Never make it from the LG ID: this code is public, so
+ * anyone could work out the LG ID again.
  */
-export function createPassportNo(): string {
-  return String(Math.floor(100_000 + Math.random() * 900_000));
+export function getPassportNo(camperId: string): string {
+  const lastDigits = parseInt(camperId.slice(-12), 16);
+  return String(10_000_000 + (lastDigits % 90_000_000));
 }
 
 /** A camper with no name who skips setup gets the LG ID as display name. */

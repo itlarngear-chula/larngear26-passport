@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import {
-  createPassportNo,
   fitText,
   getCardName,
+  getPassportNo,
   sortStamps,
 } from "@/components/profile/share/share-card";
 
@@ -20,11 +20,22 @@ test("stamps stay in booth order when the API sends earned ones first", () => {
   assert.equal(badges[0].number, 7, "the query data is not changed");
 });
 
-test("the passport number is always six digits", (t) => {
-  for (const random of [0, 0.5, 0.999999999]) {
-    t.mock.method(Math, "random", () => random);
-    assert.match(createPassportNo(), /^[1-9]\d{5}$/, String(random));
-  }
+test("a camper always gets the same eight-digit passport number", () => {
+  const id = "3f2b8c1e-7a4d-4e21-9b60-5d1c7e90a4f3";
+  assert.equal(getPassportNo(id), "83876083");
+  assert.notEqual(
+    getPassportNo(id),
+    getPassportNo("3f2b8c1e-7a4d-4e21-9b60-5d1c7e90a4f4"),
+  );
+});
+
+test("the passport number has eight digits for any id", () => {
+  for (const end of ["000000000000", "ffffffffffff", "0000055d4a7f"])
+    assert.match(
+      getPassportNo(`00000000-0000-4000-8000-${end}`),
+      /^[1-9]\d{7}$/,
+      end,
+    );
 });
 
 test("the card never uses the LG ID as the name", () => {
