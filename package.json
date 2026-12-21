@@ -7,6 +7,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare deploy -- --keep-vars",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -27,12 +30,13 @@
     "*.{css,json,md,yml,yaml}": "prettier --write --ignore-unknown"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@supabase/supabase-js": "^2.120.0",
     "@tanstack/react-query": "^5.107.1",
     "canvas-confetti": "^1.9.4",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.72.0",
-    "next": "16.5.1",
+    "next": "16.5.3",
     "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -47,13 +51,14 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.5.1",
+    "eslint-config-next": "16.5.3",
     "eslint-config-prettier": "^10.1.8",
     "lint-staged": "^17.6.0",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "supabase": "^3.5.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "4.176.0"
   }
 }
