@@ -91,6 +91,8 @@ export interface AdminWordleWordItem {
   updatedAt: string;
   /** Admin who last edited the word; null if never edited through the API. */
   updatedBy: string | null;
+  /** Campers see the word only once it is published. */
+  isPublished: boolean;
 }
 
 export interface AdminWordleWordListResponse {
@@ -107,10 +109,12 @@ export interface AdminUpdateWordleWordRequest {
   closesAt?: string | null;
   /** Required (true) to change the letters of a word that has answers. */
   confirmAnsweredEdit?: boolean;
+  /** true publishes the word to campers, false makes it a draft again. */
+  isPublished?: boolean;
 }
 
 export type AdminWordleEditableField =
-  "answer" | "pattern" | "hint" | "opensAt" | "closesAt";
+  "answer" | "pattern" | "hint" | "opensAt" | "closesAt" | "isPublished";
 
 export interface AdminUpdateWordleWordResponse {
   word: AdminWordleWordItem;

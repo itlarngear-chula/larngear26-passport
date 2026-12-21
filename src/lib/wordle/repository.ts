@@ -70,6 +70,8 @@ export interface WordleRepository {
 }
 
 const WORD_COLUMNS = "id,kind,day,answer,pattern,hint,opens_at,closes_at";
+/** Campers only ever see published words; drafts stay with the Admins. */
+const PUBLISHED = "is_published";
 const UNIQUE_VIOLATION = "23505";
 
 function fail(action: string, error: { message: string }): never {
@@ -84,6 +86,7 @@ export function createSupabaseWordleRepository(
       const { data, error } = await database
         .from("wordle_words")
         .select(WORD_COLUMNS)
+        .eq(PUBLISHED, true)
         .order("day", { ascending: true, nullsFirst: false });
       if (error) fail("list Wordle words", error);
       return (data ?? []) as Array<WordleWordRow>;
@@ -95,6 +98,7 @@ export function createSupabaseWordleRepository(
         .select(WORD_COLUMNS)
         .eq("kind", "daily")
         .eq("day", day)
+        .eq(PUBLISHED, true)
         .maybeSingle();
       if (error) fail("read Wordle word", error);
       return data as WordleWordRow | null;
@@ -105,6 +109,7 @@ export function createSupabaseWordleRepository(
         .from("wordle_words")
         .select(WORD_COLUMNS)
         .eq("kind", "bonus")
+        .eq(PUBLISHED, true)
         .maybeSingle();
       if (error) fail("read Wordle bonus word", error);
       return data as WordleWordRow | null;

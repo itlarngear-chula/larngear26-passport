@@ -160,6 +160,8 @@ export interface AdminWordleWordItem {
   correctCount: number;
   updatedAt: string;
   updatedBy: string | null;
+  /** Campers see the word only once it is published. */
+  isPublished: boolean;
 }
 
 /** `GET /api/admin/wordle/words` response */
@@ -175,6 +177,8 @@ export interface AdminUpdateWordleWordRequest {
   closesAt?: string | null;
   /** Explicit confirmation when editing a word that campers have already answered. */
   confirmAnsweredEdit?: boolean;
+  /** true publishes the word to campers, false makes it a draft again. */
+  isPublished?: boolean;
 }
 
 /** `PUT /api/admin/wordle/words/:id` response */

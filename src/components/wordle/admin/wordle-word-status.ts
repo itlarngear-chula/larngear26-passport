@@ -2,11 +2,12 @@ import { formatBangkokTime } from "@/components/wrap/admin/wrap-open-time";
 import type { AdminWordleWordItem } from "@/types/wordle";
 
 /**
- * What campers see for a word right now. Wordle has no publish step: a daily
- * word is live between its opening and closing time, the same check the
- * camper API makes. The bonus word follows Day 3 instead of a time window.
+ * What campers see for a word right now. A draft is hidden from campers. A
+ * published daily word is live between its opening and closing time, the
+ * same check the camper API makes; the bonus word follows Day 3 instead.
  */
-export type WordleWordState = "scheduled" | "open" | "closed" | "bonus";
+export type WordleWordState =
+  "draft" | "scheduled" | "open" | "closed" | "bonus";
 
 export interface WordleWordStatus {
   state: WordleWordState;
@@ -17,9 +18,18 @@ export interface WordleWordStatus {
 }
 
 export function getWordleWordStatus(
-  word: Pick<AdminWordleWordItem, "isBonus" | "opensAt" | "closesAt">,
+  word: Pick<
+    AdminWordleWordItem,
+    "isBonus" | "opensAt" | "closesAt" | "isPublished"
+  >,
   now = Date.now(),
 ): WordleWordStatus {
+  if (!word.isPublished)
+    return {
+      state: "draft",
+      short: "ฉบับร่าง",
+      detail: "ฉบับร่าง น้องยังไม่เห็นคำนี้",
+    };
   if (word.isBonus)
     return {
       state: "bonus",

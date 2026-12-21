@@ -398,6 +398,7 @@ export const mockWordleApi = {
       closesAt: nextClosesAt,
       updatedAt: new Date().toISOString(),
       updatedBy: "admin-mock",
+      isPublished: patch.isPublished ?? current.isPublished,
     };
 
     state.words[idx] = updated;

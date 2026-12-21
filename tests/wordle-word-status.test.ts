@@ -4,6 +4,7 @@ import { getWordleWordStatus } from "@/components/wordle/admin/wordle-word-statu
 
 const day = {
   isBonus: false,
+  isPublished: true,
   opensAt: "2026-12-22T18:00:00+07:00",
   closesAt: "2026-12-22T23:59:00+07:00",
 };
@@ -34,4 +35,16 @@ test("the bonus word follows Day 3, and a word without times is not live", () =>
     "bonus",
   );
   assert.equal(getWordleWordStatus({ ...day, opensAt: null }).state, "closed");
+});
+
+test("an unpublished word is a draft whatever its window", () => {
+  const draft = { ...day, isPublished: false };
+  for (const iso of [
+    "2026-12-22T17:00:00+07:00",
+    "2026-12-22T20:00:00+07:00",
+    "2026-12-23T01:00:00+07:00",
+  ]) {
+    assert.equal(getWordleWordStatus(draft, Date.parse(iso)).state, "draft");
+  }
+  assert.equal(getWordleWordStatus({ ...draft, isBonus: true }).state, "draft");
 });

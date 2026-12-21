@@ -12,6 +12,8 @@ const HOUSE_ID = "11111111-1111-4111-8111-111111111209";
 let principal: "camper" | "staff" | "super_admin" | "none" = "staff";
 let rpcCalls: Array<Record<string, unknown>> = [];
 let rpcResult: unknown = null;
+let publishResult: unknown = null;
+let rpcNames: Array<string> = [];
 
 const wordRow = (overrides: Record<string, unknown> = {}) => ({
   id: WORD_ID,
@@ -26,6 +28,7 @@ const wordRow = (overrides: Record<string, unknown> = {}) => ({
   updated_by: null,
   answered_count: 0,
   correct_count: 0,
+  is_published: true,
   ...overrides,
 });
 
@@ -112,8 +115,11 @@ mock.module("@supabase/supabase-js", {
         };
       },
       rpc: async (name: string, args: Record<string, unknown>) => {
-        assert.equal(name, "admin_update_wordle_word");
         rpcCalls.push(args);
+        rpcNames.push(name);
+        if (name === "admin_set_wordle_published")
+          return { data: publishResult, error: null };
+        assert.equal(name, "admin_update_wordle_word");
         return { data: rpcResult, error: null };
       },
     }),
@@ -220,6 +226,7 @@ test("PUT body fields are optional, validated when sent, and nothing extra", () 
     opensAt: "2026-12-22T11:00:00.000Z",
     closesAt: "2026-12-22T16:59:00.000Z",
     confirmAnsweredEdit: false,
+    isPublished: null,
   });
 
   // Left out, or null times (the Admin panel's bonus save), keeps stored values.
@@ -230,6 +237,7 @@ test("PUT body fields are optional, validated when sent, and nothing extra", () 
     opensAt: null,
     closesAt: null,
     confirmAnsweredEdit: false,
+    isPublished: null,
   };
   assert.deepEqual(parseWordUpdate({}), { ok: true, value: keep });
   const bonus = parseWordUpdate({
@@ -331,6 +339,7 @@ test("lists Days 1-3 in order then the bonus, in the Admin panel's shape", async
     correctCount: 7,
     updatedAt: "2026-12-19T00:00:00.000Z",
     updatedBy: ADMIN_ID,
+    isPublished: true,
   });
   assert.deepEqual(
     words.map((w: { slot: string }) => w.slot),
@@ -477,4 +486,38 @@ test("summary returns totals and per-house counts sorted by name, no camper fiel
     JSON.stringify(body),
     /camper_?id|lg_?id|first_?name|nickname|guess/i,
   );
+});
+
+test("isPublished publishes after the edit and is reported as a changed field", async () => {
+  principal = "staff";
+  const draft = wordRow({ is_published: false });
+  rpcCalls = [];
+  rpcNames = [];
+  rpcResult = { status: "unchanged", word: draft };
+  publishResult = { status: "updated", word: wordRow({ is_published: true }) };
+  const published = await put({ ...VALID, isPublished: true });
+  assert.equal(published.status, 200);
+  assert.deepEqual(rpcNames, [
+    "admin_update_wordle_word",
+    "admin_set_wordle_published",
+  ]);
+  assert.equal(rpcCalls[1].p_published, true);
+  const body = await published.json();
+  assert.equal(body.word.isPublished, true);
+  assert.deepEqual(body.changedFields, ["isPublished"]);
+
+  // Already in that state: no publish call.
+  rpcCalls = [];
+  rpcNames = [];
+  rpcResult = { status: "unchanged", word: wordRow() };
+  assert.equal((await put({ ...VALID, isPublished: true })).status, 200);
+  assert.deepEqual(rpcNames, ["admin_update_wordle_word"]);
+
+  // Left out keeps the stored state; a non-boolean is refused.
+  rpcCalls = [];
+  assert.equal((await put(VALID)).status, 200);
+  assert.equal(rpcCalls.length, 1);
+  const bad = parseWordUpdate({ isPublished: "yes" });
+  assert.ok(!bad.ok);
+  assert.ok(bad.details?.isPublished);
 });

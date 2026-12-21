@@ -395,6 +395,7 @@ Lists the Day 1, Day 2 and Day 3 words in that order, then the bonus word. A Day
 | `answeredCount`      | Daily word: its submissions. Bonus word: campers with at least one guess. Above `0` means the [edit rule](#editing-a-word-that-already-has-answers) applies |
 | `correctCount`       | Daily word: its correct submissions. Bonus word: campers who solved it                                                                                      |
 | `updatedBy`          | Admin who last edited the word through this API, or `null`                                                                                                  |
+| `isPublished`        | `false` for a draft. Campers see only published words, inside their opening and closing window                                                              |
 
 These counts include every stored answer; the [summary](#get-apiadminwordlesummary) counts only active campers in a house.
 
@@ -422,6 +423,7 @@ Edits the word's answer, hint and open/close times. **Every field is optional: o
 | `opensAt`             | string \| null | ISO-8601 **with a timezone** (`Z` or `+07:00`), e.g. `2026-12-22T18:00:00+07:00`. `null` keeps the stored time                                                                                                                                                                                                 |
 | `closesAt`            | string \| null | Same format. The resulting window (sent or stored times) must have `closesAt` after `opensAt`. Exclusive: campers can answer until just before it                                                                                                                                                              |
 | `confirmAnsweredEdit` | boolean        | Optional, default `false`. See [the edit rule](#editing-a-word-that-already-has-answers)                                                                                                                                                                                                                       |
+| `isPublished`         | boolean        | Optional. `true` publishes the word to campers and `false` makes it a draft again. Applied after the other fields are saved; left out keeps the stored state                                                                                                                                                   |
 
 The letter limits match the Admin panel (`wordle-admin-validation.ts`), so every saved word fits the mobile board; the 32-letter total is also a `wordle_words` CHECK. Any other field (including `pattern`, `slot`, `day` and `isBonus`) is a `VALIDATION_ERROR`. The word's slot (Day 1-3 or bonus) cannot be changed.
 
