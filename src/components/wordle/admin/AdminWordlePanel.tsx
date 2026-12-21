@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "@/styles/admin-theme.css";
 import {
   AlertTriangle,
   BarChart3,
   BookOpen,
   RefreshCw,
-  Save,
+  Send,
   Sparkles,
 } from "lucide-react";
 import {
@@ -30,6 +30,10 @@ import {
   type AdminWordleDraft,
   type AdminWordleValidationErrors,
 } from "./wordle-admin-validation";
+import {
+  getWordleWordStatus,
+  type WordleWordState,
+} from "./wordle-word-status";
 
 export interface AdminWordleNotification {
   type: "success" | "error";
@@ -52,6 +56,33 @@ function toDraft(word: AdminWordleWordItem): AdminWordleDraft {
   };
 }
 
+const STATUS_CHIP: Record<WordleWordState, string> = {
+  open: "border-[var(--admin-success-border)] bg-[var(--admin-success-soft)] text-[var(--admin-success)]",
+  scheduled:
+    "border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] text-[var(--admin-warning)]",
+  closed:
+    "border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] text-[var(--admin-ink-muted)]",
+  bonus:
+    "border-[var(--admin-info-border)] bg-[var(--admin-info-soft)] text-[var(--admin-info)]",
+};
+
+/** Publish saves the word; what campers see then depends on its state. */
+const SAVE_NOTE: Partial<Record<WordleWordState, string>> = {
+  open: "คำนี้เปิดให้เล่นอยู่ กด Publish แล้วน้องจะเห็นทันที",
+  scheduled: "กด Publish แล้วน้องจะเห็นคำนี้เมื่อถึงเวลาเปิด",
+  bonus: "กด Publish แล้วคำโบนัสจะปลดล็อกเมื่อน้องตอบ Day 3 ถูก",
+};
+
+/** The current time, refreshed every 30 s so statuses flip on their own. */
+function useNow(intervalMs = 30_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
 function getSlotLabel(word: AdminWordleWordItem): string {
   return word.isBonus ? "Bonus Word" : `Day ${word.day ?? 1}`;
 }
@@ -66,6 +97,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
   const updateWordMutation = useAdminUpdateWordleWord();
 
   const [activeTab, setActiveTab] = useState<AdminWordleTab>("words");
+  const now = useNow();
   const [selectedWordId, setSelectedWordId] = useState<string | null>(null);
   const [draftByWordId, setDraftByWordId] = useState<
     Record<string, AdminWordleDraft>
@@ -149,7 +181,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
       setConfirmAnsweredTarget(null);
       onNotify?.({
         type: "success",
-        message: `บันทึกข้อมูล ${getSlotLabel(word)} เรียบร้อยแล้ว`,
+        message: `Publish ${getSlotLabel(word)} เรียบร้อยแล้ว`,
       });
     } catch (err) {
       setConfirmAnsweredTarget(null);
@@ -170,7 +202,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
       setValidationErrors(errors);
       onNotify?.({
         type: "error",
-        message: "กรุณาตรวจสอบข้อมูลคำศัพท์ก่อนบันทึก",
+        message: "กรุณาตรวจสอบข้อมูลคำศัพท์ก่อน Publish",
       });
       return;
     }
@@ -324,6 +356,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                     <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--admin-ink-muted)]">
                       {word.answer}
                     </p>
+                    <WordStatusChip word={word} now={now} short />
                   </div>
 
                   <span
@@ -353,21 +386,29 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                   <h3 className="mt-0.5 font-mono text-xl font-extrabold tracking-wider text-[var(--admin-ink)]">
                     {activeWord.answer}
                   </h3>
+                  <WordStatusChip word={activeWord} now={now} />
                 </div>
 
-                <button
-                  type="button"
-                  disabled={updateWordMutation.isPending}
-                  onClick={() => void handleSave()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-[var(--admin-primary-ink)] shadow-xs transition hover:bg-[var(--admin-primary-hover)] disabled:opacity-50"
-                >
-                  <Save className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {updateWordMutation.isPending
-                      ? "กำลังบันทึก…"
-                      : "บันทึกคำศัพท์"}
-                  </span>
-                </button>
+                <div className="flex flex-col items-end gap-1.5">
+                  <button
+                    type="button"
+                    disabled={updateWordMutation.isPending}
+                    onClick={() => void handleSave()}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-[var(--admin-primary-ink)] shadow-xs transition hover:bg-[var(--admin-primary-hover)] disabled:opacity-50"
+                  >
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      {updateWordMutation.isPending
+                        ? "กำลัง Publish…"
+                        : "Publish"}
+                    </span>
+                  </button>
+                  {SAVE_NOTE[getWordleWordStatus(activeWord, now).state] && (
+                    <p className="max-w-56 text-right text-[11px] text-[var(--admin-ink-muted)]">
+                      {SAVE_NOTE[getWordleWordStatus(activeWord, now).state]}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Warning banner when campers already answered */}
@@ -380,7 +421,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                   <p className="text-[var(--admin-ink)]">
                     คำนี้มีน้องส่งคำตอบไปแล้ว{" "}
                     <strong>{activeWord.answeredCount} คน</strong>{" "}
-                    หากเปลี่ยนตัวคำตอบระบบจะขอการยืนยันอีกครั้งก่อนบันทึก
+                    หากเปลี่ยนตัวคำตอบระบบจะขอการยืนยันอีกครั้งก่อน Publish
                   </p>
                 </div>
               )}
@@ -709,7 +750,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                 className="rounded-xl bg-[var(--admin-warning)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
               >
                 {updateWordMutation.isPending
-                  ? "กำลังบันทึก…"
+                  ? "กำลัง Publish…"
                   : "ยืนยันแก้ไขคำตอบ"}
               </button>
             </div>
@@ -717,5 +758,30 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
         </div>
       )}
     </div>
+  );
+}
+
+function WordStatusChip({
+  word,
+  now,
+  short = false,
+}: {
+  word: AdminWordleWordItem;
+  now: number;
+  short?: boolean;
+}) {
+  const status = getWordleWordStatus(word, now);
+  return (
+    <span
+      className={`mt-1.5 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${STATUS_CHIP[status.state]}`}
+    >
+      {status.state === "open" && (
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 rounded-full bg-[var(--admin-success)]"
+        />
+      )}
+      {short ? status.short : status.detail}
+    </span>
   );
 }
