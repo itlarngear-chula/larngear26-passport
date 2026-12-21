@@ -30,6 +30,9 @@
   "observability": {
     "enabled": true,
   },
-  // After the domain is active on Cloudflare, uncomment and set the hostname.
-  // "routes": [{ "pattern": "passport.example.com", "custom_domain": true }],
+  // Cloudflare creates the DNS record and certificate on deploy. The
+  // larngear.org zone must be in the same Cloudflare account as this Worker.
+  "routes": [{ "pattern": "passport.larngear.org", "custom_domain": true }],
+  // Serve the app only from the custom domain.
+  "workers_dev": false,
 }
