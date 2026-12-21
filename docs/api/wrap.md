@@ -118,10 +118,16 @@ Admin). Mutations require a same-origin request. Responses use
 | ---------------------------------------------- | -------------- | ---------------------------------------------------------------- |
 | `GET /api/admin/wrap`                          | Admin session  | `{ settings, houses }` with latest draft and published summaries |
 | `GET /api/admin/wrap/:houseId`                 | Admin session  | `{ house, draft, published }` with full snapshots or null        |
+| `POST /api/admin/wrap/generate`                | `wrap.edit`    | `{ snapshots }` with the new drafts                              |
 | `PATCH /api/admin/wrap/snapshots/:id`          | `wrap.edit`    | Updated draft snapshot                                           |
 | `POST /api/admin/wrap/snapshots/:id/publish`   | `wrap.publish` | Published snapshot                                               |
 | `POST /api/admin/wrap/snapshots/:id/unpublish` | `wrap.publish` | Archived snapshot                                                |
 | `PATCH /api/admin/wrap/settings`               | `wrap.publish` | `{ isOpen, opensAt }`                                            |
+
+Generate accepts `{ houseId: "<uuid>" }` for one house, or `{ houseId: "all" }`
+(or an omitted house ID) for every house. An unknown house returns 404. The
+operation archives earlier drafts and preserves published snapshots. Each new
+draft gets a `wrap.generate` audit entry in the same transaction.
 
 Draft edits accept `{ slides: [...] }` with the original slide count, order,
 IDs, and types. The editable fields are `hidden`, the day count, badge and
@@ -135,7 +141,7 @@ Settings accept `{ isOpen: boolean, opensAt: string | null }`. Provide an ISO
 
 A missing resource returns 404. Invalid input returns 400 with
 `error.code: "VALIDATION_ERROR"` and `error.details`. Detail keys can be
-`id`, `slides`, `settings`, or a slide field such as `badges.count` when the
+`id`, `houseId`, `slides`, `settings`, or a slide field such as `badges.count` when the
 slide ID is `badges`. An incompatible snapshot state returns 409
 `CONFLICT`, for example when editing a published snapshot.
 Each state-changing mutation records its actor, action, and entity in the

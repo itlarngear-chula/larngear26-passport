@@ -88,8 +88,9 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
                   { house_id: "house-b", unique_scans: 0 },
                   { house_id: "house-a", unique_scans: 3 },
                 ]);
-          case "/rest/v1/rpc/save_wrap_drafts": {
+          case "/rest/v1/rpc/generate_admin_wrap_drafts": {
             saves += 1;
+            assert.equal(JSON.parse(String(init?.body)).p_admin_id, "admin");
             const { p_drafts } = JSON.parse(String(init?.body)) as {
               p_drafts: Array<{ house_id: string; slides: Array<WrapSlide> }>;
             };
@@ -110,7 +111,7 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
   });
 
   const counts = async () =>
-    (await generateWrapDrafts(null, database)).map(
+    (await generateWrapDrafts(null, "admin", database)).map(
       ({ slides }) =>
         slides.filter(isKnownWrapSlide).find((slide) => slide.type === "badges")
           ?.count,

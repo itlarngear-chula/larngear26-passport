@@ -59,6 +59,9 @@ mock.module("@/lib/auth/guards", {
 mock.module("@/lib/auth/session", {
   namedExports: {
     authDatabase: () => ({
+      from: () => ({
+        select: () => ({ in: async () => ({ data: [], error: null }) }),
+      }),
       rpc: (name: string, args: Record<string, unknown>) => {
         if (name === "update_wrap_settings") {
           assert.equal(args.p_admin_id, adminId);
@@ -68,6 +71,37 @@ mock.module("@/lib/auth/session", {
               data: { is_open: args.p_is_open, opens_at: args.p_opens_at },
             }),
           };
+        }
+        if (name === "read_wrap_house_stats") {
+          const houses = [snapshotId, adminId];
+          return Promise.resolve({
+            error: null,
+            data: houses
+              .filter(
+                (id) => args.p_house_id === null || id === args.p_house_id,
+              )
+              .map((house_id) => ({
+                house_id,
+                house_name: "House",
+                game_points: 0,
+                message_count: 0,
+                camp_days: 4,
+              })),
+          });
+        }
+        if (name === "generate_admin_wrap_drafts") {
+          assert.equal(args.p_admin_id, adminId);
+          return Promise.resolve({
+            error: null,
+            data: (args.p_drafts as Array<{ house_id: string }>).map(
+              (draft) => ({
+                ...draft,
+                id: draft.house_id,
+                status: "draft",
+                version: 2,
+              }),
+            ),
+          });
         }
         return mutateSnapshot(name, args);
       },
@@ -194,5 +228,47 @@ test("Admin Wrap settings accept explicit timezones and null", async () => {
     const response = await updateSettings(request("settings", settings));
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), settings);
+  }
+});
+
+test("Admin Generate Draft accepts one house or all and requires a same-origin Admin session", async () => {
+  const { POST: generate } =
+    await import("@/app/api/admin/wrap/generate/route");
+  allowed = false;
+  try {
+    assert.equal((await generate(request("generate"))).status, 403);
+  } finally {
+    allowed = true;
+  }
+
+  assert.equal(
+    (await generate(request("generate", {}, "https://other.example"))).status,
+    403,
+  );
+  assert.equal(
+    (await generate(request("generate", { houseId: "bad" }))).status,
+    400,
+  );
+  assert.equal(
+    (
+      await generate(
+        request("generate", {
+          houseId: "00000000-0000-4000-8000-000000000003",
+        }),
+      )
+    ).status,
+    404,
+  );
+
+  adminRole = "staff";
+  try {
+    const single = await generate(request("generate", { houseId: snapshotId }));
+    assert.equal(single.status, 200);
+    assert.equal((await single.json()).snapshots[0].houseId, snapshotId);
+    const all = await generate(request("generate", { houseId: "all" }));
+    assert.equal(all.status, 200);
+    assert.equal((await all.json()).snapshots.length, 2);
+  } finally {
+    adminRole = "super_admin";
   }
 });
