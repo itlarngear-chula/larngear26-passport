@@ -24,7 +24,7 @@ const house = (rank: number, gear: number, id = `h${rank}-${gear}`) =>
     gear,
   }) satisfies LeaderboardHouse;
 
-test("podium only when the top three are ranks 1, 2, 3", () => {
+test("podium shows the first three houses, ties included", () => {
   const distinct = [house(1, 30), house(2, 20), house(3, 10), house(4, 5)];
   const layout = getLeaderboardLayout(distinct);
   assert.equal(layout.kind, "podium");
@@ -37,15 +37,18 @@ test("podium only when the top three are ranks 1, 2, 3", () => {
     [4],
   );
 
-  for (const tied of [
-    [house(1, 30, "a"), house(1, 30, "b"), house(3, 10), house(4, 5)],
-    [house(1, 30), house(2, 20, "a"), house(2, 20, "b"), house(4, 5)],
-    [house(1, 30), house(2, 20), house(3, 10, "a"), house(3, 10, "b")],
-  ]) {
-    const fallback = getLeaderboardLayout(tied);
-    assert.equal(fallback.kind, "list");
-    assert.equal(fallback.rest.length, 4);
-  }
+  // Live data: one house ahead and the other seven tied on 0.
+  const tied = [
+    house(1, 400),
+    ...Array.from({ length: 7 }, (_, i) => house(2, 0, `t${i}`)),
+  ];
+  const tiedLayout = getLeaderboardLayout(tied);
+  assert.equal(tiedLayout.kind, "podium");
+  assert.deepEqual(
+    tiedLayout.kind === "podium" && tiedLayout.podium.map((h) => h.rank),
+    [1, 2, 2],
+  );
+  assert.equal(tiedLayout.rest.length, 5);
 
   assert.equal(getLeaderboardLayout([house(1, 1), house(2, 0)]).kind, "list");
 });
