@@ -26,6 +26,7 @@ import {
   formatBangkokTimeLabel,
   formatSpacedWordlePreview,
   resolveInitialWordleDay,
+  shouldRefetchWordleStatus,
 } from "./wordle-flow-helpers";
 import { WordleHeader } from "./WordleHeader";
 import { WordlePlayScreen } from "./WordlePlayScreen";
@@ -127,6 +128,7 @@ export function WordleGameFlow({
         if (err instanceof WordleApiError && err.code === "RATE_LIMITED") {
           setRateLimitSeconds(err.retryAfter ?? 5);
         }
+        if (shouldRefetchWordleStatus(err)) void refetch();
         setInlineError(getWordleErrorMessage(err));
       });
   };
@@ -145,6 +147,7 @@ export function WordleGameFlow({
       if (err instanceof WordleApiError && err.code === "RATE_LIMITED") {
         setRateLimitSeconds(err.retryAfter ?? 5);
       }
+      if (shouldRefetchWordleStatus(err)) void refetch();
       setInlineError(getWordleErrorMessage(err));
     }
   };

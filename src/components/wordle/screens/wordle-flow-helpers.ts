@@ -1,10 +1,29 @@
-import type {
-  WordleDayNumber,
-  WordleDayStatus,
-  WordleStatusResponse,
+import {
+  WordleApiError,
+  type WordleDayNumber,
+  type WordleDayStatus,
+  type WordleStatusResponse,
 } from "@/types/wordle";
 
 export const ACTIVE_WORDLE_MAX_DAY = 3;
+
+/**
+ * Submit errors that mean the cached status is out of date (the day opened,
+ * closed or was answered elsewhere). The flow refetches status after these so
+ * the board matches the server without a reload.
+ */
+const STALE_STATUS_ERROR_CODES = new Set<string>([
+  "NOT_OPEN_YET",
+  "ALREADY_ANSWERED",
+  "CLOSED",
+  "BONUS_LOCKED",
+]);
+
+export function shouldRefetchWordleStatus(error: unknown): boolean {
+  return (
+    error instanceof WordleApiError && STALE_STATUS_ERROR_CODES.has(error.code)
+  );
+}
 
 /** Filters daily entries to active camp days (Day 1 to Day 3). */
 export function getVisibleWordleDays(
