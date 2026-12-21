@@ -1,7 +1,16 @@
+import { Mitr } from "next/font/google";
 import Image from "next/image";
 import Link from "next/link";
 import type { GameAvailability } from "@/mocks/games/game-status";
 import type { GameListItem } from "./game-list";
+
+// The Figma font of the card titles. Declared here, so that only pages with
+// these cards load it.
+const mitr = Mitr({
+  subsets: ["latin", "thai"],
+  weight: "400",
+  display: "swap",
+});
 
 interface GameCardProps {
   game: GameListItem;
@@ -35,10 +44,10 @@ function CardAction({
   const closed = availability === "closed";
   const disabled = closed || !game.ready;
   const label = closed ? "ปิดเกมแล้ว" : game.ready ? "เล่นเลย!" : "เร็ว ๆ นี้";
-  const className = `text-button-lg absolute left-[23px] top-[107px] flex h-[35px] w-[119px] items-center justify-center rounded-[20px] text-center text-plain-cream transition ${
+  const className = `text-button-lg font-medium absolute left-[23px] top-[107px] flex h-[35px] w-[119px] items-center justify-center rounded-[20px] text-center text-plain-cream transition ${
     disabled
       ? "cursor-not-allowed bg-base-muted"
-      : "bg-[#80329f] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background-400"
+      : "bg-plain-lavender hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background-400"
   }`;
 
   if (disabled) {
@@ -70,7 +79,7 @@ export function GameCard({ game, availability }: GameCardProps) {
   return (
     <article
       aria-label={game.title}
-      className={`relative mx-auto h-[155px] w-[calc(100%-48px)] max-w-[332px] overflow-hidden rounded-[20px] shadow-[0_4px_4px_#00000040] ${isDisabled ? "opacity-70" : ""}`}
+      className={`relative mx-auto h-[155px] w-[calc(100%-48px)] max-w-[332px] overflow-hidden rounded-[20px] bg-white shadow-[0_4px_4px_#00000040] ${isDisabled ? "opacity-70" : ""}`}
     >
       <div
         className="absolute inset-0 overflow-hidden rounded-[20px]"
@@ -92,7 +101,10 @@ export function GameCard({ game, availability }: GameCardProps) {
         </div>
       </div>
 
-      <h2 className="text-th-h2 absolute top-[9px] left-[26px] z-30 h-[69px] w-[280px] max-w-[calc(100%-40px)] font-normal text-[#80329f]">
+      {/* 20px in Figma; smaller on narrow phones, so each line stays one line. */}
+      <h2
+        className={`${mitr.className} absolute top-[9px] left-[26px] z-30 h-[69px] w-[280px] max-w-[calc(100%-40px)] text-[clamp(1rem,5.5vw,1.25rem)] leading-[1.55] whitespace-pre-line text-[#80329f]`}
+      >
         {game.title}
       </h2>
 

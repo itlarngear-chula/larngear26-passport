@@ -10,7 +10,7 @@ export default function HomePage() {
   return (
     <main className="relative isolate flex min-h-dvh justify-center">
       <div aria-hidden className="bg-background-900 fixed inset-0 z-0" />
-      <div className="relative z-10 flex aspect-[402/2285] min-h-dvh w-full max-w-[402px] flex-col">
+      <div className="relative z-10 flex min-h-dvh w-full max-w-[480px] flex-col">
         <HomeBackground />
         <HomePageContent />
       </div>

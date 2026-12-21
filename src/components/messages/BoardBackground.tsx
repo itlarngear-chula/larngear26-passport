@@ -1,12 +1,20 @@
 import Image from "next/image";
+import { cn } from "@/lib/cn";
+
+type BoardBackgroundProps = {
+  /** Where the clouds with the moon start. */
+  artClassName?: string;
+};
 
 /**
  * Background of the Figma board (UI page, 707:2107): the blue gradient, the
  * clouds with the moon, and the cloud bank behind the bottom menu. Place it in
  * a `relative isolate` container. The gradient and the cloud bank are the same
- * Figma images as on the Games page.
+ * Figma images as on the Games page, which uses this background too.
  */
-export function BoardBackground() {
+export function BoardBackground({
+  artClassName = "top-[172px]",
+}: BoardBackgroundProps) {
   return (
     <div
       aria-hidden
@@ -23,7 +31,7 @@ export function BoardBackground() {
       {/* Phones: full width. Wider screens have no Figma frame, so the art
           stays in a middle column and its sides fade out. */}
       <div className="absolute inset-0 md:inset-x-auto md:left-1/2 md:w-[480px] md:-translate-x-1/2 md:mask-x-from-85%">
-        {/* The moon sits next to the star of the tree, as in Figma. */}
+        {/* On the board, the moon sits next to the star of the tree. */}
         <Image
           src="/images/board/clouds-and-moon.webp"
           alt=""
@@ -31,7 +39,7 @@ export function BoardBackground() {
           height={520}
           loading="eager"
           sizes="(min-width: 768px) 480px, 100vw"
-          className="absolute top-[172px] left-0 h-auto w-full"
+          className={cn("absolute left-0 h-auto w-full", artClassName)}
         />
         {/* Only the bottom part of this image has clouds. As in Figma, it is a
             little wider than the screen, which hides its uneven side edges. */}
