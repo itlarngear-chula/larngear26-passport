@@ -7,6 +7,7 @@ import { WordleGameFlow } from "@/components/wordle/screens/WordleGameFlow";
 import { WordleHeader } from "@/components/wordle/screens/WordleHeader";
 import { WordleOrnateCard } from "@/components/wordle/screens/WordleOrnateCard";
 import { useAuth } from "@/hooks/useAuth";
+import { useProfile } from "@/hooks/useProfile";
 
 /**
  * Camper Wordle mini-game route (`/games/wordle`, IT-12-FE-04 / IT-217).
@@ -16,10 +17,16 @@ import { useAuth } from "@/hooks/useAuth";
 export default function CamperWordlePage() {
   const router = useRouter();
   const { user, status } = useAuth();
+  const { data: profileData } = useProfile();
 
+  // The name the camper set in their profile comes first, as in the Home header.
   const camperName =
     user?.role === "camper"
-      ? user.nickname || user.firstName || user.lgId
+      ? profileData?.profile.displayName ||
+        profileData?.profile.nickname ||
+        user.nickname ||
+        user.firstName ||
+        user.lgId
       : "น้องค่าย";
 
   if (status === "loading") {
