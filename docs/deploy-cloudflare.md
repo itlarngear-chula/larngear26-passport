@@ -22,7 +22,7 @@ Workers Builds uses Node 24 and the pnpm version in `packageManager`. pnpm rejec
 **Build variables** (**Settings → Build → Variables and secrets**) are baked into the client bundle by `next build`, so a change takes effect only after the next build:
 
 - `NEXT_PUBLIC_SUPABASE_URL`: the Supabase project URL, the same value as `SUPABASE_URL`. The browser uses it for uploaded avatars. Without it, every uploaded avatar shows as the default picture.
-- `NEXT_PUBLIC_APP_URL`: `https://passport.larngear.org`. It is the address in the badge booth QR codes. Without it, the QR sheet uses whatever address the Admin has open.
+- `NEXT_PUBLIC_APP_URL`: `https://lg26-passport.larngear.org`. It is the address in the badge booth QR codes. Without it, the QR sheet uses whatever address the Admin has open.
 - Leave `NEXT_PUBLIC_API_URL` and every `NEXT_PUBLIC_*_MOCK` unset.
 
 **Runtime secrets** (**Settings → Variables and Secrets**, type **Secret**):
@@ -43,13 +43,15 @@ Or from a terminal, which prompts for the value: `pnpm exec wrangler secret put 
 
 ## Custom domain
 
-The app is served only at `https://passport.larngear.org`, set by `routes` in `wrangler.jsonc`. `"workers_dev": false` turns off the `workers.dev` address.
+The app is served only at `https://lg26-passport.larngear.org`, set by `routes` in `wrangler.jsonc`. `"workers_dev": false` turns off the `workers.dev` address. The first address, `passport.larngear.org`, redirects there through a Redirect Rule in the `larngear.org` zone.
 
 `larngear.org` is registered at Squarespace, but its DNS is already on Cloudflare, and the root serves the camp's promo site. Don't change its nameservers.
 
 - Create the Worker in the Cloudflare account that holds the `larngear.org` zone. A Custom Domain only attaches to a zone in the Worker's own account.
-- On deploy, Cloudflare creates the DNS record and certificate for `passport.larngear.org`. It refuses if the hostname already has a CNAME record.
-- A wildcard Worker route on the zone, such as `*.larngear.org/*`, also matches `passport.larngear.org`, and routes can take precedence over a Custom Domain. Narrow any such route to the hostnames it serves.
+- On deploy, Cloudflare creates the DNS record and certificate for the hostname. Deploy replaces this Worker's Custom Domains with the list in `routes`, so a hostname removed from it stops serving the app.
+- In Workers Builds, wrangler takes the hostname over: it replaces an existing DNS record, or another Worker's Custom Domain, on that name without asking. Check that nothing else uses a hostname before adding it.
+- A wildcard Worker route on the zone, such as `*.larngear.org/*`, also matches the app's hostname, and routes can take precedence over a Custom Domain. Narrow any such route to the hostnames it serves.
+- To change the hostname, update `NEXT_PUBLIC_APP_URL` in the build variables first, then merge the `routes` change. Signed-in users sign in again on the new hostname, because cookies belong to one hostname.
 
 ## Local
 

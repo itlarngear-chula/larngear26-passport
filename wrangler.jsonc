@@ -32,7 +32,10 @@
   },
   // Cloudflare creates the DNS record and certificate on deploy. The
   // larngear.org zone must be in the same Cloudflare account as this Worker.
-  "routes": [{ "pattern": "passport.larngear.org", "custom_domain": true }],
+  // Deploy replaces this Worker's Custom Domains with this list.
+  "routes": [
+    { "pattern": "lg26-passport.larngear.org", "custom_domain": true },
+  ],
   // Serve the app only from the custom domain.
   "workers_dev": false,
 }
