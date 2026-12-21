@@ -83,7 +83,10 @@ export function ProfileScreen({ initialTab }: ProfileScreenProps) {
           {tab === "main" ? (
             <>
               <BioCard bio={profile.bio} onEdit={() => setDialog("bio")} />
-              <BadgePreview onViewAll={() => setTab("badges")} />
+              <BadgePreview
+                onViewAll={() => setTab("badges")}
+                onShare={() => setDialog("share")}
+              />
             </>
           ) : (
             <BadgeCollection />
