@@ -18,7 +18,16 @@ export const KNOWN_WRAP_SLIDE_TYPES = [
   "closing",
 ] as const;
 
-export type KnownWrapSlideType = (typeof KNOWN_WRAP_SLIDE_TYPES)[number];
+/**
+ * Slides the camper's own client adds at view time. They are never stored in a
+ * snapshot, and the Admin API rejects them (it accepts only
+ * `KNOWN_WRAP_SLIDE_TYPES`).
+ */
+export const CAMPER_WRAP_SLIDE_TYPES = ["my_passport"] as const;
+
+export type KnownWrapSlideType =
+  | (typeof KNOWN_WRAP_SLIDE_TYPES)[number]
+  | (typeof CAMPER_WRAP_SLIDE_TYPES)[number];
 
 interface WrapSlideBase {
   id: string;
@@ -84,6 +93,25 @@ export interface WrapClosingSlide extends WrapSlideBase {
   message?: string;
 }
 
+/** One stamp on the camper's own passport. */
+export interface WrapPassportStamp {
+  id: string;
+  abbreviation: string;
+  badgeImage: string | null;
+  earned: boolean;
+}
+
+/**
+ * The camper's own passport, shown after the house Badges slide. Built in the
+ * browser from `GET /api/badges/me`; only the camper sees it.
+ */
+export interface WrapMyPassportSlide extends WrapSlideBase {
+  type: "my_passport";
+  earnedCount: number;
+  totalCount: number;
+  stamps: Array<WrapPassportStamp>;
+}
+
 export type KnownWrapSlide =
   | WrapCoverSlide
   | WrapCampIntroSlide
@@ -91,7 +119,8 @@ export type KnownWrapSlide =
   | WrapGameScoreSlide
   | WrapHouseMessagesSlide
   | WrapStaffLetterSlide
-  | WrapClosingSlide;
+  | WrapClosingSlide
+  | WrapMyPassportSlide;
 
 /** Fallback shape for slide types not yet supported by this client version. */
 export interface UnknownWrapSlide extends WrapSlideBase {
@@ -246,7 +275,10 @@ export function getWrapErrorMessage(error: unknown): string {
 }
 
 export function isKnownWrapSlide(slide: WrapSlide): slide is KnownWrapSlide {
-  return (KNOWN_WRAP_SLIDE_TYPES as ReadonlyArray<string>).includes(slide.type);
+  return (
+    (KNOWN_WRAP_SLIDE_TYPES as ReadonlyArray<string>).includes(slide.type) ||
+    (CAMPER_WRAP_SLIDE_TYPES as ReadonlyArray<string>).includes(slide.type)
+  );
 }
 
 /**
