@@ -115,6 +115,17 @@ assert.equal(
 );
 let page = await check(await history(req("GET", undefined, admin, "?limit=2")));
 assert.equal(page.items.length, 2);
+const adminPage = await check(
+  await history(req("GET", undefined, admin, "?limit=2&scope=admin")),
+);
+assert.deepEqual(adminPage, page);
+for (const scope of ["scope=admni", "scope=", "scope=admin&scope=admni"]) {
+  const invalid = await check(
+    await history(req("GET", undefined, admin, "?" + scope)),
+    400,
+  );
+  assert.equal(invalid.error.code, "INVALID_QUERY");
+}
 const next = await check(
   await history(
     req("GET", undefined, admin, "?limit=2&cursor=" + page.nextCursor),

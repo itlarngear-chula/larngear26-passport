@@ -36,11 +36,14 @@ export async function history(request: NextRequest) {
   const q = request.nextUrl.searchParams,
     house = q.get("houseId"),
     source = q.get("source"),
+    scopes = q.getAll("scope"),
     limit = Number(q.get("limit") ?? 25);
   if (
     !Number.isInteger(limit) ||
     limit < 1 ||
     limit > 100 ||
+    scopes.length > 1 ||
+    (scopes.length === 1 && scopes[0] !== "admin") ||
     (source !== null && !sources.includes(source)) ||
     (house !== null && !UUID.test(house))
   )
@@ -51,7 +54,7 @@ export async function history(request: NextRequest) {
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit + 1);
-  if (q.get("scope") === "admin")
+  if (scopes[0] === "admin")
     query = query.in("source", ["base_activity", "manual"]);
   if (house) query = query.eq("house_id", house);
   if (source) query = query.eq("source", source);
