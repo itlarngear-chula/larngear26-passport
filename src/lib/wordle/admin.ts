@@ -44,6 +44,7 @@ const UPDATE_FIELDS = [
   "opensAt",
   "closesAt",
   "confirmAnsweredEdit",
+  "isPublished",
 ] as const;
 
 type Details = Record<string, string>;
@@ -133,6 +134,8 @@ export interface AdminWordUpdate {
   opensAt: string | null;
   closesAt: string | null;
   confirmAnsweredEdit: boolean;
+  /** null when left out: keep the stored publish state. */
+  isPublished: boolean | null;
 }
 
 /**
@@ -212,6 +215,12 @@ export function parseWordUpdate(
   ) {
     details.confirmAnsweredEdit = "confirmAnsweredEdit must be a boolean.";
   }
+  if (
+    input.isPublished !== undefined &&
+    typeof input.isPublished !== "boolean"
+  ) {
+    details.isPublished = "isPublished must be a boolean.";
+  }
 
   if (Object.keys(details).length > 0) {
     return failure("VALIDATION_ERROR", details);
@@ -225,6 +234,8 @@ export function parseWordUpdate(
       opensAt,
       closesAt,
       confirmAnsweredEdit: input.confirmAnsweredEdit === true,
+      isPublished:
+        typeof input.isPublished === "boolean" ? input.isPublished : null,
     },
   };
 }
@@ -247,6 +258,7 @@ export interface AdminWordleWordRow {
   updated_by: string | null;
   answered_count: number;
   correct_count: number;
+  is_published: boolean;
 }
 
 export interface AdminWordleHouseRow {
@@ -258,6 +270,10 @@ export interface AdminWordleHouseRow {
   days: Array<{ day: number; answered: number; correct: number }>;
   bonus_solves: number;
 }
+
+export type AdminWordPublishOutcome =
+  | { status: "not_found" }
+  | { status: "unchanged" | "updated"; word: AdminWordleWordRow };
 
 export type AdminWordUpdateOutcome =
   | { status: "not_found" }
@@ -279,11 +295,17 @@ export interface AdminWordleRepository {
     wordId: string,
     update: AdminWordUpdate,
   ): Promise<AdminWordUpdateOutcome>;
+  /** Publish or unpublish one word, with an audit row. */
+  setPublished(
+    adminId: string,
+    wordId: string,
+    published: boolean,
+  ): Promise<AdminWordPublishOutcome>;
   listHouseSummaries(): Promise<Array<AdminWordleHouseRow>>;
 }
 
 const WORD_COLUMNS =
-  "id,kind,day,answer,pattern,hint,opens_at,closes_at,updated_at,updated_by,answered_count,correct_count";
+  "id,kind,day,answer,pattern,hint,opens_at,closes_at,updated_at,updated_by,answered_count,correct_count,is_published";
 
 export function createSupabaseAdminWordleRepository(
   database: SupabaseClient,
@@ -312,6 +334,17 @@ export function createSupabaseAdminWordleRepository(
       if (error)
         throw new Error("Could not update Wordle word", { cause: error });
       return data as AdminWordUpdateOutcome;
+    },
+
+    async setPublished(adminId, wordId, published) {
+      const { data, error } = await database.rpc("admin_set_wordle_published", {
+        p_admin: adminId,
+        p_word: wordId,
+        p_published: published,
+      });
+      if (error)
+        throw new Error("Could not publish Wordle word", { cause: error });
+      return data as AdminWordPublishOutcome;
     },
 
     async listHouseSummaries() {
@@ -354,6 +387,7 @@ export function toAdminWord(row: AdminWordleWordRow): AdminWordleWordItem {
     correctCount: row.correct_count,
     updatedAt: iso(row.updated_at),
     updatedBy: row.updated_by,
+    isPublished: row.is_published,
   };
 }
 
@@ -383,11 +417,11 @@ export async function updateAdminWord(
     return failure("VALIDATION_ERROR", details);
   }
 
-  const outcome = await repo.updateWord(
-    adminId,
-    rawId.toLowerCase(),
-    parsed.value,
-  );
+  const wordId = rawId.toLowerCase();
+  const outcome = await repo.updateWord(adminId, wordId, parsed.value);
+  let word: AdminWordleWordRow;
+  let changedFields: Array<AdminWordleEditableField> = [];
+  let regradedCount = 0;
   switch (outcome.status) {
     case "not_found":
       return failure("NOT_FOUND", {
@@ -404,24 +438,33 @@ export async function updateAdminWord(
           "Campers have already answered this word. Send confirmAnsweredEdit: true to change the answer and regrade their answers.",
       });
     case "unchanged":
-      return {
-        ok: true,
-        body: {
-          word: toAdminWord(outcome.word),
-          changedFields: [],
-          regradedCount: 0,
-        },
-      };
+      word = outcome.word;
+      break;
     case "updated":
-      return {
-        ok: true,
-        body: {
-          word: toAdminWord(outcome.word),
-          changedFields: outcome.changedFields,
-          regradedCount: outcome.regradedCount,
-        },
-      };
+      word = outcome.word;
+      changedFields = [...outcome.changedFields];
+      regradedCount = outcome.regradedCount;
+      break;
   }
+
+  // Publishing runs after the edit, so a word is never shown to campers
+  // before the fields saved with it.
+  const { isPublished } = parsed.value;
+  if (isPublished !== null && isPublished !== word.is_published) {
+    const published = await repo.setPublished(adminId, wordId, isPublished);
+    if (published.status === "not_found") {
+      return failure("NOT_FOUND", {
+        id: "No Day 1-3 or bonus word has this id.",
+      });
+    }
+    word = published.word;
+    if (published.status === "updated") changedFields.push("isPublished");
+  }
+
+  return {
+    ok: true,
+    body: { word: toAdminWord(word), changedFields, regradedCount },
+  };
 }
 
 export async function getAdminWordleSummary(

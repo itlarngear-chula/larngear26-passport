@@ -81,6 +81,7 @@ export const MOCK_ADMIN_WORDLE_WORDS: ReadonlyArray<AdminWordleWordItem> = [
     correctCount: 196,
     updatedAt: "2026-12-18T12:00:00.000Z",
     updatedBy: "admin-1",
+    isPublished: true,
   },
   {
     id: "wordle-word-day2",
@@ -97,6 +98,7 @@ export const MOCK_ADMIN_WORDLE_WORDS: ReadonlyArray<AdminWordleWordItem> = [
     correctCount: 152,
     updatedAt: "2026-12-18T12:00:00.000Z",
     updatedBy: "admin-1",
+    isPublished: true,
   },
   {
     id: "wordle-word-day3",
@@ -113,6 +115,7 @@ export const MOCK_ADMIN_WORDLE_WORDS: ReadonlyArray<AdminWordleWordItem> = [
     correctCount: 0,
     updatedAt: "2026-12-18T12:00:00.000Z",
     updatedBy: "admin-1",
+    isPublished: false,
   },
   {
     id: "wordle-word-day4",
@@ -129,6 +132,7 @@ export const MOCK_ADMIN_WORDLE_WORDS: ReadonlyArray<AdminWordleWordItem> = [
     correctCount: 0,
     updatedAt: "2026-12-18T12:00:00.000Z",
     updatedBy: "admin-1",
+    isPublished: true,
   },
   {
     id: "wordle-word-bonus",
@@ -145,6 +149,7 @@ export const MOCK_ADMIN_WORDLE_WORDS: ReadonlyArray<AdminWordleWordItem> = [
     correctCount: 38,
     updatedAt: "2026-12-18T12:00:00.000Z",
     updatedBy: "admin-1",
+    isPublished: true,
   },
 ];
 

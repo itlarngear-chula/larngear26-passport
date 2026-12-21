@@ -7,6 +7,8 @@ import {
   BarChart3,
   BookOpen,
   RefreshCw,
+  EyeOff,
+  Save,
   Send,
   Sparkles,
 } from "lucide-react";
@@ -64,13 +66,16 @@ const STATUS_CHIP: Record<WordleWordState, string> = {
     "border-[var(--admin-border)] bg-[var(--admin-surface-subtle)] text-[var(--admin-ink-muted)]",
   bonus:
     "border-[var(--admin-info-border)] bg-[var(--admin-info-soft)] text-[var(--admin-info)]",
+  draft:
+    "border-dashed border-[var(--admin-border-strong)] bg-[var(--admin-surface)] text-[var(--admin-ink-secondary)]",
 };
 
-/** Publish saves the word; what campers see then depends on its state. */
-const SAVE_NOTE: Partial<Record<WordleWordState, string>> = {
-  open: "คำนี้เปิดให้เล่นอยู่ กด Publish แล้วน้องจะเห็นทันที",
-  scheduled: "กด Publish แล้วน้องจะเห็นคำนี้เมื่อถึงเวลาเปิด",
-  bonus: "กด Publish แล้วคำโบนัสจะปลดล็อกเมื่อน้องตอบ Day 3 ถูก",
+/** What campers see after Save or Publish, by the word's current state. */
+const ACTION_NOTE: Partial<Record<WordleWordState, string>> = {
+  draft: "บันทึกเก็บเป็นฉบับร่างไว้ก่อน กด Publish เมื่อพร้อมให้น้องเห็น",
+  open: "เผยแพร่แล้วและเปิดให้เล่นอยู่ บันทึกแล้วน้องจะเห็นทันที",
+  scheduled: "เผยแพร่แล้ว น้องจะเห็นเมื่อถึงเวลาเปิด",
+  bonus: "เผยแพร่แล้ว ปลดล็อกเมื่อน้องตอบ Day 3 ถูก",
 };
 
 /** The current time, refreshed every 30 s so statuses flip on their own. */
@@ -108,7 +113,9 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
     word: AdminWordleWordItem;
     draft: AdminWordleDraft;
     normalizedAnswer: string;
+    publish: boolean | undefined;
   } | null>(null);
+  const [isSavingAll, setIsSavingAll] = useState(false);
 
   const words = (wordsQuery.data?.words ?? []).filter(
     (w) => w.isBonus || (w.day !== null && w.day <= 3),
@@ -153,12 +160,18 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
     });
   };
 
+  /**
+   * Saves one word. publish true or false also publishes or unpublishes it;
+   * undefined keeps its publish state. Returns whether it worked.
+   */
   const executeSave = async (
     word: AdminWordleWordItem,
     draft: AdminWordleDraft,
     normalizedAnswer: string,
     confirmAnsweredEdit: boolean,
-  ) => {
+    publish: boolean | undefined,
+    notify = true,
+  ): Promise<boolean> => {
     try {
       const opensAt = word.isBonus
         ? null
@@ -175,50 +188,113 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
           opensAt,
           closesAt,
           ...(confirmAnsweredEdit ? { confirmAnsweredEdit: true } : {}),
+          ...(publish === undefined ? {} : { isPublished: publish }),
         },
       });
       clearDraftIfUnchanged(word.id, draft);
       setConfirmAnsweredTarget(null);
-      onNotify?.({
-        type: "success",
-        message: `Publish ${getSlotLabel(word)} เรียบร้อยแล้ว`,
-      });
+      if (notify) {
+        const label = getSlotLabel(word);
+        onNotify?.({
+          type: "success",
+          message:
+            publish === true
+              ? `Publish ${label} แล้ว น้องจะเห็นตามเวลาเปิด-ปิด`
+              : publish === false
+                ? `ยกเลิกเผยแพร่ ${label} แล้ว น้องจะไม่เห็นคำนี้`
+                : `บันทึก ${label} เรียบร้อยแล้ว`,
+        });
+      }
+      return true;
     } catch (err) {
       setConfirmAnsweredTarget(null);
       onNotify?.({
         type: "error",
-        message: getWordleErrorMessage(err),
+        message: `${getSlotLabel(word)}: ${getWordleErrorMessage(err)}`,
       });
+      return false;
     }
   };
 
-  const handleSave = async () => {
-    if (!activeWord || !activeDraft) return;
+  /**
+   * Validates one word's draft. Returns the normalized answer, or null after
+   * showing the errors (or the confirmation dialog) for that word.
+   */
+  const prepareSave = (
+    word: AdminWordleWordItem,
+    draft: AdminWordleDraft,
+    publish: boolean | undefined,
+  ): string | null => {
     const { errors, normalizedAnswer } = validateAdminWordleDraft(
-      activeDraft,
-      activeWord.isBonus,
+      draft,
+      word.isBonus,
     );
     if (Object.keys(errors).length > 0) {
+      setSelectedWordId(word.id);
       setValidationErrors(errors);
       onNotify?.({
         type: "error",
-        message: "กรุณาตรวจสอบข้อมูลคำศัพท์ก่อน Publish",
+        message: `กรุณาตรวจสอบข้อมูล ${getSlotLabel(word)} ก่อนบันทึก`,
       });
-      return;
+      return null;
     }
-
-    const answerChanged = normalizedAnswer !== activeWord.answer;
-    if (answerChanged && activeWord.answeredCount > 0) {
-      setConfirmAnsweredTarget({
-        word: activeWord,
-        draft: activeDraft,
-        normalizedAnswer,
-      });
-      return;
+    if (normalizedAnswer !== word.answer && word.answeredCount > 0) {
+      setSelectedWordId(word.id);
+      setConfirmAnsweredTarget({ word, draft, normalizedAnswer, publish });
+      return null;
     }
-
-    await executeSave(activeWord, activeDraft, normalizedAnswer, false);
+    return normalizedAnswer;
   };
+
+  /** Publish or unpublish the open word, saving its edits first. */
+  const handlePublish = async (publish: boolean) => {
+    if (!activeWord || !activeDraft) return;
+    const normalizedAnswer = prepareSave(activeWord, activeDraft, publish);
+    if (normalizedAnswer === null) return;
+    await executeSave(
+      activeWord,
+      activeDraft,
+      normalizedAnswer,
+      false,
+      publish,
+    );
+  };
+
+  /** Save every word with unsaved edits; publish states stay as they are. */
+  const handleSaveAll = async () => {
+    const pending = words.filter((w) => draftByWordId[w.id]);
+    if (pending.length === 0) return;
+    setIsSavingAll(true);
+    let saved = 0;
+    try {
+      for (const word of pending) {
+        const draft = draftByWordId[word.id];
+        const normalizedAnswer = prepareSave(word, draft, undefined);
+        if (normalizedAnswer === null) return;
+        const ok = await executeSave(
+          word,
+          draft,
+          normalizedAnswer,
+          false,
+          undefined,
+          false,
+        );
+        if (!ok) return;
+        saved += 1;
+      }
+    } finally {
+      setIsSavingAll(false);
+      if (saved > 0) {
+        onNotify?.({
+          type: "success",
+          message: `บันทึกแล้ว ${saved} คำ`,
+        });
+      }
+    }
+  };
+
+  const unsavedCount = words.filter((w) => draftByWordId[w.id]).length;
+  const isBusy = updateWordMutation.isPending || isSavingAll;
 
   // Live pattern preview while typing answer
   const previewAnswer = activeDraft
@@ -390,22 +466,47 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                 </div>
 
                 <div className="flex flex-col items-end gap-1.5">
-                  <button
-                    type="button"
-                    disabled={updateWordMutation.isPending}
-                    onClick={() => void handleSave()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-[var(--admin-primary-ink)] shadow-xs transition hover:bg-[var(--admin-primary-hover)] disabled:opacity-50"
-                  >
-                    <Send className="h-4 w-4" aria-hidden="true" />
-                    <span>
-                      {updateWordMutation.isPending
-                        ? "กำลัง Publish…"
-                        : "Publish"}
-                    </span>
-                  </button>
-                  {SAVE_NOTE[getWordleWordStatus(activeWord, now).state] && (
-                    <p className="max-w-56 text-right text-[11px] text-[var(--admin-ink-muted)]">
-                      {SAVE_NOTE[getWordleWordStatus(activeWord, now).state]}
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={isBusy || unsavedCount === 0}
+                      onClick={() => void handleSaveAll()}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-4 py-2 text-xs font-semibold text-[var(--admin-ink)] shadow-xs transition hover:bg-[var(--admin-surface-hover)] disabled:opacity-50"
+                    >
+                      <Save className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {isSavingAll
+                          ? "กำลังบันทึก…"
+                          : unsavedCount > 0
+                            ? `บันทึกทั้งหมด (${unsavedCount})`
+                            : "บันทึกทั้งหมด"}
+                      </span>
+                    </button>
+                    {activeWord.isPublished ? (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handlePublish(false)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] px-4 py-2 text-xs font-semibold text-[var(--admin-danger)] shadow-xs transition hover:opacity-90 disabled:opacity-50"
+                      >
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                        <span>ยกเลิกเผยแพร่</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void handlePublish(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--admin-primary)] px-4 py-2 text-xs font-semibold text-[var(--admin-primary-ink)] shadow-xs transition hover:bg-[var(--admin-primary-hover)] disabled:opacity-50"
+                      >
+                        <Send className="h-4 w-4" aria-hidden="true" />
+                        <span>Publish</span>
+                      </button>
+                    )}
+                  </div>
+                  {ACTION_NOTE[getWordleWordStatus(activeWord, now).state] && (
+                    <p className="max-w-64 text-right text-[11px] text-[var(--admin-ink-muted)]">
+                      {ACTION_NOTE[getWordleWordStatus(activeWord, now).state]}
                     </p>
                   )}
                 </div>
@@ -421,7 +522,7 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                   <p className="text-[var(--admin-ink)]">
                     คำนี้มีน้องส่งคำตอบไปแล้ว{" "}
                     <strong>{activeWord.answeredCount} คน</strong>{" "}
-                    หากเปลี่ยนตัวคำตอบระบบจะขอการยืนยันอีกครั้งก่อน Publish
+                    หากเปลี่ยนตัวคำตอบระบบจะขอการยืนยันอีกครั้งก่อนบันทึก
                   </p>
                 </div>
               )}
@@ -745,12 +846,13 @@ export function AdminWordlePanel({ onNotify }: AdminWordlePanelProps) {
                     confirmAnsweredTarget.draft,
                     confirmAnsweredTarget.normalizedAnswer,
                     true,
+                    confirmAnsweredTarget.publish,
                   )
                 }
                 className="rounded-xl bg-[var(--admin-warning)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 disabled:opacity-50"
               >
                 {updateWordMutation.isPending
-                  ? "กำลัง Publish…"
+                  ? "กำลังบันทึก…"
                   : "ยืนยันแก้ไขคำตอบ"}
               </button>
             </div>
