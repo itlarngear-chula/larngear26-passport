@@ -13,7 +13,7 @@ export function HomeFaqSection() {
     <section aria-labelledby="home-faq-title" className="w-full px-8">
       <h2
         id="home-faq-title"
-        className="text-en-display text-plain-cream mb-6 text-center"
+        className="text-en-display text-plain-cream mb-22 text-center"
       >
         FAQs
       </h2>

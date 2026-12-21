@@ -9,8 +9,8 @@ const FIRST_ROW_SPONSORS = [
     height: 89,
   },
   {
-  src: "/images/sponsor/sprinkle.webp",
-  alt: "Sprinkle",
+    src: "/images/sponsor/sprinkle.webp",
+    alt: "Sprinkle",
     width: 170,
     height: 41,
   },
@@ -70,13 +70,13 @@ export function HomeSponsorsSection() {
   return (
     <section
       aria-labelledby="home-sponsors-title"
-      className="relative isolate w-full overflow-hidden px-6 py-[104px]"
+      className="relative isolate w-full overflow-hidden px-6 pt-[82px] pb-[104px]"
     >
       <SponsorBackground />
       <div className="relative z-10 w-full">
         <h2
           id="home-sponsors-title"
-          className="text-th-display text-plain-cream pb-10 text-center"
+          className="text-th-display text-plain-cream pb-10 text-center text-[2rem] tracking-[0.01em]"
         >
           สนับสนุนโดย
         </h2>

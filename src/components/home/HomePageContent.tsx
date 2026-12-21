@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsCamper } from "@/hooks/useProfile";
+import { FaqBackground } from "./HomeBackground";
 import { HomeBottomNavigation } from "./HomeBottomNavigation";
 import { HomeFaqSection } from "./HomeFaqSection";
 import { HomeHeader } from "./HomeHeader";
@@ -18,15 +19,14 @@ export function HomePageContent() {
 
   return (
     <>
-      <div
-        className="relative z-10 mx-auto flex min-h-full w-full flex-1 flex-col items-center justify-between"
-      >
-        {isCamper && <HomeHeader />}
+      <div className="relative z-10 mx-auto flex min-h-full w-full flex-1 flex-col items-center">
+        {isCamper && <HomeHeader className="mt-0" />}
 
-        {/* Hero: top at y=204 in Figma (header is 56px tall for campers) */}
+        {/* Hero: y=204 in Figma, which has a 62px status bar on top. Campers
+            also have the 56px header. */}
         <section
           className={`relative z-10 flex w-full flex-col items-center gap-6 px-6 text-center ${
-            isCamper ? "mt-[148px]" : "mt-[204px]"
+            isCamper ? "mt-[86px] mb-[86px]" : "mt-[142px]"
           }`}
         >
           <Image
@@ -38,8 +38,8 @@ export function HomePageContent() {
           />
           <div className="flex flex-col items-center gap-2">
             {/* One line on every phone: shrink with the viewport instead of
-                wrapping "26" onto its own line (full 40px from about 425px wide). */}
-            <p className="text-th-display text-plain-cream text-[clamp(1.75rem,9.4vw,2.5rem)] whitespace-nowrap">
+                wrapping "26" onto its own line (full 40px from about 380px wide). */}
+            <p className="text-th-display text-plain-cream text-[clamp(1.75rem,10.5vw,2.5rem)] whitespace-nowrap">
               ค่ายลานเกียร์ครั้งที่ 26
             </p>
             <p className="text-th-accent text-plain-cream">
@@ -54,19 +54,19 @@ export function HomePageContent() {
           </div>
         )}
 
-        {/* Login button: 354×56, 165px below the hero */}
+        {/* Login button: 354×56, 165px below the hero and 175px above the FAQs */}
         {showLogin && (
-          <div className="my-[100px] w-full px-6">
+          <div className="mt-[165px] mb-[175px] w-full px-6">
             <LoginButton />
           </div>
         )}
 
-        {/* FAQs: 175px below the button (396px below the hero when there is no button) */}
-        <div>
+        {/* Sponsors start 124px below the FAQs */}
+        <div className="relative w-full pb-[124px]">
+          <FaqBackground />
           <HomeFaqSection />
         </div>
 
-        {/* Sponsors: 124px below the FAQ section */}
         <div className="w-full">
           <HomeSponsorsSection />
         </div>
