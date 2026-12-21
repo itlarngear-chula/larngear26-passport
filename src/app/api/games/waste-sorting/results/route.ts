@@ -1,4 +1,4 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 
 import {
   AUTH_NO_STORE,
@@ -71,17 +71,20 @@ export async function POST(request: NextRequest) {
         .response;
     }
 
-    // The score is already committed. A failure here must not turn a saved
-    // score into a failed submission. Replaying that score retries Gear safely.
-    if (auth.user.houseId) {
-      try {
-        await recalculateGear({ wasteSortingHouseId: auth.user.houseId });
-      } catch (gearError) {
-        console.error(
-          "Could not update Gear after Waste Sorting result",
-          gearError,
-        );
-      }
+    const houseId = auth.user.houseId;
+    if (houseId) {
+      // Gear is best-effort after the score response. A replay or the scheduled
+      // reconciliation can catch up using the already committed result.
+      after(async () => {
+        try {
+          await recalculateGear({ wasteSortingHouseId: houseId });
+        } catch (gearError) {
+          console.error(
+            "Could not update Gear after Waste Sorting result",
+            gearError,
+          );
+        }
+      });
     }
 
     return NextResponse.json(
