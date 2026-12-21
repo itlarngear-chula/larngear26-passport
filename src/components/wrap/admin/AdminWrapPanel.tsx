@@ -22,6 +22,12 @@ import {
 } from "@/types/wrap";
 import { ConfirmDialog } from "./ConfirmDialog";
 import {
+  formatBangkokTime,
+  fromBangkokInput,
+  getWrapOpenState,
+  toBangkokInput,
+} from "./wrap-open-time";
+import {
   markOverriddenField,
   validateAdminSlides,
   type SlideValidationErrors,
@@ -252,11 +258,14 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
         isOpen: !currentSettings.isOpen,
         opensAt: currentSettings.opensAt,
       });
+      const state = getWrapOpenState(updated);
       notify(
         "success",
-        updated.isOpen
+        state === "open"
           ? "เปิดให้ชม LG Wrap สำหรับน้องค่ายแล้ว"
-          : "ปิดการเข้าชม LG Wrap ชั่วคราวแล้ว",
+          : state === "scheduled" && updated.opensAt
+            ? `LG Wrap จะเปิดให้น้องค่ายชมเวลา ${formatBangkokTime(updated.opensAt)}`
+            : "ปิดการเข้าชม LG Wrap ชั่วคราวแล้ว",
       );
     } catch (err) {
       notify("error", getWrapErrorMessage(err));
@@ -266,14 +275,20 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
   const handleSaveOpensAt = async () => {
     const currentSettings = listQuery.data?.settings;
     if (!currentSettings) return;
+    const opensAt =
+      opensAtDraft === null
+        ? currentSettings.opensAt
+        : fromBangkokInput(opensAtDraft);
+    if (opensAt === undefined) {
+      notify("error", "กรุณาเลือกทั้งวันและเวลาเปิดให้ครบ");
+      return;
+    }
     try {
       await settingsMutation.mutateAsync({
         isOpen: currentSettings.isOpen,
-        opensAt:
-          opensAtDraft === null
-            ? currentSettings.opensAt
-            : opensAtDraft.trim() || null,
+        opensAt,
       });
+      setOpensAtDraft(null);
       notify("success", "บันทึกเวลาเปิด Wrap เรียบร้อยแล้ว");
     } catch (err) {
       notify("error", getWrapErrorMessage(err));
@@ -405,6 +420,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
   }
 
   const settings = listQuery.data.settings;
+  const openState = getWrapOpenState(settings);
 
   return (
     <section className="space-y-6 text-[var(--admin-ink)]">
@@ -428,12 +444,18 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
               disabled={settingsMutation.isPending}
               onClick={() => void handleToggleGlobalOpen()}
               className={`text-button rounded-xl border px-4 py-2 font-semibold transition disabled:opacity-50 ${
-                settings.isOpen
+                openState === "open"
                   ? "border-[var(--admin-success-border)] bg-[var(--admin-success-soft)] text-[var(--admin-success)] hover:brightness-95"
-                  : "border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] text-[var(--admin-danger)] hover:brightness-95"
+                  : openState === "scheduled"
+                    ? "border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] text-[var(--admin-warning)] hover:brightness-95"
+                    : "border-[var(--admin-danger-border)] bg-[var(--admin-danger-soft)] text-[var(--admin-danger)] hover:brightness-95"
               }`}
             >
-              {settings.isOpen ? "สถานะ: เปิดให้ชมอยู่" : "สถานะ: ปิดอยู่"}
+              {openState === "open"
+                ? "สถานะ: เปิดให้ชมอยู่"
+                : openState === "scheduled" && settings.opensAt
+                  ? `สถานะ: รอเปิด ${formatBangkokTime(settings.opensAt)}`
+                  : "สถานะ: ปิดอยู่"}
             </button>
           </div>
 
@@ -466,13 +488,12 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
         <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-[var(--admin-border-subtle)] pt-4">
           <label className="flex flex-col gap-1">
             <span className="text-xs font-semibold text-[var(--admin-ink-secondary)]">
-              วันเวลาเปิดให้ชม (ISO 8601, เว้นว่างได้)
+              วันเวลาเปิดให้ชม (เวลาไทย, เว้นว่างได้)
             </span>
             <input
-              type="text"
-              value={opensAtDraft ?? settings.opensAt ?? ""}
+              type="datetime-local"
+              value={opensAtDraft ?? toBangkokInput(settings.opensAt)}
               onChange={(e) => setOpensAtDraft(e.target.value)}
-              placeholder="2026-12-24T23:59:00+07:00"
               className="text-body w-72 rounded-xl border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-2 text-[var(--admin-ink)] placeholder:text-[var(--admin-ink-faint)] focus:border-[var(--admin-primary)] focus:outline-none"
             />
           </label>
