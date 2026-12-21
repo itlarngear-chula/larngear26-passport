@@ -1,6 +1,8 @@
 .next*
 out
 build
+.open-next
+.wrangler
 pnpm-lock.yaml
 # Local tooling generated outside the application
 .github/modernize/

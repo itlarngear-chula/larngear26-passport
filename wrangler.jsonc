@@ -1,0 +1,35 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "larngear26-passport",
+  // Wraps the OpenNext build (.open-next/worker.js) and adds the Gear cron.
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-16",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "larngear26-passport",
+    },
+  ],
+  // next/image resizing through Cloudflare Images.
+  "images": {
+    "binding": "IMAGES",
+  },
+  "vars": {
+    // Cloudflare sets this on every request and overwrites any client value.
+    "AUTH_TRUSTED_IP_HEADER": "CF-Connecting-IP",
+  },
+  "triggers": {
+    // UTC. Credits Wordle Gear, and catches up any missed Waste Sorting Gear.
+    "crons": ["*/15 * * * *"],
+  },
+  "observability": {
+    "enabled": true,
+  },
+  // After the domain is active on Cloudflare, uncomment and set the hostname.
+  // "routes": [{ "pattern": "passport.example.com", "custom_domain": true }],
+}

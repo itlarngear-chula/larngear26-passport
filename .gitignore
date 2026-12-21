@@ -44,6 +44,11 @@ yarn.lock
 # vercel
 .vercel
 
+# cloudflare (OpenNext build output, wrangler state, local Worker secrets)
+.open-next/
+.wrangler/
+.dev.vars*
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
