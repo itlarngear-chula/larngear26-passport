@@ -5,8 +5,6 @@ import type { GameAvailability } from "@/mocks/games/game-status";
 
 interface WasteSortingAttemptsStatus {
   closed?: boolean;
-  isOpen?: boolean;
-  status?: string;
 }
 
 export async function getWasteSortingAvailability(): Promise<GameAvailability> {
@@ -17,7 +15,7 @@ export async function getWasteSortingAvailability(): Promise<GameAvailability> {
     "/api/games/waste-sorting/attempts",
     { method: "GET", cache: "no-store" },
   );
-  return payload.isOpen === true ? "open" : "closed";
+  return payload.closed === true ? "closed" : "open";
 }
 
 export async function getWordleAvailability(): Promise<GameAvailability> {

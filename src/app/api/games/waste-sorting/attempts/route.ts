@@ -25,7 +25,6 @@ export async function GET(request: NextRequest) {
       {
         attemptsUsed: status.attempts_used,
         remainingAttempts: status.remaining_attempts,
-        isOpen: true,
       },
       { headers: AUTH_NO_STORE },
     );

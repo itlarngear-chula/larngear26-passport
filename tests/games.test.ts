@@ -9,7 +9,7 @@ import {
   getMockGameAvailability,
 } from "@/mocks/games/game-status";
 
-const ENV_KEYS = ["NODE_ENV", "NEXT_PUBLIC_GAMES_MOCK"] as const;
+const ENV_KEYS = ["NEXT_PUBLIC_GAMES_MOCK"] as const;
 const originalEnv = Object.fromEntries(
   ENV_KEYS.map((key) => [key, process.env[key]]),
 );
@@ -23,7 +23,9 @@ function restoreEnv() {
 }
 
 function setMock(preset: string | undefined, nodeEnv = "test") {
-  process.env.NODE_ENV = nodeEnv;
+  if (nodeEnv === "production") {
+    assert.equal(getGamesMockPreset(nodeEnv), null);
+  }
   if (preset === undefined) delete process.env.NEXT_PUBLIC_GAMES_MOCK;
   else process.env.NEXT_PUBLIC_GAMES_MOCK = preset;
 }
@@ -34,8 +36,8 @@ test("games mock preset uses an allowlist and is disabled in production", () => 
     assert.equal(getGamesMockPreset(), "both-open");
     setMock("unknown");
     assert.equal(getGamesMockPreset(), null);
-    setMock("status-error", "production");
-    assert.equal(getGamesMockPreset(), null);
+    process.env.NEXT_PUBLIC_GAMES_MOCK = "status-error";
+    assert.equal(getGamesMockPreset("production"), null);
   } finally {
     restoreEnv();
   }
@@ -51,7 +53,7 @@ test("mock availability returns configured game states", () => {
   }
 });
 
-test("waste sorting availability maps explicit API isOpen and uses apiRequest", async () => {
+test("waste sorting availability maps the optional closed API field and uses apiRequest", async () => {
   const previousFetch = globalThis.fetch;
   try {
     setMock(undefined);
@@ -60,12 +62,12 @@ test("waste sorting availability maps explicit API isOpen and uses apiRequest", 
     globalThis.fetch = (async (input, init) => {
       requestedUrl = String(input);
       credentials = init?.credentials;
-      return Response.json({ attemptsUsed: 0, remainingAttempts: 2, isOpen: false });
+      return Response.json({ attemptsUsed: 0, remainingAttempts: 2, closed: true });
     }) as typeof fetch;
     assert.equal(await getWasteSortingAvailability(), "closed");
     assert.equal(requestedUrl, "/api/games/waste-sorting/attempts");
     assert.equal(credentials, "include");
-    globalThis.fetch = (async () => Response.json({ isOpen: true })) as typeof fetch;
+    globalThis.fetch = (async () => Response.json({ attemptsUsed: 0, remainingAttempts: 2 })) as typeof fetch;
     assert.equal(await getWasteSortingAvailability(), "open");
   } finally {
     globalThis.fetch = previousFetch;
@@ -77,7 +79,7 @@ test("Wordle closes only when every daily puzzle is closed and bonus is locked",
   const previousFetch = globalThis.fetch;
   try {
     setMock(undefined);
-    const status = (states: string[], bonus: string) => ({
+    const status = (states: Array<string>, bonus: string) => ({
       serverNow: "2026-12-20T18:00:00+07:00",
       currentDay: null,
       days: states.map((state, index) => ({

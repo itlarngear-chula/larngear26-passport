@@ -25,8 +25,10 @@ const MOCK_PRESETS = new Set<GamesMockPreset>([
   "status-error",
 ]);
 
-export function getGamesMockPreset(): GamesMockPreset | null {
-  if (process.env.NODE_ENV === "production") return null;
+export function getGamesMockPreset(
+  nodeEnv: string = process.env.NODE_ENV,
+): GamesMockPreset | null {
+  if (nodeEnv === "production") return null;
   const raw = process.env.NEXT_PUBLIC_GAMES_MOCK?.trim().toLowerCase();
   return raw && MOCK_PRESETS.has(raw as GamesMockPreset)
     ? (raw as GamesMockPreset)

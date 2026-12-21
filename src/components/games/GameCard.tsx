@@ -38,7 +38,7 @@ function CardAction({
   const className = `text-button-lg absolute left-[23px] top-[107px] flex h-[35px] w-[119px] items-center justify-center rounded-[20px] text-center text-plain-cream transition ${
     disabled
       ? "cursor-not-allowed bg-base-muted"
-      : "bg-plain-lavender hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background-400"
+      : "bg-[#80329f] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background-400"
   }`;
 
   if (disabled) {
@@ -50,7 +50,11 @@ function CardAction({
   }
 
   return (
-    <Link href={game.href} className={`${className} bg-[#80329f]`} aria-label={`${label} — ${game.title}`}>
+    <Link
+      href={game.href}
+      className={className}
+      aria-label={`${label} — ${game.title}`}
+    >
       {label}
     </Link>
   );
