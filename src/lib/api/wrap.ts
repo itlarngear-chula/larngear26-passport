@@ -169,6 +169,7 @@ export function adminUpdateSettings(
  * story viewer can preload the next slide's visual assets ahead of time.
  */
 const SLIDE_ILLUSTRATION_ASSETS: Readonly<Record<string, Array<string>>> = {
+  my_passport: ["/images/profile/share/paper.webp"],
   cover: [
     "/images/wrap/26.svg",
     "/images/wrap/wrap-wordmark.svg",

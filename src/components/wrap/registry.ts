@@ -7,11 +7,13 @@ import { ClosingSlide } from "./slides/ClosingSlide";
 import { CoverSlide } from "./slides/CoverSlide";
 import { GameScoreSlide } from "./slides/GameScoreSlide";
 import { HouseMessagesSlide } from "./slides/HouseMessagesSlide";
+import { MyPassportSlide } from "./slides/MyPassportSlide";
 import { StaffLetterSlide } from "./slides/StaffLetterSlide";
 
 /**
- * Single slide registry mapping all 7 known Wrap slide types to their
- * Figma-aligned slide components (IT-04-FE-03).
+ * Single slide registry mapping the 7 house Wrap slide types to their
+ * Figma-aligned slide components (IT-04-FE-03), plus the camper's own
+ * passport, which the /wrap page adds in the browser.
  */
 export const WRAP_SLIDE_REGISTRY: WrapSlideRegistry = {
   cover: CoverSlide,
@@ -21,4 +23,5 @@ export const WRAP_SLIDE_REGISTRY: WrapSlideRegistry = {
   house_messages: HouseMessagesSlide,
   staff_letter: StaffLetterSlide,
   closing: ClosingSlide,
+  my_passport: MyPassportSlide,
 };

@@ -155,6 +155,26 @@ test("Admin Wrap mutations enforce origin and role, validate input, and map data
     ).status,
     400,
   );
+  // The camper's own passport is built in the browser and never stored.
+  assert.equal(
+    (
+      await edit(
+        request(url, {
+          slides: [
+            {
+              id: "my-passport",
+              type: "my_passport",
+              earnedCount: 1,
+              totalCount: 1,
+              stamps: [],
+            },
+          ],
+        }),
+        context,
+      )
+    ).status,
+    400,
+  );
   assert.equal(
     (
       await edit(
