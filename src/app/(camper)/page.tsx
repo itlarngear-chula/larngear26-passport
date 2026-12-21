@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { HomeBackground } from "@/components/home/HomeBackground";
+import { HomeBackground, HomeWideSky } from "@/components/home/HomeBackground";
 import { HomePageContent } from "@/components/home/HomePageContent";
 
 export const metadata: Metadata = {
@@ -7,9 +7,12 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
+  // clip: the sky behind the FAQs and the sponsors is as wide as the screen,
+  // which can be wider than the page because of the scrollbar.
   return (
-    <main className="relative isolate flex min-h-dvh justify-center">
+    <main className="relative isolate flex min-h-dvh justify-center overflow-x-clip">
       <div aria-hidden className="bg-background-900 fixed inset-0 z-0" />
+      <HomeWideSky />
       <div className="relative z-10 flex min-h-dvh w-full max-w-[480px] flex-col">
         <HomeBackground />
         <HomePageContent />

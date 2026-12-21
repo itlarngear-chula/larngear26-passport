@@ -70,7 +70,7 @@ export function HomeSponsorsSection() {
   return (
     <section
       aria-labelledby="home-sponsors-title"
-      className="relative isolate w-full overflow-hidden px-6 pt-[82px] pb-[104px]"
+      className="relative isolate w-full overflow-hidden px-6 pt-[82px] pb-[104px] md:overflow-visible"
     >
       <SponsorBackground />
       <div className="relative z-10 w-full">
