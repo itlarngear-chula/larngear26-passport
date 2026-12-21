@@ -42,7 +42,7 @@ The dashboard at `/admin/gear` shows house balances, transaction history and a s
 
 `GET /api/admin/gear/game-summary` requires `gear.read`. It shows raw best-score totals from Waste Sorting, daily correct-player counts from Wordle, the Gear calculated by each formula and the Gear already posted for Day 1–3. A missing source returns a null calculation. An available source with no results returns zero. The latest timestamp refers to the most recent eligible Gear transaction. The dashboard refreshes the summary and balances every five seconds while it is visible. The Wordle totals become available when IT-212 supplies `public.wordle_gear_stats`.
 
-Waste Sorting attempts automatically reconcile their house's Gear after a result is saved. A reconciliation failure leaves the result saved. Replaying that result or using Super Admin's recalculation action retries the update. Reconciliation writes only the difference.
+Waste Sorting returns the saved score before it reconciles the house's Gear through Next.js `after()`. The background update is best-effort. Replaying the saved result, the scheduled job, or Super Admin's recalculation action can catch up after a failure. Reconciliation writes only the difference.
 
 A base correction can send the `previousTarget` returned by the base GET endpoint so stale edits are rejected.
 

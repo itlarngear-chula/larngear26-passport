@@ -1,3 +1,4 @@
+import { runWithAfter } from "./next-after.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { NextRequest, NextResponse } from "next/server";
@@ -103,6 +104,13 @@ function setTarget(id, source, ref, targetGear, adminId) {
     ...(adminId ? { p_admin: adminId } : {}),
   });
 }
+
+const hadWordleView =
+  sql("select to_regclass('public.wordle_gear_stats') is not null") === "t";
+if (hadWordleView)
+  sql(
+    "alter view public.wordle_gear_stats rename to test_original_wordle_gear_stats",
+  );
 
 await check(await request(""), 401);
 await check(await read(""), 401);
@@ -326,27 +334,35 @@ update public.gear_config set camp_start_date =
 from public.waste_sorting_attempts attempt where attempt.id='${rpcAttempt}';`);
 const resultCookie = await cookie(rpcCamper, "camper");
 const sendResult = () =>
-  submitWaste(
-    new NextRequest(origin + "/api/games/waste-sorting/results", {
-      method: "POST",
-      headers: { origin, cookie: resultCookie },
-      body: JSON.stringify({ attemptId: rpcAttempt, finalScore: 1000 }),
-    }),
+  runWithAfter(() =>
+    submitWaste(
+      new NextRequest(origin + "/api/games/waste-sorting/results", {
+        method: "POST",
+        headers: { origin, cookie: resultCookie },
+        body: JSON.stringify({ attemptId: rpcAttempt, finalScore: 1000 }),
+      }),
+    ),
   );
 sql(`create function public.test_block_waste_gear() returns trigger language plpgsql
   as $$ begin raise exception 'fixture gear write failure'; end $$;
   create trigger test_block_waste_gear before insert on public.gear_transactions
     for each row when (new.house_id = '${houseC}' and new.source = 'waste_sorting')
     execute function public.test_block_waste_gear();`);
-const firstSave = await check(await sendResult());
+const first = await sendResult();
+const firstSave = await check(first.response);
 assert.equal(firstSave.finalScore, 1000);
+await first.finish();
 assert.equal(totals(houseC), "0|0|0");
 sql(
   "drop trigger test_block_waste_gear on public.gear_transactions; drop function public.test_block_waste_gear();",
 );
-assert.deepEqual(await check(await sendResult()), firstSave);
+const replay = await sendResult();
+assert.deepEqual(await check(replay.response), firstSave);
+await replay.finish();
 assert.equal(totals(houseC), "17500|17500|1");
-assert.deepEqual(await check(await sendResult()), firstSave);
+const repeated = await sendResult();
+assert.deepEqual(await check(repeated.response), firstSave);
+await repeated.finish();
 assert.equal(
   sql(
     `select day, best_score from public.waste_sorting_gear_stats where camper_id='${rpcCamper}'`,
@@ -392,3 +408,7 @@ assert.equal(
 console.log(
   "PASS Waste Sorting starts on Day 3 and rejects new rounds on Day 4",
 );
+if (hadWordleView)
+  sql(
+    "alter view public.test_original_wordle_gear_stats rename to wordle_gear_stats",
+  );
