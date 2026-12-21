@@ -6,6 +6,7 @@ import type { HouseTheme } from "@/config/house-themes";
 import { DEFAULT_AVATAR_URL } from "@/lib/camper/avatar-keys";
 import type { CamperBadgeItem } from "@/types/badges";
 import type { CamperProfileResponse } from "@/types/camper";
+import { medalColor, waxShape } from "@/components/badges/medal-colors";
 import { departmentBadge } from "../department-badge";
 import {
   CARD_HEIGHT,
@@ -75,6 +76,8 @@ async function loadCard({
       Promise.all(
         sortStamps(badges).map(async (badge) => ({
           label: badge.abbreviation,
+          color: medalColor(badge.badgeImage),
+          shape: waxShape(badge.abbreviation),
           image: badge.earned
             ? await loadImageOr(badge.badgeImage, DEFAULT_STAMP_URL)
             : null,
