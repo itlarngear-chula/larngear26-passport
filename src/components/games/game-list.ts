@@ -23,6 +23,6 @@ export const GAME_LIST: ReadonlyArray<GameListItem> = [
     title: "From A-B-C to Z ช่วยมาสอนทีว่าคำนี้คือคำอะไร?",
     href: "/games/wordle",
     artwork: "wordle",
-    ready: false,
+    ready: true,
   },
 ];
