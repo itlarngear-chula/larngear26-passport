@@ -145,7 +145,7 @@ test("mapLeaderboardRow projects only the contract fields", () => {
   assert.deepEqual(mapLeaderboardRow(boardRows[1] as never), expectedHouses[1]);
 });
 
-test("fetchLeaderboard orders by rank then name and throws on a DB error", async () => {
+test("fetchLeaderboard orders by rank, then who got there first, then name, and throws on a DB error", async () => {
   const seen: { table?: string; select?: string; orders: typeof boardOrders } =
     { orders: [] };
   const fakeDb = {
@@ -174,6 +174,7 @@ test("fetchLeaderboard orders by rank then name and throws on a DB error", async
   assert.equal(seen.select, "house_id,house_name,theme_key,gear,rank");
   assert.deepEqual(seen.orders, [
     ["rank", { ascending: true }],
+    ["reached_at", { ascending: true }],
     ["house_name", { ascending: true }],
   ]);
   assert.deepEqual(houses, expectedHouses);
@@ -191,7 +192,9 @@ test("fetchLeaderboard orders by rank then name and throws on a DB error", async
     from: () => ({
       select: () => ({
         order: () => ({
-          order: async () => ({ data: null, error: { message: "boom" } }),
+          order: () => ({
+            order: async () => ({ data: null, error: { message: "boom" } }),
+          }),
         }),
       }),
     }),
@@ -246,6 +249,7 @@ test("GET /api/leaderboard serves one cached ranking and the session house", asy
   assert.equal(boardReads, 1);
   assert.deepEqual(boardOrders, [
     ["rank", { ascending: true }],
+    ["reached_at", { ascending: true }],
     ["house_name", { ascending: true }],
   ]);
 

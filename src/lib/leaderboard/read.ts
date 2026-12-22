@@ -44,11 +44,13 @@ export function mapLeaderboardRow(row: LeaderboardDbRow): LeaderboardHouse {
 export async function fetchLeaderboard(
   database = authDatabase(),
 ): Promise<Array<LeaderboardHouse>> {
-  // Name breaks ties, so houses that share a rank keep a stable order.
+  // Houses on the same Gear go in the order they reached it; the name only
+  // settles exact ties, such as houses still on 0 that never changed.
   const { data, error } = await database
     .from("gear_leaderboard")
     .select(LEADERBOARD_SELECT)
     .order("rank", { ascending: true })
+    .order("reached_at", { ascending: true })
     .order("house_name", { ascending: true });
 
   if (error) throw new Error("Could not load leaderboard");
