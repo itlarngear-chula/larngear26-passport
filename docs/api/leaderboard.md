@@ -7,8 +7,10 @@ and rank, plus the Camper's own house ID so the page can highlight it.
 
 - `gear` is the house's current balance in `gear_accounts`, after Admin
   purchase deductions. A deduction moves the house down at once.
-- Houses are ordered by `rank`, then by name. Ties share a rank and the next
-  rank is skipped: two houses at 100 Gear and one at 50 rank 1, 1, 3.
+- Houses are ordered by `rank`. Houses on the same Gear come in the order they
+  reached it (the time their balance last changed), then by name. Ties share a
+  rank and the next rank is skipped: two houses at 100 Gear and one at 50 rank
+  1, 1, 3. The camper page numbers houses by this order.
 - `themeKey` is the house theme key (`house-1` … `house-8`) or `null` when the
   house has none.
 - `ownHouseId` comes from the session, never from the request. A Camper without
