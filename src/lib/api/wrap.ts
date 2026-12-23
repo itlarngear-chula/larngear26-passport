@@ -164,18 +164,28 @@ export function adminUpdateSettings(
   });
 }
 
-const V2 = "/images/wrap/v2";
-
 /**
  * Illustration asset keys associated with each known slide type so the
  * story viewer can preload the next slide's visual assets ahead of time.
  */
+const V2 = "/images/wrap/v2";
+
 const SLIDE_ILLUSTRATION_ASSETS: Readonly<Record<string, Array<string>>> = {
-  my_passport: ["/images/profile/share/paper.webp"],
   cover: [`${V2}/scorpion.png`, `${V2}/lion.png`],
   camp_intro: [`${V2}/ribbon-days.svg`],
   badges: [],
+  my_passport: [`${V2}/stamp.png`],
   game_score: [],
+  leaderboard: [],
+  memories: [
+    `${V2}/star-flare.png`,
+    `${V2}/warm-glow.png`,
+    `${V2}/constellation-1.png`,
+    `${V2}/constellation-2.png`,
+    `${V2}/constellation-3.png`,
+    `${V2}/constellation-4.png`,
+    `${V2}/sparkle.png`,
+  ],
   house_messages: [
     `${V2}/tree.webp`,
     `${V2}/bells.webp`,
@@ -194,8 +204,15 @@ const SLIDE_ILLUSTRATION_ASSETS: Readonly<Record<string, Array<string>>> = {
  */
 export function getSlideAssetUrls(slide: WrapSlide | undefined): Array<string> {
   if (!slide || !isKnownWrapSlide(slide)) return [];
-  const base = SLIDE_ILLUSTRATION_ASSETS[slide.type] ?? [];
-  return Array.from(new Set(base));
+  const urls = [...(SLIDE_ILLUSTRATION_ASSETS[slide.type] ?? [])];
+  if (slide.type === "my_passport") {
+    for (const stamp of slide.stamps)
+      if (stamp.badgeImage) urls.push(stamp.badgeImage);
+  } else if (slide.type === "memories") {
+    for (const photo of slide.photos)
+      if (photo.imageUrl) urls.push(photo.imageUrl);
+  }
+  return Array.from(new Set(urls));
 }
 
 /** Preloads image assets for a given slide in the browser (no-op on SSR). */

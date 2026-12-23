@@ -7,21 +7,25 @@ import { ClosingSlide } from "./slides/ClosingSlide";
 import { CoverSlide } from "./slides/CoverSlide";
 import { GameScoreSlide } from "./slides/GameScoreSlide";
 import { HouseMessagesSlide } from "./slides/HouseMessagesSlide";
-import { MyPassportSlide } from "./slides/MyPassportSlide";
+import { LeaderboardSlide } from "./slides/LeaderboardSlide";
+import { MemoriesSlide } from "./slides/MemoriesSlide";
+import { PassportSlide } from "./slides/PassportSlide";
 import { StaffLetterSlide } from "./slides/StaffLetterSlide";
 
 /**
- * Single slide registry mapping the 7 house Wrap slide types to their
- * Figma-aligned slide components (IT-04-FE-03), plus the camper's own
- * passport, which the /wrap page adds in the browser.
+ * Maps every Wrap slide type to its "Larngear Wrap 26" slide component,
+ * including the camper's own passport (`my_passport`), which the /wrap page
+ * adds in the browser.
  */
 export const WRAP_SLIDE_REGISTRY: WrapSlideRegistry = {
   cover: CoverSlide,
   camp_intro: CampIntroSlide,
   badges: BadgesSlide,
+  my_passport: PassportSlide,
   game_score: GameScoreSlide,
+  leaderboard: LeaderboardSlide,
+  memories: MemoriesSlide,
   house_messages: HouseMessagesSlide,
   staff_letter: StaffLetterSlide,
   closing: ClosingSlide,
-  my_passport: MyPassportSlide,
 };

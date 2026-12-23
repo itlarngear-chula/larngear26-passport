@@ -42,5 +42,5 @@ test("all 8 house themes resolve with distinct accent colors and shared navy/cre
   assert.equal(WRAP_HOUSE_THEMES.bartender.accentPrimary, "#FF7892");
   assert.equal(WRAP_HOUSE_THEMES.baroque.accentPrimary, "#7BE0FF");
   assert.equal(WRAP_HOUSE_THEMES.baboon.accentPrimary, "#FCCDEB");
-  assert.equal(KNOWN_WRAP_SLIDE_TYPES.length, 7);
+  assert.equal(KNOWN_WRAP_SLIDE_TYPES.length, 9);
 });
