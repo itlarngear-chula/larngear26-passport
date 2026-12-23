@@ -177,10 +177,17 @@ export function MemoriesSlide({
   onPrev,
   onLockNavigation,
 }: WrapSlideRenderProps<WrapMemoriesSlide>) {
-  const photos = Array.from(
-    { length: PHOTO_COUNT },
-    (_, index) => slide.photos[index] ?? null,
-  );
+  // Once the staff upload pictures show just those; until then, placeholders.
+  const uploaded = slide.photos
+    .filter((photo) => photo.imageUrl)
+    .slice(0, PHOTO_COUNT);
+  const photos: Array<WrapMemoryPhoto | null> =
+    uploaded.length > 0
+      ? uploaded
+      : Array.from(
+          { length: PHOTO_COUNT },
+          (_, index) => slide.photos[index] ?? null,
+        );
 
   return (
     <WrapCanvas

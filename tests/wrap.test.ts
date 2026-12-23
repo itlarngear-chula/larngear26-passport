@@ -60,10 +60,10 @@ test("mock fixtures cover all 8 houses with exact Basil and Baboon Figma values 
   const basilSlides = filterRenderableSlides(basil.snapshot?.slides ?? []);
   // The camper's own passport is added by the /wrap page, not the snapshot.
   assert.equal(basilSlides.length, 9);
-  assert.equal(basilSlides[2].type === "badges" && basilSlides[2].count, 56);
+  assert.equal(basilSlides[2].type === "badges" && basilSlides[2].count, 486);
   assert.equal(
     basilSlides[3].type === "game_score" && basilSlides[3].points,
-    7890,
+    187890,
   );
   assert.equal(
     basilSlides[4].type === "leaderboard" &&
@@ -78,10 +78,10 @@ test("mock fixtures cover all 8 houses with exact Basil and Baboon Figma values 
   const baboon = getMockMyWrapForMode("baboon");
   assert.equal(baboon.house?.name, "บาบูน");
   const baboonSlides = filterRenderableSlides(baboon.snapshot?.slides ?? []);
-  assert.equal(baboonSlides[2].type === "badges" && baboonSlides[2].count, 62);
+  assert.equal(baboonSlides[2].type === "badges" && baboonSlides[2].count, 562);
   assert.equal(
     baboonSlides[3].type === "game_score" && baboonSlides[3].points,
-    7890,
+    192450,
   );
   assert.equal(
     baboonSlides[6].type === "house_messages" && baboonSlides[6].count,

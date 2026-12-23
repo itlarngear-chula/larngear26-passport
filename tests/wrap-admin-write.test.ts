@@ -89,6 +89,16 @@ mock.module("@/lib/auth/session", {
               })),
           });
         }
+        if (name === "read_wrap_gear_totals") {
+          return Promise.resolve({
+            error: null,
+            data: [snapshotId, adminId].map((house_id) => ({
+              house_id,
+              house_name: "House",
+              total_gear: 0,
+            })),
+          });
+        }
         if (name === "generate_admin_wrap_drafts") {
           assert.equal(args.p_admin_id, adminId);
           return Promise.resolve({

@@ -134,7 +134,11 @@ export function writeWrapSnapshot(
       if (new Set(slides.map((slide) => slide.id)).size !== slides.length) {
         return invalid({ slides: "Slide IDs must be unique." });
       }
-      const errors = validateAdminSlides(slides);
+      // Media must be files in this project's Wrap bucket.
+      const errors = validateAdminSlides(
+        slides,
+        process.env.SUPABASE_URL ?? "",
+      );
       if (Object.keys(errors).length) return invalid(errors);
     }
 

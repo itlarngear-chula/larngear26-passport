@@ -228,7 +228,9 @@ export function BadgesSlide({
             style={{
               ...enter(ENTER.number),
               ...BODONI_NUMERAL,
-              fontSize: 96,
+              // Camp totals run into the hundreds; keep room for "badges".
+              fontSize:
+                formatWrapNumber(slide.count ?? 0).length <= 2 ? 96 : 80,
               lineHeight: 1.05,
               textShadow: "0 0 30px rgba(142,253,234,.55)",
             }}
