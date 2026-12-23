@@ -215,6 +215,25 @@ export function createMockHouseSlides(
       subline: "โอโห สุดยอดดดด!",
     },
     {
+      id: `slide-${houseIndex + 1}-leaderboard`,
+      type: "leaderboard",
+      title: "Leaderboard",
+      entries: MOCK_WRAP_HOUSES.map((other, otherIndex) => ({
+        houseId: other.id,
+        houseName: other.name,
+        points: HOUSE_STATS_SEED[otherIndex]?.points ?? 0,
+        isMine: other.id === house.id,
+      })),
+    },
+    {
+      id: `slide-${houseIndex + 1}-memories`,
+      type: "memories",
+      headline: "ความทรงจำของบ้านเรา",
+      subline: "บางช่วงเวลาที่พี่ ๆ แอบเก็บไว้",
+      // Placeholders until photos can be added from the admin page.
+      photos: [],
+    },
+    {
       id: `slide-${houseIndex + 1}-house-messages`,
       type: "house_messages",
       count: stats.messages,

@@ -14,43 +14,84 @@ import {
   splitLines,
 } from "./decor";
 import { WRAP_COLORS, WrapCanvas } from "./WrapCanvas";
-import { WRAP_FONT } from "./wrap-fonts";
 
 const MINT = "#BDF7EA";
 const ROSE = "#FFD3ED";
 const PEACH = "#FFD7A7";
 const PINK = "#FFBAE2";
 
-/** Letter paper. */
+/** Letter paper; it is taller than in the design to hold the video. */
 const PAPER = { left: 35.8, top: 96, width: 334.7, height: 440 } as const;
-/** Writing area: the part of the paper above the envelope pocket. */
-const WRITING = { left: 56, top: 128, width: 294, height: 284 } as const;
+/** 16:9 video frame centred on the visible part of the paper. */
+const VIDEO = { left: 52, top: 176, width: 302, height: 170 } as const;
 
-/** The house staff's letter, as written (and edited) in the Admin Wrap draft. */
-function StaffLetterText({ text }: { text: string }) {
+function StaffVideo({ videoUrl }: { videoUrl: string | null }) {
+  const frame = {
+    position: "absolute",
+    left: VIDEO.left,
+    top: VIDEO.top,
+    width: VIDEO.width,
+    height: VIDEO.height,
+    borderRadius: 12,
+    overflow: "hidden",
+    boxSizing: "border-box",
+    border: "1.5px solid #E8D9F6",
+  } as const;
+
+  if (videoUrl) {
+    return (
+      <video
+        src={videoUrl}
+        controls
+        playsInline
+        preload="metadata"
+        aria-label="วิดีโอจากพี่ ๆ"
+        // Taps on the player must not move the story.
+        onClick={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
+        style={{ ...frame, objectFit: "cover", background: "#081738" }}
+      />
+    );
+  }
+
   return (
     <div
-      data-scrollable="true"
+      role="img"
+      aria-label="วิดีโอจากพี่ ๆ เร็ว ๆ นี้"
       style={{
-        position: "absolute",
-        left: WRITING.left,
-        top: WRITING.top,
-        width: WRITING.width,
-        height: WRITING.height,
+        ...frame,
+        background:
+          "linear-gradient(135deg,#DBBCF5 0%,#E9C9F3 50%,#FDD3EB 100%)",
         display: "flex",
-        overflowY: "auto",
-        touchAction: "pan-y",
-        textAlign: "center",
-        whiteSpace: "pre-line",
-        overflowWrap: "anywhere",
-        fontFamily: WRAP_FONT.sriracha,
-        fontSize: 18,
-        lineHeight: 1.6,
-        color: WRAP_COLORS.ink,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 14,
+        color: WRAP_COLORS.navy,
       }}
     >
-      {/* Auto margins center a short letter and let a long one scroll from its top. */}
-      <div style={{ margin: "auto" }}>{text}</div>
+      <div
+        aria-hidden
+        style={{
+          width: 56,
+          height: 56,
+          borderRadius: "50%",
+          display: "grid",
+          placeItems: "center",
+          background: WRAP_COLORS.navy,
+          boxShadow: "0 6px 16px rgba(63,63,149,.3)",
+        }}
+      >
+        <svg width={20} height={23} viewBox="0 0 30 34">
+          <path
+            d="M4 3.5v27a2 2 0 0 0 3 1.7l22-13.5a2 2 0 0 0 0-3.4L7 1.8A2 2 0 0 0 4 3.5Z"
+            fill="#FFF8EA"
+          />
+        </svg>
+      </div>
+      <div style={{ lineHeight: 1.4 }}>
+        <div style={{ fontSize: 17, fontWeight: 500 }}>วิดีโอจากพี่ ๆ</div>
+        <div style={{ fontSize: 13, opacity: 0.7 }}>เร็ว ๆ นี้</div>
+      </div>
     </div>
   );
 }
@@ -87,7 +128,8 @@ type Phase = "closed" | "opening" | "open";
  * 10 + 11 · Staff letter, one continuous scene. Closed: a tilted envelope the
  * camper taps (forward navigation is locked until the letter is out). The
  * tap straightens the envelope into place, flips its flap, turns the sky to
- * night and slides the letter out with the staff's text and sign-off.
+ * night and slides the letter out; the letter holds the staff's video, a
+ * placeholder until `videoUrl` is set.
  */
 export function StaffLetterSlide({
   slide,
@@ -324,7 +366,7 @@ export function StaffLetterSlide({
               background: "linear-gradient(180deg,#FFF8EA,#FFF1D6)",
             }}
           />
-          <StaffLetterText text={slide.text} />
+          <StaffVideo videoUrl={slide.videoUrl ?? null} />
           <SoftStar left={60} top={104} size={15} color={MINT} />
           <Heart left={330} top={104} size={16} color={ROSE} />
         </div>

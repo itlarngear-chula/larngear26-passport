@@ -1,8 +1,10 @@
 /**
  * Wire types for the LG Wrap feature (`[04]` IT-04-FE-01).
  *
- * Matches the 7-slide Figma & Linear spec (`cover`, `camp_intro`, `badges`,
- * `game_score`, `house_messages`, `staff_letter`, `closing`).
+ * Matches the "Larngear Wrap 26" story design: `cover`, `camp_intro`,
+ * `badges`, `game_score`, `leaderboard`, `memories`, `house_messages`,
+ * `staff_letter` and `closing`, plus the camper's own `my_passport`, which
+ * the /wrap page adds in the browser.
  * Unknown slide types are represented by `UnknownWrapSlide` and safely
  * skipped by `filterRenderableSlides()` so newer backend slides never crash
  * older clients.
@@ -13,6 +15,8 @@ export const KNOWN_WRAP_SLIDE_TYPES = [
   "camp_intro",
   "badges",
   "game_score",
+  "leaderboard",
+  "memories",
   "house_messages",
   "staff_letter",
   "closing",
@@ -60,6 +64,35 @@ export interface WrapBadgesSlide extends WrapSlideBase {
   subline?: string;
 }
 
+export interface WrapLeaderboardEntry {
+  houseId: string;
+  houseName: string;
+  points: number;
+  /** Marks the viewer's own house ("บ้านเรา"). */
+  isMine?: boolean;
+}
+
+/** House game-score leaderboard (empty list hides the slide). Entries are ranked by points. */
+export interface WrapLeaderboardSlide extends WrapSlideBase {
+  type: "leaderboard";
+  entries: Array<WrapLeaderboardEntry>;
+  title?: string;
+}
+
+export interface WrapMemoryPhoto {
+  /** Photo URL; a placeholder card is shown when empty. */
+  imageUrl?: string | null;
+  caption: string;
+}
+
+/** "ความทรงจำของบ้านเรา": up to 6 polaroid photos from staff; empty slots show placeholders. */
+export interface WrapMemoriesSlide extends WrapSlideBase {
+  type: "memories";
+  photos: Array<WrapMemoryPhoto>;
+  headline?: string;
+  subline?: string;
+}
+
 /** Frame 3-1: House total game score (`null` hides the slide; `0` displays 0). */
 export interface WrapGameScoreSlide extends WrapSlideBase {
   type: "game_score";
@@ -83,6 +116,8 @@ export interface WrapStaffLetterSlide extends WrapSlideBase {
   tapHint?: string;
   text: string;
   signoff: string;
+  /** Video from the house staff. Until set, the slide shows a placeholder. */
+  videoUrl?: string | null;
 }
 
 /** Frame 6-1: Constellation closing slide with replay and home buttons. */
@@ -117,6 +152,8 @@ export type KnownWrapSlide =
   | WrapCampIntroSlide
   | WrapBadgesSlide
   | WrapGameScoreSlide
+  | WrapLeaderboardSlide
+  | WrapMemoriesSlide
   | WrapHouseMessagesSlide
   | WrapStaffLetterSlide
   | WrapClosingSlide
@@ -282,13 +319,14 @@ export function isKnownWrapSlide(slide: WrapSlide): slide is KnownWrapSlide {
 }
 
 /**
- * Returns `true` when a stat slide has a `null` value and must be skipped
- * per UXUI-01 rules (`0` is valid and shown as `0`).
+ * Returns `true` when a stat slide has a `null` value (or a leaderboard slide has
+ * no items) and must be skipped per UXUI-01 rules (`0` is valid and shown as `0`).
  */
 export function isNullStatSlide(slide: KnownWrapSlide): boolean {
   if (slide.type === "badges") return slide.count === null;
   if (slide.type === "game_score") return slide.points === null;
   if (slide.type === "house_messages") return slide.count === null;
+  if (slide.type === "leaderboard") return !slide.entries?.length;
   return false;
 }
 
