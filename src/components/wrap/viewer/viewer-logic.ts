@@ -6,7 +6,7 @@ import {
 } from "@/types/wrap";
 import type { WrapSlideRegistry } from "./types";
 
-export const DEFAULT_SLIDE_DURATION_MS = 6000;
+export const DEFAULT_SLIDE_DURATION_MS = 9000;
 export const HOLD_PAUSE_THRESHOLD_MS = 180;
 export const SWIPE_THRESHOLD_PX = 40;
 

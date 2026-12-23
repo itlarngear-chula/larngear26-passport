@@ -1,0 +1,381 @@
+/* Motion for the "Larngear Wrap 26" story slides. Class names are prefixed
+   with `wr-` so they never collide with app-wide utilities. */
+
+.wr-twinkle {
+  animation: wr-twinkle 2.2s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes wr-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: brightness(1.25);
+  }
+  45% {
+    opacity: 0.15;
+    transform: scale(0.45) rotate(25deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.35) rotate(0deg);
+    filter: brightness(1.6);
+  }
+}
+
+.wr-blink {
+  animation: wr-blink 3.4s ease-in-out infinite;
+}
+@keyframes wr-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.wr-sparkle {
+  animation: wr-sparkle 2.6s ease-in-out infinite;
+}
+@keyframes wr-sparkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.2;
+  }
+  60% {
+    opacity: 0.9;
+  }
+}
+
+.wr-float {
+  animation: wr-float 6s ease-in-out infinite;
+}
+@keyframes wr-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.wr-cloud {
+  animation: wr-cloud 5.5s ease-in-out infinite;
+}
+@keyframes wr-cloud {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-16px);
+  }
+}
+
+.wr-glint {
+  animation: wr-glint 4s ease-in-out infinite;
+}
+@keyframes wr-glint {
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1) drop-shadow(0 0 10px #feffed);
+  }
+  15% {
+    opacity: 0.35;
+    filter: brightness(0.8) drop-shadow(0 0 4px #feffed);
+  }
+  30% {
+    opacity: 1;
+    filter: brightness(1.7) drop-shadow(0 0 30px #feffed);
+  }
+  45% {
+    opacity: 0.55;
+    filter: brightness(0.9) drop-shadow(0 0 8px #feffed);
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(1.5) drop-shadow(0 0 24px #fff6c8);
+  }
+}
+
+.wr-glimmer {
+  animation: wr-glimmer 3s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+@keyframes wr-glimmer {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Passport: the cover flips open, then stamps pop in. */
+.wr-passport-flip {
+  animation: wr-passport-flip 1.4s cubic-bezier(0.65, 0.05, 0.3, 1) 0.5s both;
+}
+@keyframes wr-passport-flip {
+  from {
+    transform: rotateY(180deg);
+  }
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+.wr-passport-frame {
+  animation: wr-passport-frame 1.4s cubic-bezier(0.65, 0.05, 0.3, 1) 0.5s both;
+}
+@keyframes wr-passport-frame {
+  from {
+    clip-path: inset(-60px -60px -60px calc(50% - 8px) round 16px);
+  }
+  to {
+    clip-path: inset(-60px -60px -60px -60px round 16px);
+  }
+}
+
+.wr-pop {
+  animation: wr-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes wr-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Staggered entrances: set animation-delay per element to reveal one by one. */
+.wr-pop-up {
+  animation: wr-pop-up 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes wr-pop-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.6);
+  }
+}
+
+.wr-rise-in {
+  animation: wr-rise-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes wr-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+.wr-reveal > * {
+  pointer-events: auto;
+}
+
+.wr-fade-in {
+  animation: wr-fade-in 0.6s ease-out both;
+}
+@keyframes wr-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Christmas tree slide snowfall; each flake sets --y to its start top. */
+.wr-snow {
+  position: absolute;
+  border-radius: 50%;
+  background: #feffed;
+  box-shadow: 0 0 6px rgba(254, 255, 237, 0.8);
+  animation: wr-snow 10s linear infinite;
+}
+@keyframes wr-snow {
+  0% {
+    transform: translate(0, calc(-20px - var(--y)));
+  }
+  25% {
+    transform: translate(12px, calc(200px - var(--y)));
+  }
+  50% {
+    transform: translate(-6px, calc(437px - var(--y)));
+  }
+  75% {
+    transform: translate(10px, calc(674px - var(--y)));
+  }
+  100% {
+    transform: translate(0, calc(894px - var(--y)));
+  }
+}
+
+/* Staff letter: the envelope wobbles to invite a tap, the letter rises out. */
+.wr-envelope {
+  animation: wr-envelope 2.8s ease-in-out infinite;
+}
+@keyframes wr-envelope {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+.wr-letter-in {
+  animation: wr-letter-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes wr-letter-in {
+  from {
+    opacity: 0;
+    transform: translateY(160px);
+  }
+}
+
+/* Closing slide choreography. */
+.wr-rise {
+  animation: wr-rise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes wr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+    filter: blur(10px);
+  }
+}
+
+.wr-draw {
+  animation: wr-draw 1.8s ease-in-out 0.6s both;
+}
+@keyframes wr-draw {
+  from {
+    stroke-dashoffset: 430;
+  }
+}
+
+.wr-star-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wr-star-pop 0.7s cubic-bezier(0.3, 1.8, 0.5, 1) both;
+}
+@keyframes wr-star-pop {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-120deg);
+  }
+}
+
+.wr-planet {
+  filter: drop-shadow(0 -6px 22px rgba(219, 188, 245, 0.65));
+  animation:
+    wr-planet 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both,
+    wr-planet-glow 4s ease-in-out 2.7s infinite;
+}
+@keyframes wr-planet {
+  from {
+    transform: translateY(240px);
+  }
+}
+@keyframes wr-planet-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 -6px 22px rgba(219, 188, 245, 0.65));
+  }
+  50% {
+    filter: drop-shadow(0 -10px 46px rgba(253, 211, 235, 0.95));
+  }
+}
+
+.wr-pop-in {
+  animation: wr-pop-in 0.8s cubic-bezier(0.3, 1.6, 0.5, 1) 2.6s both;
+}
+@keyframes wr-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+.wr-write {
+  animation: wr-write 1.8s ease-out 3s both;
+}
+@keyframes wr-write {
+  from {
+    clip-path: inset(-40px 100% -40px -40px);
+  }
+  to {
+    clip-path: inset(-40px -40px -40px -40px);
+  }
+}
+
+.wr-meteor {
+  opacity: 0;
+  animation: wr-meteor 6s linear infinite;
+}
+@keyframes wr-meteor {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  3% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0;
+    transform: translate(-280px, 195px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-280px, 195px);
+  }
+}
+
+.wr-burst {
+  opacity: 0.7;
+  transform: translate(var(--dx), var(--dy));
+  animation: wr-burst 4.5s cubic-bezier(0.1, 0.7, 0.3, 1) infinite;
+}
+@keyframes wr-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  6% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+
+/* The viewer also passes `reducedMotion`; this covers the OS setting. */
+@media (prefers-reduced-motion: reduce) {
+  .wr-motion * {
+    animation: none !important;
+  }
+  .wr-motion .wr-meteor {
+    display: none;
+  }
+}
+
+.wr-motion.wr-still * {
+  animation: none !important;
+}
+.wr-motion.wr-still .wr-meteor {
+  display: none;
+}

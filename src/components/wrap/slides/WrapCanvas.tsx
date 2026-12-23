@@ -1,77 +1,55 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { HouseTheme } from "@/types/wrap";
+import { WRAP_FONT, WRAP_FONT_VARIABLES } from "./wrap-fonts";
+import "./wrap-slides.css";
 
 export const WRAP_DESIGN_WIDTH = 402;
-export const WRAP_DESIGN_HEIGHT = 736;
+export const WRAP_DESIGN_HEIGHT = 874;
 
-/**
- * Figma Wrap primary dark navy canvas color (#292d60), shared across slides
- * 1, 3, 4, 5, 6 (open), and 7.
- */
-export const WRAP_NAVY_BG = "#292d60";
-
-/**
- * Maps each of the 8 official house keys to a CSS hue/saturation adjustment
- * starting from the Figma pink (#FCCDEB) base graphics so House 8 (Baboon)
- * renders naturally pink and Houses 1-7 shift cleanly to their official colors.
- */
-export function getHouseGraphicFilter(houseKey: string): string | undefined {
-  switch (houseKey.trim().toLowerCase()) {
-    case "basil":
-    case "house-1":
-      return "hue-rotate(-195deg) saturate(1.15) brightness(1.08)";
-    case "bazooka":
-    case "house-2":
-      return "hue-rotate(28deg) saturate(1.3) brightness(1.06)";
-    case "bamee":
-    case "house-3":
-      return "hue-rotate(72deg) saturate(1.3) brightness(1.06)";
-    case "banana":
-    case "house-4":
-      return "hue-rotate(96deg) saturate(1.25) brightness(1.08)";
-    case "babylon":
-    case "house-5":
-      return "hue-rotate(-128deg) saturate(1.2) brightness(1.1)";
-    case "bartender":
-    case "house-6":
-      return "hue-rotate(18deg) saturate(1.25) brightness(1.05)";
-    case "baroque":
-    case "house-7":
-      return "hue-rotate(-142deg) saturate(1.25) brightness(1.06)";
-    case "baboon":
-    case "house-8":
-      return undefined;
-    default:
-      return undefined;
-  }
-}
-
-export function getHouseAccentColor(
-  theme: HouseTheme,
-  _variant: "pink" | "soft" = "pink",
-): string {
-  void _variant;
-  return theme.accentPrimary;
-}
+/** Palette of the "Larngear Wrap 26" design. */
+export const WRAP_COLORS = {
+  midnight: "#081738",
+  indigo: "#171B4A",
+  navy: "#292D60",
+  royal: "#3F3F95",
+  ink: "#07274D",
+  cream: "#FEFFED",
+  lavender: "#DBBCF5",
+  pink: "#FCACC9",
+  blush: "#FDD3EB",
+  mint: "#8EFDEA",
+  lemon: "#F9EB4C",
+  butter: "#FFEBA3",
+  sand: "#FFF1D4",
+} as const;
 
 interface WrapCanvasProps {
-  backgroundColor: string;
+  /** Any CSS background (solid color or gradient). */
+  background: string;
   children: ReactNode;
   ariaLabel?: string;
+  /** Drawn behind the artboard, filling the bars beside it on short screens. */
+  backdrop?: ReactNode;
+  /** Default text color of the artboard. */
+  color?: string;
+  /** Turns every looping and entrance animation off. */
+  reducedMotion?: boolean;
 }
 
 /**
- * Scales the exact 402x736 Figma slide artboard proportionally to fill any
- * portrait mobile viewport or desktop phone frame without clipping or distortion.
+ * Scales the 402x874 design artboard to fit the viewer without clipping or
+ * distortion, and provides the Wrap fonts and motion classes to its slide.
  * Uses `overflow: clip`, not `hidden`: art that bleeds past the edge (the
  * closed envelope button) must not let focus scroll the canvas sideways.
  */
 export function WrapCanvas({
-  backgroundColor,
+  background,
+  backdrop,
   children,
   ariaLabel,
+  color = WRAP_COLORS.cream,
+  reducedMotion = false,
 }: WrapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
@@ -81,13 +59,13 @@ export function WrapCanvas({
     if (!el || typeof ResizeObserver === "undefined") return;
 
     const update = () => {
-      const { width, height } = el.getBoundingClientRect();
+      // Layout size, not getBoundingClientRect: the viewer scales a slide while
+      // it enters, and measuring then would leave the artboard too small.
+      const { clientWidth: width, clientHeight: height } = el;
       if (width <= 0 || height <= 0) return;
-      const nextScale = Math.min(
-        width / WRAP_DESIGN_WIDTH,
-        height / WRAP_DESIGN_HEIGHT,
+      setScale(
+        Math.min(width / WRAP_DESIGN_WIDTH, height / WRAP_DESIGN_HEIGHT),
       );
-      setScale(nextScale);
     };
 
     update();
@@ -101,15 +79,20 @@ export function WrapCanvas({
       ref={containerRef}
       role="region"
       aria-label={ariaLabel}
-      className="relative h-full w-full overflow-clip"
-      style={{ backgroundColor }}
+      className={`wr-motion relative h-full w-full overflow-clip ${WRAP_FONT_VARIABLES} ${reducedMotion ? "wr-still" : ""}`}
+      style={{ background }}
     >
+      {backdrop}
       <div
-        className="absolute top-1/2 left-1/2 origin-center"
+        className="absolute top-1/2 left-1/2 origin-center overflow-clip"
         style={{
           width: `${WRAP_DESIGN_WIDTH}px`,
           height: `${WRAP_DESIGN_HEIGHT}px`,
           transform: `translate(-50%, -50%) scale(${scale})`,
+          background,
+          color,
+          fontFamily: WRAP_FONT.kanit,
+          fontWeight: 300,
         }}
       >
         {children}

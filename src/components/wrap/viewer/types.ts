@@ -13,6 +13,8 @@ export interface WrapSlideRenderProps<
   isActive: boolean;
   reducedMotion: boolean;
   onNext: () => void;
+  /** Goes back to the previous slide (for slides that own their taps). */
+  onPrev: () => void;
   onReplay: () => void;
   onClose: () => void;
   /**

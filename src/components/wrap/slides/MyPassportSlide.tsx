@@ -3,7 +3,8 @@
 
 import type { WrapSlideRenderProps } from "@/components/wrap/viewer/types";
 import type { WrapMyPassportSlide } from "@/types/wrap";
-import { WRAP_NAVY_BG, WrapCanvas, getHouseAccentColor } from "./WrapCanvas";
+import { Glow, Starfield } from "./decor";
+import { WRAP_COLORS, WrapCanvas } from "./WrapCanvas";
 import { useCountUp } from "./useCountUp";
 
 const INK = "#081738";
@@ -21,7 +22,7 @@ const ROW_HEIGHT = 76;
  * The camper's own passport, after the house Badges slide. There is no Wrap
  * frame for it in Figma, so it reuses the passport card from the Profile
  * share frame (cream paper, orange frame, 3-column stamp grid with dashed
- * circles for missing stamps) on the Wrap navy canvas.
+ * circles for missing stamps) on the Wrap night sky.
  */
 export function MyPassportSlide({
   slide,
@@ -30,27 +31,38 @@ export function MyPassportSlide({
   reducedMotion,
 }: WrapSlideRenderProps<WrapMyPassportSlide>) {
   const earned = useCountUp(slide.earnedCount, isActive, reducedMotion);
-  const accentColor = getHouseAccentColor(theme, "pink");
   const isComplete =
     slide.totalCount > 0 && slide.earnedCount === slide.totalCount;
 
   return (
-    <WrapCanvas backgroundColor={WRAP_NAVY_BG} ariaLabel="พาสปอร์ตของฉัน">
+    <WrapCanvas
+      background={WRAP_COLORS.indigo}
+      ariaLabel="พาสปอร์ตของฉัน"
+      reducedMotion={reducedMotion}
+    >
+      <Glow
+        left={-130}
+        top={440}
+        size={400}
+        color={WRAP_COLORS.royal}
+        opacity={0.75}
+      />
+      <Starfield seed={5} />
       <p
-        className={`pointer-events-none absolute top-[30px] left-[201px] w-[390px] -translate-x-1/2 text-center text-[30px] leading-tight font-extrabold text-[#fff3d9] ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
+        className={`pointer-events-none absolute top-[74px] left-[201px] w-[390px] -translate-x-1/2 text-center text-[30px] leading-tight font-semibold text-[#fff3d9] ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
         style={{ animationDelay: "60ms" }}
       >
         ส่วนพาสปอร์ตของเรา
       </p>
       <p
-        className={`pointer-events-none absolute top-[72px] left-[201px] w-[390px] -translate-x-1/2 text-center text-[30px] leading-tight font-extrabold ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
-        style={{ color: accentColor, animationDelay: "140ms" }}
+        className={`pointer-events-none absolute top-[116px] left-[201px] w-[390px] -translate-x-1/2 text-center text-[30px] leading-tight font-semibold ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
+        style={{ color: theme.accentPrimary, animationDelay: "140ms" }}
       >
         {isComplete ? "สะสมครบทุกแสตมป์!" : "สะสมแสตมป์ไปได้"}
       </p>
 
       <div
-        className={`pointer-events-none absolute top-[130px] left-[24px] overflow-hidden rounded-2xl ${reducedMotion ? "" : "wrap-anim-rise"}`}
+        className={`pointer-events-none absolute top-[184px] left-[24px] overflow-hidden rounded-2xl ${reducedMotion ? "" : "wrap-anim-rise"}`}
         style={{
           width: CARD_WIDTH,
           height: CARD_HEIGHT,
@@ -78,11 +90,11 @@ export function MyPassportSlide({
             PASSPORT
           </p>
           <p
-            className="leading-none font-black tabular-nums"
+            className="leading-none font-semibold tabular-nums"
             style={{ color: INK }}
           >
             <span className="text-[52px]">{earned}</span>
-            <span className="ml-1 text-[20px] font-bold">
+            <span className="ml-1 text-[20px] font-semibold">
               / {slide.totalCount} แสตมป์
             </span>
           </p>

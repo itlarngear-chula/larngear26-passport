@@ -3,139 +3,229 @@
 
 import type { WrapSlideRenderProps } from "@/components/wrap/viewer/types";
 import type { WrapCampIntroSlide } from "@/types/wrap";
-import { WrapCanvas, getHouseGraphicFilter } from "./WrapCanvas";
+import {
+  BODONI_NUMERAL,
+  Glow,
+  Reveal,
+  Sparkle,
+  Starfield,
+  enter,
+  splitLines,
+} from "./decor";
+import { WRAP_COLORS, WrapCanvas } from "./WrapCanvas";
 
-function formatIntroLine(
-  value: string | undefined,
-  fallback: string,
-  preferredBreakBefore: string,
-): string {
-  const text = value?.trim();
-  if (!text) return fallback;
-  if (text.includes("\n")) return text;
-  if (text.includes(preferredBreakBefore)) {
-    return text.replace(preferredBreakBefore, `\n${preferredBreakBefore}`);
-  }
-  return text;
-}
+/** Bright sparkles strung along the ribbon. */
+const RIBBON_STARS = [
+  { left: 130, top: 92, size: 72, glow: 26 },
+  { left: 44, top: 243, size: 70, glow: 23 },
+  { left: 37, top: 435, size: 78, glow: 24 },
+  { left: 242, top: 532, size: 108, glow: 38 },
+] as const;
 
-/**
- * Slide 2 (frame 1-2): 4 วัน camp intro on soft lavender (#e1dbfb) with the
- * winding pastel ribbon, 4-point sparkles, narrative lines, and sticker-outlined
- * house name.
- */
+/** Tiny glimmers around the ribbon stars: [left, top, size, delay]. */
+const GLIMMERS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [113, 87, 17, 0],
+  [189, 141, 14, 0.92],
+  [169, 73, 12, 1.84],
+  [27, 238, 17, 1.03],
+  [101, 291, 14, 1.95],
+  [82, 225, 11, 2.88],
+  [18, 429, 19, 2.07],
+  [101, 488, 16, 0],
+  [79, 415, 12, 0.92],
+  [216, 524, 26, 0.11],
+  [330, 605, 22, 1.03],
+  [300, 504, 17, 1.95],
+];
+
+/** 02 · "4 วัน": camp length with a glowing ribbon winding down the sky. */
 export function CampIntroSlide({
   slide,
-  theme,
   reducedMotion,
 }: WrapSlideRenderProps<WrapCampIntroSlide>) {
-  const days = slide.days ?? 4;
-  const graphicFilter = getHouseGraphicFilter(theme.key);
-  const houseLabel = slide.houseName.startsWith("บ้าน")
-    ? slide.houseName
-    : `บ้าน${slide.houseName}`;
-
-  const line1 = formatIntroLine(
-    slide.headline,
-    "จากคนที่\nไม่เคยรู้จักกัน",
-    "ไม่เคยรู้จักกัน",
-  );
-  const line2 = formatIntroLine(
-    slide.subline,
-    "สู่เรื่องราวที่เรา\nได้สร้างขึ้นด้วยกัน",
+  const headline = splitLines(slide.headline, ["จากคนที่", "ไม่เคยรู้จักกัน"]);
+  const subline = splitLines(slide.subline, [
+    "สู่เรื่องราวที่เรา",
     "ได้สร้างขึ้นด้วยกัน",
-  );
+  ]);
 
   return (
-    <WrapCanvas backgroundColor="#e1dbfb" ariaLabel="บทนำ 4 วัน">
-      {/* Winding ribbon + 4 วัน + stars */}
-      <div className="pointer-events-none absolute top-[51px] left-[9px] h-[670px] w-[395px] overflow-visible">
-        <div
-          className="absolute inset-[0_-3.85%_0_1.28%]"
-          style={{ filter: graphicFilter }}
-          aria-hidden
-        >
-          <img
-            src="/images/wrap/intro-ribbon.svg"
-            alt=""
-            className="block h-full w-full max-w-none"
-          />
-        </div>
+    <WrapCanvas
+      background={WRAP_COLORS.indigo}
+      ariaLabel={`${slide.days} วัน`}
+      reducedMotion={reducedMotion}
+    >
+      <Glow
+        left={120}
+        top={70}
+        size={420}
+        color={WRAP_COLORS.royal}
+        opacity={0.85}
+      />
+      <Glow
+        left={-130}
+        top={450}
+        size={300}
+        color={WRAP_COLORS.pink}
+        opacity={0.28}
+      />
+      <Glow
+        left={200}
+        top={560}
+        size={260}
+        color={WRAP_COLORS.lavender}
+        opacity={0.25}
+      />
+      <Starfield seed={2} />
 
-        {/* 4 วัน */}
-        <p
-          className={`absolute top-[88px] left-[188px] -translate-x-1/2 text-center text-[112px] leading-none font-black text-[#292d60] ${reducedMotion ? "" : "wrap-anim-pop"}`}
-          style={{ animationDelay: "80ms" }}
-        >
-          {days}
-        </p>
-        <p
-          className={`absolute top-[102px] left-[236px] text-[96px] leading-none font-black text-[#292d60] ${reducedMotion ? "" : "wrap-anim-pop"}`}
-          style={{ animationDelay: "140ms" }}
-        >
-          วัน
-        </p>
-
-        {/* Sparkle stars along the ribbon */}
-        <img
-          src="/images/wrap/star-four-points.svg"
-          alt=""
-          aria-hidden
-          className={`absolute top-[60px] left-[-39px] h-[239px] w-[239px] max-w-none ${reducedMotion ? "" : "wrap-anim-pop"}`}
-          style={{ animationDelay: "160ms" }}
-        />
-        <img
-          src="/images/wrap/star-four-points.svg"
-          alt=""
-          aria-hidden
-          className={`absolute top-[236px] left-[-57px] h-[273px] w-[273px] max-w-none ${reducedMotion ? "" : "wrap-anim-pop"}`}
-          style={{ animationDelay: "260ms" }}
-        />
-        <img
-          src="/images/wrap/star-four-points.svg"
-          alt=""
-          aria-hidden
-          className={`absolute top-[300px] left-[113px] h-[370px] w-[370px] max-w-none ${reducedMotion ? "" : "wrap-anim-pop"}`}
-          style={{ animationDelay: "360ms" }}
-        />
-      </div>
-
-      {/* Top-left sparkle star */}
       <img
-        src="/images/wrap/star-four-points.svg"
+        className="wr-fade-in"
+        src="/images/wrap/v2/ribbon-days.svg"
         alt=""
         aria-hidden
-        className={`pointer-events-none absolute top-[-40px] left-[52px] h-[247px] w-[247px] max-w-none ${reducedMotion ? "" : "wrap-anim-pop"}`}
-        style={{ animationDelay: "60ms" }}
+        style={{
+          ...enter(0.1),
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: 402,
+          height: 874,
+          maxWidth: "none",
+          filter: "drop-shadow(0 0 22px rgba(219,188,245,.6))",
+        }}
       />
 
-      {/* Story line 1 (middle right) */}
-      <p
-        className={`pointer-events-none absolute top-[378px] left-[242px] w-[248px] -translate-x-1/2 text-center text-[26px] leading-[1.32] font-black whitespace-pre-line text-[#292d60] ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
-        style={{ animationDelay: "220ms" }}
-      >
-        {line1}
-      </p>
+      <Reveal delay={0.5} fadeOnly>
+        {RIBBON_STARS.map((star, index) => (
+          <Sparkle
+            key={`${star.left}-${star.top}`}
+            left={star.left}
+            top={star.top}
+            size={star.size}
+            color={WRAP_COLORS.cream}
+            glow={star.glow}
+            className="wr-glint"
+            delay={index * 0.99}
+          />
+        ))}
+        {GLIMMERS.map(([left, top, size, delay]) => (
+          <Sparkle
+            key={`${left}-${top}`}
+            left={left}
+            top={top}
+            size={size}
+            color="#FFF6C8"
+            glow={6}
+            className="wr-glimmer"
+            delay={delay}
+          />
+        ))}
+        <Sparkle
+          left={352}
+          top={250}
+          size={14}
+          color={WRAP_COLORS.lemon}
+          glow={6}
+          delay={0.9}
+        />
+        <Sparkle
+          left={40}
+          top={560}
+          size={12}
+          color={WRAP_COLORS.blush}
+          glow={5}
+          delay={2.4}
+        />
+        <Sparkle
+          left={330}
+          top={470}
+          size={10}
+          color={WRAP_COLORS.cream}
+          glow={4}
+          delay={1.5}
+        />
+      </Reveal>
 
-      {/* Story line 2 (lower left) */}
-      <p
-        className={`pointer-events-none absolute top-[540px] left-[146px] w-[264px] -translate-x-1/2 text-center text-[26px] leading-[1.32] font-black whitespace-pre-line text-[#292d60] ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
-        style={{ animationDelay: "340ms" }}
-      >
-        {line2}
-      </p>
-
-      {/* House name footer with crisp white outer sticker stroke matching Figma */}
-      <p
-        className={`pointer-events-none absolute top-[662px] left-[201px] w-[320px] -translate-x-1/2 text-center text-[30px] leading-tight font-black text-[#292d60] ${reducedMotion ? "" : "wrap-anim-pop"}`}
+      <div
         style={{
-          animationDelay: "460ms",
-          WebkitTextStroke: "6px #ffffff",
-          paintOrder: "stroke fill",
-          textShadow: "0 2px 6px rgba(41, 45, 96, 0.16)",
+          position: "absolute",
+          right: 42,
+          top: 164,
+          display: "flex",
+          alignItems: "baseline",
+          gap: 6,
         }}
       >
-        {houseLabel}
+        <span
+          className="wr-pop-up"
+          style={{
+            ...enter(0.8),
+            ...BODONI_NUMERAL,
+            fontSize: 150,
+            lineHeight: 1,
+            textShadow: "0 0 34px rgba(219,188,245,.65)",
+          }}
+        >
+          {slide.days}
+        </span>
+        <span
+          className="wr-pop-up"
+          style={{
+            ...enter(1.05),
+            fontWeight: 400,
+            fontSize: 74,
+            lineHeight: 1.3,
+            color: WRAP_COLORS.pink,
+            textShadow: "0 0 18px rgba(252,172,201,.5)",
+          }}
+        >
+          วัน
+        </span>
+      </div>
+
+      <p
+        style={{
+          position: "absolute",
+          right: 50,
+          top: 418,
+          margin: 0,
+          textAlign: "right",
+          fontWeight: 400,
+          fontSize: 25,
+          lineHeight: 1.45,
+        }}
+      >
+        {headline.map((line, index) => (
+          <span
+            key={line}
+            className="wr-pop-up"
+            style={{ display: "block", ...enter(1.4 + index * 0.25) }}
+          >
+            {line}
+          </span>
+        ))}
+      </p>
+      <p
+        style={{
+          position: "absolute",
+          left: 26,
+          top: 636,
+          margin: 0,
+          fontWeight: 400,
+          fontSize: 25,
+          lineHeight: 1.45,
+          color: WRAP_COLORS.lavender,
+        }}
+      >
+        {subline.map((line, index) => (
+          <span
+            key={line}
+            className="wr-pop-up"
+            style={{ display: "block", ...enter(1.95 + index * 0.25) }}
+          >
+            {line}
+          </span>
+        ))}
       </p>
     </WrapCanvas>
   );

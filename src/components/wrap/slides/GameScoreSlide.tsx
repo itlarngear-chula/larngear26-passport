@@ -1,192 +1,291 @@
-/* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { useId } from "react";
-import { formatWrapNumber } from "@/components/wrap/theme/wrap-themes";
 import type { WrapSlideRenderProps } from "@/components/wrap/viewer/types";
+import { formatWrapNumber } from "@/components/wrap/theme/wrap-themes";
 import type { WrapGameScoreSlide } from "@/types/wrap";
 import {
-  WRAP_NAVY_BG,
-  WrapCanvas,
-  getHouseAccentColor,
-  getHouseGraphicFilter,
-} from "./WrapCanvas";
+  BODONI_NUMERAL,
+  Glow,
+  Reveal,
+  Sparkle,
+  Starfield,
+  enter,
+} from "./decor";
 import { useCountUp } from "./useCountUp";
+import { WRAP_COLORS, WrapCanvas } from "./WrapCanvas";
 
-/**
- * Slide 4 (frame 3-1): House game score with diagonal glowing ribbons,
- * illustrated trophy, oversized curved cream score, and curved white label
- * following the bottom horizon arc.
- */
+/** Sparkles around the trophy: [left, top, size, color, delay]. */
+const SPARKLES: ReadonlyArray<
+  readonly [number, number, number, string, number]
+> = [
+  [300, 214, 22, WRAP_COLORS.lemon, 0],
+  [40, 214, 16, WRAP_COLORS.cream, 0.6],
+  [318, 372, 14, WRAP_COLORS.mint, 1.2],
+  [24, 470, 18, WRAP_COLORS.blush, 1.8],
+  [350, 520, 12, WRAP_COLORS.cream, 2.4],
+  [262, 140, 12, WRAP_COLORS.lavender, 3],
+];
+
+/** 05 · "ยามศึกเราร่วมรบ": the house's total mini-game score and a trophy. */
 export function GameScoreSlide({
   slide,
   theme,
   isActive,
   reducedMotion,
 }: WrapSlideRenderProps<WrapGameScoreSlide>) {
-  const id = useId();
-  const scoreArcId = `wrap-score-arc-${id}`;
-  const labelArcId = `wrap-label-arc-${id}`;
-
-  const animatedScore = useCountUp(slide.points ?? 0, isActive, reducedMotion);
-  const formatted = formatWrapNumber(animatedScore);
-  const accentColor = getHouseAccentColor(theme, "soft");
-  const graphicFilter = getHouseGraphicFilter(theme.key);
-
-  const scoreFontSize =
-    formatted.length >= 7 ? 92 : formatted.length >= 6 ? 114 : 138;
+  const points = useCountUp(
+    slide.points ?? 0,
+    isActive,
+    reducedMotion,
+    1200,
+    1700,
+  );
 
   return (
-    <WrapCanvas backgroundColor={WRAP_NAVY_BG} ariaLabel="คะแนนเกมของบ้าน">
-      {/* Top headlines */}
-      <p
-        className={`pointer-events-none absolute top-[72px] left-[201px] z-20 w-[390px] -translate-x-1/2 text-center text-[42px] leading-tight font-bold text-white ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
-        style={{ animationDelay: "60ms" }}
-      >
-        {slide.headline ?? "ยามศึกเราร่วมรบ"}
-      </p>
-      <p
-        className={`pointer-events-none absolute top-[134px] left-[201px] z-20 w-[390px] -translate-x-1/2 text-center text-[30px] leading-tight font-bold ${reducedMotion ? "" : "wrap-anim-fade-up"}`}
-        style={{ color: accentColor, animationDelay: "140ms" }}
-      >
-        {slide.subline ?? "โอโห สุดยอดดด!"}
-      </p>
+    <WrapCanvas
+      background={WRAP_COLORS.midnight}
+      ariaLabel={`${formatWrapNumber(slide.points ?? 0)} คะแนน`}
+      reducedMotion={reducedMotion}
+    >
+      <Glow
+        left={120}
+        top={-40}
+        size={420}
+        color={WRAP_COLORS.royal}
+        opacity={0.85}
+      />
+      <Glow
+        left={-130}
+        top={480}
+        size={300}
+        color={WRAP_COLORS.pink}
+        opacity={0.25}
+      />
+      <Starfield seed={5} />
 
-      {/* Diagonal top-right glowing ribbon */}
-      <div
-        className="pointer-events-none absolute top-[139px] left-[143.15px] flex h-[408.6px] w-[336.8px] items-center justify-center"
-        style={{ filter: graphicFilter }}
-        aria-hidden
-      >
-        <div className="flex-none -rotate-[53.68deg]">
-          <div className="relative h-[98.47px] w-[434.72px]">
-            <img
-              src="/images/wrap/score-ribbon-top.svg"
-              alt=""
-              className="block h-full w-full max-w-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom pastel glow ellipse */}
-      <div
-        className="pointer-events-none absolute top-[532.05px] left-[-70.62px] flex h-[438.63px] w-[637.52px] items-center justify-center"
-        style={{ filter: graphicFilter }}
-        aria-hidden
-      >
-        <div className="flex-none -rotate-[22.6deg]">
-          <div className="relative h-[227.03px] w-[596.04px]">
-            <img
-              src="/images/wrap/score-glow-ellipse.svg"
-              alt=""
-              className="block h-full w-full max-w-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Bottom-left diagonal ribbon */}
-      <div
-        className="pointer-events-none absolute top-[555.11px] left-[-53.99px] flex h-[199.98px] w-[180.49px] items-center justify-center"
-        style={{ filter: graphicFilter }}
-        aria-hidden
-      >
-        <div className="flex-none rotate-[127.78deg]">
-          <div className="relative h-[80.75px] w-[190.44px]">
-            <img
-              src="/images/wrap/score-ribbon-bottom.svg"
-              alt=""
-              className="block h-full w-full max-w-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Trophy illustration */}
-      <div
-        className={`pointer-events-none absolute top-[178px] left-[18px] z-10 flex h-[302px] w-[296px] items-center justify-center ${reducedMotion ? "" : "wrap-anim-pop"}`}
-        style={{ filter: graphicFilter, animationDelay: "180ms" }}
-        aria-hidden
-      >
-        <div
-          className={`h-full w-full -rotate-[3.37deg] ${reducedMotion ? "" : "wrap-anim-float"}`}
-        >
-          <img
-            src="/images/wrap/trophy.svg"
-            alt=""
-            className="block h-full w-full object-contain"
-          />
-        </div>
-      </div>
-
-      {/* Curved oversized cream score + curved white "คะแนนเกม" along the arc */}
-      {slide.points !== null ? (
+      {/* Diagonal ribbon and wave */}
+      <Reveal delay={0.1} fadeOnly>
         <svg
-          viewBox="0 0 402 320"
-          className={`pointer-events-none absolute top-[416px] left-0 z-20 h-[320px] w-[402px] overflow-visible ${reducedMotion ? "" : "wrap-anim-rise"}`}
-          style={{ animationDelay: "260ms" }}
-          aria-label={`${formatted} คะแนนเกม`}
+          aria-hidden
+          width={402}
+          height={874}
+          viewBox="0 0 402 874"
+          style={{ position: "absolute", left: 0, top: 0 }}
         >
           <defs>
-            <path id={scoreArcId} d="M 28,242 Q 214,158 398,162" fill="none" />
-            <path id={labelArcId} d="M 146,312 Q 284,248 402,242" fill="none" />
-            <filter
-              id={`score-shadow-${id}`}
-              x="-20%"
-              y="-20%"
-              width="140%"
-              height="140%"
+            <linearGradient
+              id="wr-score-ribbon"
+              x1="402"
+              y1="180"
+              x2="0"
+              y2="780"
+              gradientUnits="userSpaceOnUse"
             >
-              <feDropShadow
-                dx="0"
-                dy="6"
-                stdDeviation="6"
-                floodColor="#000000"
-                floodOpacity="0.4"
-              />
-            </filter>
+              <stop offset="0" stopColor="#FCCDEB" />
+              <stop offset=".22" stopColor="#E1BBEC" />
+              <stop offset=".42" stopColor="#B9A1ED" />
+              <stop offset=".7" stopColor="#9C88DC" stopOpacity=".55" />
+              <stop offset="1" stopColor="#8E7BE0" stopOpacity=".25" />
+            </linearGradient>
+            <linearGradient
+              id="wr-score-wave"
+              x1="0"
+              y1="640"
+              x2="402"
+              y2="874"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0" stopColor="#DBBCF5" />
+              <stop offset=".6" stopColor="#A88BE6" />
+              <stop offset="1" stopColor="#7E5FD6" />
+            </linearGradient>
           </defs>
-
-          <text
-            fill="#fff3d9"
-            fontSize={scoreFontSize}
-            fontWeight="900"
-            letterSpacing="-3"
-            filter={`url(#score-shadow-${id})`}
-            style={{ fontVariantNumeric: "tabular-nums" }}
-          >
-            <textPath
-              href={`#${scoreArcId}`}
-              startOffset="52%"
-              textAnchor="middle"
-            >
-              {formatted}
-            </textPath>
-          </text>
-
-          <text
-            fill="#ffffff"
-            fontSize="42"
-            fontWeight="800"
-            filter={`url(#score-shadow-${id})`}
-          >
-            <textPath
-              href={`#${labelArcId}`}
-              startOffset="56%"
-              textAnchor="middle"
-            >
-              คะแนนเกม
-            </textPath>
-          </text>
+          <path d="M402 139V309L0 832V713Z" fill="url(#wr-score-ribbon)" />
+          <path
+            d="M0 768C110 700 250 662 402 648V874H0Z"
+            fill="url(#wr-score-wave)"
+            style={{ filter: "drop-shadow(0 -10px 30px rgba(219,188,245,.5))" }}
+          />
         </svg>
-      ) : (
-        <div className="pointer-events-none absolute top-[520px] left-1/2 z-20 w-[300px] -translate-x-1/2 text-center">
-          <p className="text-[22px] font-semibold text-white/85">
-            ยังไม่มีข้อมูลคะแนนเกม
-          </p>
+      </Reveal>
+
+      <Reveal delay={1.05}>
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            left: 46,
+            top: 220,
+            width: 260,
+            height: 260,
+            borderRadius: "50%",
+            background:
+              "radial-gradient(circle,rgba(254,255,237,.28),rgba(219,188,245,0) 68%)",
+          }}
+        />
+
+        {/* Trophy */}
+        <svg
+          aria-hidden
+          className="wr-float"
+          viewBox="30 34 665 694"
+          style={{
+            position: "absolute",
+            left: 16,
+            top: 168,
+            width: 284,
+            height: 462,
+            filter: "drop-shadow(0 0 22px rgba(219,188,245,.55))",
+          }}
+        >
+          <defs>
+            <linearGradient
+              id="wr-trophy-cup"
+              x1="95"
+              y1="240"
+              x2="470"
+              y2="640"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0" stopColor="#B9A1ED" />
+              <stop offset=".45" stopColor="#FCCDEB" />
+              <stop offset="1" stopColor="#F0B0DD" />
+            </linearGradient>
+            <linearGradient
+              id="wr-trophy-base"
+              x1="262"
+              y1="640"
+              x2="528"
+              y2="720"
+              gradientUnits="userSpaceOnUse"
+            >
+              <stop offset="0" stopColor="#C0AAF1" />
+              <stop offset="1" stopColor="#B198EB" />
+            </linearGradient>
+          </defs>
+          <polyline
+            points="150,326 62,372 142,516 288,582"
+            fill="none"
+            stroke="#EDBBE9"
+            strokeWidth={48}
+            strokeLinejoin="miter"
+          />
+          <polyline
+            points="584,288 658,318 616,482 494,560"
+            fill="none"
+            stroke="#E4B2E8"
+            strokeWidth={46}
+            strokeLinejoin="miter"
+          />
+          <path
+            d="M95 243L603 198L470 628L300 640Z"
+            fill="url(#wr-trophy-cup)"
+          />
+          <path
+            d="M300 640L465 628L528 700L262 722Z"
+            fill="url(#wr-trophy-base)"
+          />
+          <path
+            d="M333 40Q382 211 550 232Q389 286 372 478Q321 291 152 266Q315 217 333 40Z"
+            fill={WRAP_COLORS.sand}
+          />
+        </svg>
+      </Reveal>
+
+      <Reveal delay={1.35} fadeOnly>
+        {SPARKLES.map(([left, top, size, color, delay]) => (
+          <Sparkle
+            key={`${left}-${top}`}
+            left={left}
+            top={top}
+            size={size}
+            color={color}
+            className="wr-blink"
+            delay={delay}
+          />
+        ))}
+      </Reveal>
+
+      <div
+        style={{
+          position: "absolute",
+          left: 24,
+          right: 24,
+          top: 92,
+          textAlign: "center",
+        }}
+      >
+        <div
+          className="wr-pop-up"
+          style={{
+            ...enter(0.3),
+            fontWeight: 500,
+            fontSize: 36,
+            lineHeight: 1.35,
+            textShadow: "0 0 18px rgba(219,188,245,.6)",
+          }}
+        >
+          {slide.headline || "ยามศึกเราร่วมรบ"}
         </div>
-      )}
+        <div
+          className="wr-pop-up"
+          style={{
+            ...enter(0.55),
+            fontWeight: 400,
+            fontSize: 24,
+            lineHeight: 1.35,
+            color: WRAP_COLORS.pink,
+          }}
+        >
+          {slide.subline || "โอโห สุดยอดดดด!"}
+        </div>
+        <div
+          className="wr-pop-up"
+          style={{ fontSize: 17, lineHeight: 1.5, marginTop: 6, ...enter(0.8) }}
+        >
+          <span style={{ color: WRAP_COLORS.lavender }}>
+            บ้าน{theme.houseName}
+          </span>
+          ได้คะแนนจากการเล่นมินิเกม
+        </div>
+      </div>
+
+      <Reveal delay={1.7}>
+        <div
+          style={{
+            ...BODONI_NUMERAL,
+            position: "absolute",
+            left: 16,
+            right: 8,
+            top: 565,
+            textAlign: "center",
+            transform: "rotate(-7deg)",
+            fontSize: 118,
+            lineHeight: 1.1,
+            color: WRAP_COLORS.sand,
+            textShadow:
+              "0 0 28px rgba(249,235,76,.35),0 6px 0 rgba(8,23,56,.35)",
+          }}
+        >
+          {formatWrapNumber(points)}
+        </div>
+      </Reveal>
+      <Reveal delay={2.1}>
+        <div
+          style={{
+            position: "absolute",
+            right: 30,
+            top: 690,
+            transform: "rotate(-7deg)",
+            fontWeight: 500,
+            fontSize: 46,
+            lineHeight: 1.2,
+            textShadow: "0 3px 12px rgba(63,63,149,.55)",
+          }}
+        >
+          คะแนน
+        </div>
+      </Reveal>
     </WrapCanvas>
   );
 }

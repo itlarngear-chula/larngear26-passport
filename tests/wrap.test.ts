@@ -39,14 +39,14 @@ test("filterRenderableSlides skips hidden slides, null-stat slides, and unknown 
 
 test("getSlideAssetUrls returns deduplicated asset URLs and ignores unknown slides", () => {
   const coverAssets = getSlideAssetUrls({ id: "c", type: "cover" });
-  assert.ok(coverAssets.includes("/images/wrap/cover-arc.svg"));
+  assert.ok(coverAssets.includes("/images/wrap/v2/scorpion.png"));
   assert.equal(new Set(coverAssets).size, coverAssets.length);
   const treeAssets = getSlideAssetUrls({
     id: "m",
     type: "house_messages",
     count: 10,
   });
-  assert.ok(treeAssets.includes("/images/wrap/tree-main.png"));
+  assert.ok(treeAssets.includes("/images/wrap/v2/tree.webp"));
   assert.deepEqual(getSlideAssetUrls({ id: "u", type: "unknown_v2" }), []);
   assert.deepEqual(getSlideAssetUrls(undefined), []);
 });

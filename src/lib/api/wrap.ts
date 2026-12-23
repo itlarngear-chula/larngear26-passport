@@ -164,62 +164,28 @@ export function adminUpdateSettings(
   });
 }
 
+const V2 = "/images/wrap/v2";
+
 /**
  * Illustration asset keys associated with each known slide type so the
  * story viewer can preload the next slide's visual assets ahead of time.
  */
 const SLIDE_ILLUSTRATION_ASSETS: Readonly<Record<string, Array<string>>> = {
   my_passport: ["/images/profile/share/paper.webp"],
-  cover: [
-    "/images/wrap/26.svg",
-    "/images/wrap/wrap-wordmark.svg",
-    "/images/wrap/cover-arc.svg",
-    "/images/wrap/chevron-up.svg",
-  ],
-  camp_intro: [
-    "/images/wrap/intro-ribbon.svg",
-    "/images/wrap/star-four-points.svg",
-  ],
-  badges: [
-    "/images/wrap/badge-pink.svg",
-    "/images/wrap/badge-mint.svg",
-    "/images/wrap/badge-lavender.svg",
-  ],
-  game_score: [
-    "/images/wrap/score-ribbon-top.svg",
-    "/images/wrap/score-glow-ellipse.svg",
-    "/images/wrap/score-ribbon-bottom.svg",
-    "/images/wrap/trophy.svg",
-  ],
+  cover: [`${V2}/scorpion.png`, `${V2}/lion.png`],
+  camp_intro: [`${V2}/ribbon-days.svg`],
+  badges: [],
+  game_score: [],
   house_messages: [
-    "/images/wrap/tree-main.png",
-    "/images/wrap/ornament-1.png",
-    "/images/wrap/ornament-2.png",
-    "/images/wrap/ornament-3.png",
-    "/images/wrap/ornament-4.png",
-    "/images/wrap/ornament-5.png",
-    "/images/wrap/ornament-6.png",
+    `${V2}/tree.webp`,
+    `${V2}/bells.webp`,
+    `${V2}/stocking.webp`,
+    `${V2}/candy-cane.webp`,
+    `${V2}/letter.webp`,
+    `${V2}/snowman.webp`,
   ],
-  staff_letter: [
-    "/images/wrap/envelope-closed.png",
-    "/images/wrap/sparkle-overlay.png",
-    "/images/wrap/envelope-back.svg",
-    "/images/wrap/letter-paper.svg",
-    "/images/wrap/envelope-front.svg",
-  ],
-  closing: [
-    "/images/wrap/closing-planet.svg",
-    "/images/wrap/constellation-lines.svg",
-    "/images/wrap/constellation-stars.svg",
-    "/images/wrap/house-icon-1.png",
-    "/images/wrap/house-icon-2.png",
-    "/images/wrap/house-icon-3.png",
-    "/images/wrap/house-icon-4.png",
-    "/images/wrap/house-icon-5.png",
-    "/images/wrap/house-icon-6.png",
-    "/images/wrap/house-icon-7.png",
-    "/images/wrap/house-icon-8.png",
-  ],
+  staff_letter: [],
+  closing: [`${V2}/planet.webp`],
 };
 
 /**

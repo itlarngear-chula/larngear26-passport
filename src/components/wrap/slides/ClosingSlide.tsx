@@ -1,179 +1,370 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
+import type { CSSProperties } from "react";
 import type { WrapSlideRenderProps } from "@/components/wrap/viewer/types";
 import type { WrapClosingSlide } from "@/types/wrap";
-import { WRAP_NAVY_BG, WrapCanvas, getHouseAccentColor } from "./WrapCanvas";
+import { Glow, Sparkle, Starfield, splitLines } from "./decor";
+import { WRAP_COLORS, WrapCanvas } from "./WrapCanvas";
+import { WRAP_FONT } from "./wrap-fonts";
 
-/**
- * Slide 7 (frame 6-1): 8-house constellation with mascot icons, planet arc,
- * thank-you copy, and Replay / Home pill buttons.
- */
+const SPARKLE_PATH =
+  "M50 0C54 34 66 46 100 50C66 54 54 66 50 100C46 66 34 54 0 50C34 46 46 34 50 0Z";
+const CONSTELLATION_LINE = "M20 140L70 90L120 120L170 40L220 100L270 60L320 20";
+const CONSTELLATION_STARS: ReadonlyArray<readonly [number, number]> = [
+  [12, 132],
+  [62, 82],
+  [112, 112],
+  [162, 32],
+  [212, 92],
+  [262, 52],
+  [312, 12],
+];
+
+/** Shooting stars: [left, top, length, delay, duration]. */
+const METEORS: ReadonlyArray<
+  readonly [number, number, number, number, number]
+> = [
+  [380, 60, 130, 1.2, 6],
+  [260, 26, 170, 2.2, 8],
+  [330, 150, 110, 3.3, 6],
+  [410, 330, 140, 5, 7],
+];
+
+/** Firework bursts: [left, top, radius, delay]. */
+const BURSTS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [351, 220, 64, 2.4],
+  [201, 240, 52, 3.6],
+  [51, 340, 58, 4.6],
+];
+const BURST_COLORS = [
+  WRAP_COLORS.cream,
+  WRAP_COLORS.lemon,
+  WRAP_COLORS.blush,
+  WRAP_COLORS.mint,
+  WRAP_COLORS.lavender,
+];
+
+const pillBase: CSSProperties = {
+  padding: "11px 22px",
+  borderRadius: 999,
+  fontSize: 15,
+  fontWeight: 400,
+  fontFamily: "inherit",
+  cursor: "pointer",
+};
+
+/** 14 · Closing: "จากดาวคนละดวง สู่กลุ่มดาวเดียวกัน", with replay and home. */
 export function ClosingSlide({
   slide,
-  theme,
   reducedMotion,
   onReplay,
   onClose,
 }: WrapSlideRenderProps<WrapClosingSlide>) {
-  const accentColor = getHouseAccentColor(theme, "soft");
+  const message = splitLines(slide.message, [
+    "ขอบคุณที่มาเป็นส่วนหนึ่ง",
+    "ของเรื่องราวของเรา",
+  ]);
 
   return (
     <WrapCanvas
-      backgroundColor={WRAP_NAVY_BG}
-      ariaLabel="ปิดท้าย Larngear 26 Wrap"
+      background={WRAP_COLORS.navy}
+      ariaLabel="ปิดท้าย"
+      reducedMotion={reducedMotion}
     >
-      {/* Top constellation headings */}
-      <p className="pointer-events-none absolute top-[84px] left-[200.5px] z-10 w-[330px] -translate-x-1/2 text-center text-[24px] leading-snug font-medium text-white">
-        {slide.title ?? "จากดาวคนละดวง"}
-      </p>
-      <p
-        className="pointer-events-none absolute top-[122px] left-[200.5px] z-10 w-[360px] -translate-x-1/2 text-center text-[34px] leading-tight font-semibold"
-        style={{ color: accentColor }}
-      >
-        {slide.subtitle ?? "สู่กลุ่มดาวเดียวกัน"}
-      </p>
+      <Glow
+        left={180}
+        top={-300}
+        size={420}
+        color={WRAP_COLORS.royal}
+        opacity={0.8}
+      />
+      <Starfield seed={12} />
 
-      {/* 8-house constellation lines, stars & inner mascot icons */}
       <div
-        className="pointer-events-none absolute top-[202px] left-[22px] h-[160px] w-[365px]"
-        aria-hidden
+        style={{
+          position: "absolute",
+          left: 24,
+          right: 24,
+          top: 70,
+          textAlign: "center",
+          fontWeight: 400,
+          fontSize: 30,
+          lineHeight: 1.45,
+        }}
       >
-        <div className="absolute inset-[15.2%_5.94%_23.2%_5.94%]">
-          <img
-            src="/images/wrap/constellation-lines.svg"
-            alt=""
-            className="block h-full w-full max-w-none"
-          />
-        </div>
-        <div className="absolute inset-[2.4%_0.94%_12.8%_1.87%]">
-          <img
-            src="/images/wrap/constellation-stars.svg"
-            alt=""
-            className="block h-full w-full max-w-none"
-          />
-        </div>
-
-        {/* House icon 2 */}
-        <div className="absolute top-[81px] right-[48.22%] left-[37.26%] aspect-[388/438] overflow-hidden">
-          <img
-            src="/images/wrap/house-icon-2.png"
-            alt=""
-            className="absolute top-[-32.88%] left-[-102.06%] h-[438.58%] w-[369.33%] max-w-none"
-          />
-        </div>
-        {/* House icon 3 */}
-        <div className="absolute top-[113px] left-[269px] h-[49px] w-[67px] overflow-hidden">
-          <img
-            src="/images/wrap/house-icon-3.png"
-            alt=""
-            className="absolute top-[-26.94%] left-[-106.44%] h-[414.01%] w-[224.96%] max-w-none"
-          />
-        </div>
-        {/* House icon 4 */}
-        <div className="absolute top-[41px] right-[89.86%] left-[-2.74%] aspect-[323/241] overflow-hidden">
-          <img
-            src="/images/wrap/house-icon-4.png"
-            alt=""
-            className="absolute top-[-215.77%] left-[-12.38%] h-[797.1%] w-[443.65%] max-w-none"
-          />
-        </div>
-        {/* House icon 5 */}
-        <div className="absolute top-[-5px] left-[54px] h-[56px] w-[57px] overflow-hidden">
-          <img
-            src="/images/wrap/house-icon-5.png"
-            alt=""
-            className="absolute top-[-244.55%] left-[-48.77%] h-[373.74%] w-[271.92%] max-w-none"
-          />
+        <div className="wr-rise">{slide.title || "จากดาวคนละดวง"}</div>
+        <div
+          className="wr-rise"
+          style={{
+            color: WRAP_COLORS.blush,
+            textShadow: "0 0 16px rgba(252,172,201,.5)",
+            animationDelay: ".35s",
+          }}
+        >
+          {slide.subtitle || "สู่กลุ่มดาวเดียวกัน"}
         </div>
       </div>
 
-      {/* Outer 4 house mascot icons around the constellation */}
-      <div
-        className="pointer-events-none absolute top-[338px] right-[67.91%] left-[20.9%] aspect-[335/429] overflow-hidden"
+      {/* Constellation drawing itself */}
+      <svg
         aria-hidden
+        width={340}
+        height={180}
+        viewBox="0 0 340 180"
+        style={{
+          position: "absolute",
+          left: 31,
+          top: 200,
+          filter: "drop-shadow(0 0 8px rgba(254,255,237,.6))",
+        }}
       >
-        <img
-          src="/images/wrap/house-icon-1.png"
-          alt=""
-          className="absolute top-[-149.88%] left-0 h-[447.79%] w-[427.76%] max-w-none"
+        <path
+          d={CONSTELLATION_LINE}
+          fill="none"
+          stroke={WRAP_COLORS.lavender}
+          strokeWidth={1.5}
+          strokeDasharray="2 6"
+          strokeLinecap="round"
         />
-      </div>
-      <div
-        className="pointer-events-none absolute top-[179px] left-[236px] h-[73px] w-[46px] overflow-hidden"
-        aria-hidden
-      >
-        <img
-          src="/images/wrap/house-icon-6.png"
-          alt=""
-          className="absolute top-[-57.45%] left-[-258.25%] h-[298.29%] w-[358.25%] max-w-none"
+        <path
+          className="wr-draw"
+          d={CONSTELLATION_LINE}
+          fill="none"
+          stroke={WRAP_COLORS.blush}
+          strokeWidth={1.6}
+          strokeDasharray="430"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.85}
         />
-      </div>
-      <div
-        className="pointer-events-none absolute top-[252px] left-[338px] h-[59px] w-[53px] overflow-hidden"
-        aria-hidden
-      >
-        <img
-          src="/images/wrap/house-icon-7.png"
-          alt=""
-          className="absolute top-[-205.08%] left-[-120.3%] h-[325.59%] w-[269.36%] max-w-none"
-        />
-      </div>
-      <div
-        className="pointer-events-none absolute top-[358px] left-[185px] h-[46px] w-[74px] overflow-hidden"
-        aria-hidden
-      >
-        <img
-          src="/images/wrap/house-icon-8.png"
-          alt=""
-          className="absolute top-[-126.79%] left-[-82.6%] h-[571.73%] w-[262.45%] max-w-none"
-        />
-      </div>
+        {CONSTELLATION_STARS.map(([x, y], index) => (
+          <g key={`${x}-${y}`} transform={`translate(${x} ${y}) scale(.16)`}>
+            <path
+              className="wr-star-pop"
+              style={{ animationDelay: `${(0.7 + index * 0.25).toFixed(2)}s` }}
+              d={SPARKLE_PATH}
+              fill={
+                index === CONSTELLATION_STARS.length - 1
+                  ? WRAP_COLORS.lemon
+                  : WRAP_COLORS.cream
+              }
+            />
+          </g>
+        ))}
+      </svg>
 
-      {/* Bottom planet arc + thank-you text + CTA pills */}
+      <img
+        className="wr-planet"
+        src="/images/wrap/v2/planet.webp"
+        alt=""
+        aria-hidden
+        style={{
+          position: "absolute",
+          left: -160,
+          top: 345,
+          width: 821,
+          height: 638,
+          maxWidth: "none",
+        }}
+      />
+
       <div
-        className={`absolute top-[390px] left-[-157px] h-[495px] w-[716px] ${reducedMotion ? "" : "wrap-anim-rise"}`}
-        style={{ animationDelay: "180ms" }}
+        style={{
+          position: "absolute",
+          left: 24,
+          right: 24,
+          top: 528,
+          textAlign: "center",
+          color: WRAP_COLORS.ink,
+        }}
       >
         <div
-          className="pointer-events-none absolute inset-[8.28%_0_0_0]"
-          aria-hidden
+          className="wr-rise"
+          style={{
+            fontWeight: 400,
+            fontSize: 22,
+            lineHeight: 1.45,
+            animationDelay: "2.2s",
+          }}
         >
-          <img
-            src="/images/wrap/closing-planet.svg"
-            alt=""
-            className="block h-full w-full max-w-none"
+          {message.map((line) => (
+            <span key={line} style={{ display: "block" }}>
+              {line}
+            </span>
+          ))}
+        </div>
+        <div
+          className="wr-pop-in"
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            gap: 10,
+            marginTop: 18,
+          }}
+        >
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onReplay();
+            }}
+            style={{
+              ...pillBase,
+              border: 0,
+              background: WRAP_COLORS.ink,
+              color: WRAP_COLORS.cream,
+            }}
+          >
+            ดูอีกครั้ง
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onClose();
+            }}
+            style={{
+              ...pillBase,
+              padding: "10px 22px",
+              border: `1.5px solid ${WRAP_COLORS.ink}`,
+              background: "rgba(255,255,255,.35)",
+              color: WRAP_COLORS.ink,
+            }}
+          >
+            กลับหน้าหลัก
+          </button>
+        </div>
+        <div
+          className="wr-write"
+          style={{
+            fontFamily: WRAP_FONT.alexBrush,
+            fontWeight: 400,
+            fontSize: 32,
+            color: "#FFFFFF",
+            marginTop: 40,
+            textShadow:
+              "0 0 4px #FFFFFF,0 0 10px #FDD3EB,0 0 18px #DBBCF5,0 0 30px #B9A1ED,0 0 46px #8E7BD6",
+          }}
+        >
+          see you among the stars
+        </div>
+      </div>
+
+      <Sparkle
+        left={70}
+        top={186}
+        size={14}
+        color={WRAP_COLORS.lemon}
+        glow={8}
+        delay={0.2}
+      />
+      <Sparkle
+        left={300}
+        top={150}
+        size={12}
+        color={WRAP_COLORS.cream}
+        glow={8}
+        delay={1.1}
+      />
+      <Sparkle
+        left={362}
+        top={318}
+        size={16}
+        color={WRAP_COLORS.mint}
+        glow={8}
+        delay={0.6}
+      />
+      <Sparkle
+        left={24}
+        top={466}
+        size={14}
+        color={WRAP_COLORS.blush}
+        glow={8}
+        delay={1.7}
+      />
+      <Sparkle
+        left={186}
+        top={436}
+        size={12}
+        color={WRAP_COLORS.cream}
+        glow={8}
+        delay={0.9}
+      />
+      <Sparkle
+        left={252}
+        top={176}
+        size={10}
+        color={WRAP_COLORS.lavender}
+        glow={8}
+        delay={2}
+      />
+
+      {METEORS.map(([left, top, length, delay, duration]) => (
+        <div
+          key={`${left}-${top}`}
+          aria-hidden
+          className="wr-meteor"
+          style={{
+            position: "absolute",
+            left,
+            top,
+            width: 0,
+            height: 0,
+            animationDelay: `${delay}s`,
+            animationDuration: `${duration}s`,
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              width: length,
+              height: 2,
+              borderRadius: 2,
+              background: "linear-gradient(90deg,#FEFFED,rgba(254,255,237,0))",
+              boxShadow: "0 0 8px rgba(254,255,237,.8)",
+              transformOrigin: "0 50%",
+              transform: "rotate(-35deg)",
+            }}
           />
         </div>
+      ))}
 
-        <p className="pointer-events-none absolute inset-[20.4%_27%_66%_27%] text-center text-[24px] leading-[1.35] font-semibold whitespace-pre-line text-white">
-          {slide.message ?? "ขอบคุณที่มาเป็นส่วนหนึ่ง\nของเรื่องราวของเรา"}
-        </p>
-
-        {/* ดูอีกครั้ง */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onReplay();
-          }}
-          className="absolute top-[44.44%] right-[51.26%] bottom-[45.66%] left-[25%] z-20 flex cursor-pointer items-center justify-center rounded-full bg-gradient-to-b from-[#fdf1d9] to-[#fee5b1] px-4 text-[18px] font-semibold whitespace-nowrap text-[#292d60] shadow-md transition active:scale-[0.98]"
+      {BURSTS.map(([left, top, radius, delay]) => (
+        <div
+          key={`${left}-${top}`}
+          aria-hidden
+          style={{ position: "absolute", left, top, width: 0, height: 0 }}
         >
-          ดูอีกครั้ง
-        </button>
-
-        {/* กลับหน้าหลัก */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-          className="absolute top-[44.44%] right-[25.56%] bottom-[45.66%] left-[50.7%] z-20 flex cursor-pointer items-center justify-center rounded-full bg-gradient-to-b from-[#f3cbe4] to-[#fda4dc] px-4 text-[18px] font-semibold whitespace-nowrap text-[#292d60] shadow-md transition active:scale-[0.98]"
-        >
-          กลับหน้าหลัก
-        </button>
-      </div>
+          {Array.from({ length: 10 }, (_, index) => {
+            const angle = (index * Math.PI) / 5;
+            const color = BURST_COLORS[index % BURST_COLORS.length];
+            return (
+              <span
+                key={index}
+                className="wr-burst"
+                style={
+                  {
+                    position: "absolute",
+                    left: -3,
+                    top: -3,
+                    width: 6,
+                    height: 6,
+                    borderRadius: "50%",
+                    background: color,
+                    boxShadow: `0 0 8px ${color}`,
+                    "--dx": `${Math.round(Math.cos(angle) * radius)}px`,
+                    "--dy": `${Math.round(Math.sin(angle) * radius)}px`,
+                    animationDelay: `${delay}s`,
+                  } as CSSProperties
+                }
+              />
+            );
+          })}
+        </div>
+      ))}
     </WrapCanvas>
   );
 }
