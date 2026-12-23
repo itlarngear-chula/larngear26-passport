@@ -1,3 +1,8 @@
+import {
+  WRAP_MEMORY_PHOTO_MAX,
+  WRAP_PHOTO_CAPTION_MAX,
+  isWrapMediaUrl,
+} from "@/lib/wrap/media";
 import { isKnownWrapSlide, type WrapSlide } from "@/types/wrap";
 
 export const ADMIN_WRAP_LIMITS = {
@@ -18,14 +23,43 @@ function isNonNegativeInteger(value: number | null): boolean {
 /**
  * Validates draft slides before calling `PATCH /api/admin/wrap/snapshots/:id`.
  * Keys in the returned record have the shape `<slideId>.<field>`.
+ * The server passes its Supabase URL so media must be in the Wrap bucket.
  */
 export function validateAdminSlides(
   slides: ReadonlyArray<WrapSlide>,
+  supabaseUrl?: string,
 ): SlideValidationErrors {
   const errors: SlideValidationErrors = {};
 
   for (const slide of slides) {
     if (!isKnownWrapSlide(slide)) continue;
+
+    if (slide.type === "memories") {
+      const photos: unknown = slide.photos;
+      if (!Array.isArray(photos) || photos.length > WRAP_MEMORY_PHOTO_MAX) {
+        errors[`${slide.id}.photos`] =
+          `Add at most ${WRAP_MEMORY_PHOTO_MAX} photos.`;
+      } else {
+        photos.forEach((photo: unknown, index) => {
+          const { caption, imageUrl } = (photo ?? {}) as Record<
+            string,
+            unknown
+          >;
+          if (
+            typeof caption !== "string" ||
+            caption.length > WRAP_PHOTO_CAPTION_MAX
+          ) {
+            errors[`${slide.id}.photos.${index}.caption`] =
+              `Caption must be at most ${WRAP_PHOTO_CAPTION_MAX} characters.`;
+          }
+          if (!isWrapMediaUrl(imageUrl, "photos", supabaseUrl)) {
+            errors[`${slide.id}.photos.${index}.imageUrl`] =
+              "Upload the photo again.";
+          }
+        });
+      }
+      continue;
+    }
 
     if (slide.type === "camp_intro") {
       if (!Number.isInteger(slide.days) || slide.days < 1 || slide.days > 30) {
@@ -51,6 +85,14 @@ export function validateAdminSlides(
           "Message count must be a non-negative integer or empty (null).";
       }
     } else if (slide.type === "staff_letter") {
+      const videoUrl: unknown = slide.videoUrl;
+      if (
+        videoUrl !== undefined &&
+        videoUrl !== null &&
+        !isWrapMediaUrl(videoUrl, "video", supabaseUrl)
+      ) {
+        errors[`${slide.id}.videoUrl`] = "Upload the video again.";
+      }
       const text = slide.text.trim();
       if (UNICODE_BLANK_RE.test(text)) {
         errors[`${slide.id}.text`] = "Staff letter text cannot be empty.";

@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { ADMIN_WRAP_LIMITS } from "@/components/wrap/admin/wrap-admin-validation";
-import { buildWrapDraftSlides, generateWrapDrafts } from "@/lib/wrap/generate";
+import {
+  buildWrapDraftSlides,
+  buildWrapLeaderboard,
+  generateWrapDrafts,
+} from "@/lib/wrap/generate";
 import { isKnownWrapSlide, type WrapSlide } from "@/types/wrap";
 
 test("Wrap generation preserves zero and uses configured camp duration", () => {
@@ -15,7 +19,25 @@ test("Wrap generation preserves zero and uses configured camp duration", () => {
     badgeCount: null,
   };
   const slides = buildWrapDraftSlides(stats);
-  assert.equal(slides.length, 7);
+  assert.equal(slides.length, 9);
+  // No Gear totals passed: the leaderboard is empty, which hides the slide.
+  assert.deepEqual(
+    slides.find((slide) => slide.type === "leaderboard"),
+    {
+      id: "leaderboard",
+      type: "leaderboard",
+      title: "Leaderboard",
+      entries: [],
+    },
+  );
+  assert.deepEqual(
+    slides.find((slide) => slide.type === "memories"),
+    { id: "memories", type: "memories", photos: [] },
+  );
+  assert.equal(
+    slides.find((slide) => slide.type === "staff_letter")?.videoUrl,
+    null,
+  );
   assert.equal(
     slides.find((slide) => slide.type === "game_score")?.points,
     null,
@@ -74,6 +96,7 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
     camp_days: null,
   }));
   let badgeError: string | null = null;
+  let gearError = false;
   let saves = 0;
   const database = createClient("https://wrap-test.supabase.co", "test-key", {
     auth: { persistSession: false },
@@ -102,6 +125,13 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
               : Response.json([
                   { house_id: "house-b", unique_scans: 0 },
                   { house_id: "house-a", unique_scans: 3 },
+                ]);
+          case "/rest/v1/rpc/read_wrap_gear_totals":
+            return gearError
+              ? Response.json({ code: "42501" }, { status: 403 })
+              : Response.json([
+                  { house_id: "house-b", house_name: "B", total_gear: 187890 },
+                  { house_id: "house-a", house_name: "A", total_gear: 159800 },
                 ]);
           case "/rest/v1/rpc/generate_admin_wrap_drafts": {
             saves += 1;
@@ -133,9 +163,47 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
     );
 
   assert.deepEqual(await counts(), [3, 0]);
+
+  // Each house gets the full leaderboard with its own house marked.
+  const boards = (await generateWrapDrafts(null, "admin", database)).map(
+    ({ slides }) =>
+      slides
+        .filter(isKnownWrapSlide)
+        .find((slide) => slide.type === "leaderboard")?.entries,
+  );
+  assert.deepEqual(
+    boards.map((entries) => entries?.map((entry) => entry.houseId)),
+    [
+      ["house-b", "house-a"],
+      ["house-b", "house-a"],
+    ],
+  );
+  assert.deepEqual(
+    boards.map((entries) => entries?.find((entry) => entry.isMine)?.houseId),
+    ["house-a", "house-b"],
+  );
+  gearError = true;
+  await assert.rejects(counts(), /Could not read Wrap Gear totals/);
+  gearError = false;
   badgeError = "PGRST205";
   assert.deepEqual(await counts(), [null, null]);
   badgeError = "42501";
   await assert.rejects(counts(), /Could not read Wrap badge totals/);
-  assert.equal(saves, 2);
+  assert.equal(saves, 3);
+});
+
+test("Wrap leaderboard keeps the database order and reads bigint strings", () => {
+  assert.deepEqual(
+    buildWrapLeaderboard(
+      [
+        { house_id: "a", house_name: "บาบูน", total_gear: "192450" },
+        { house_id: "b", house_name: "บาซิล", total_gear: 187890 },
+      ],
+      "b",
+    ),
+    [
+      { houseId: "a", houseName: "บาบูน", points: 192450, isMine: false },
+      { houseId: "b", houseName: "บาซิล", points: 187890, isMine: true },
+    ],
+  );
 });

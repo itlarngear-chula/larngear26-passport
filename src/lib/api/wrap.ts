@@ -1,3 +1,7 @@
+import type {
+  WrapPhotoUploadResponse,
+  WrapVideoUploadResponse,
+} from "@/lib/wrap/media-upload";
 import { isWrapMock, mockWrapApi } from "@/mocks/wrap/mock";
 import {
   WrapApiError,
@@ -21,6 +25,7 @@ const KNOWN_ERROR_CODES = new Set<string>([
   "NOT_FOUND",
   "VALIDATION_ERROR",
   "CONFLICT",
+  "PAYLOAD_TOO_LARGE",
   "INTERNAL_ERROR",
 ]);
 
@@ -51,7 +56,10 @@ async function wrapRequest<T>(path: string, init?: RequestInit): Promise<T> {
       credentials: "include",
       ...init,
       headers: {
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        // FormData sets its own multipart Content-Type.
+        ...(typeof init?.body === "string"
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...init?.headers,
       },
     });
@@ -162,6 +170,70 @@ export function adminUpdateSettings(
     method: "PATCH",
     body: JSON.stringify(settings),
   });
+}
+
+/**
+ * Admin endpoint: `POST /api/admin/wrap/media/photos`. Returns the photo's
+ * public URL for a memories slide. Mock mode keeps the file in the browser.
+ */
+export async function adminUploadWrapPhoto(
+  houseId: string,
+  file: File,
+): Promise<string> {
+  if (isWrapMock) return URL.createObjectURL(file);
+  const form = new FormData();
+  form.set("houseId", houseId);
+  form.set("file", file);
+  const { url } = await wrapRequest<WrapPhotoUploadResponse>(
+    "/api/admin/wrap/media/photos",
+    { method: "POST", body: form },
+  );
+  return url;
+}
+
+/**
+ * Uploads the Staff video straight to storage through a one-time signed URL
+ * from `POST /api/admin/wrap/media/video`, then returns its public URL.
+ */
+export async function adminUploadWrapVideo(
+  houseId: string,
+  file: File,
+): Promise<string> {
+  if (isWrapMock) return URL.createObjectURL(file);
+  const { uploadUrl, url } = await wrapRequest<WrapVideoUploadResponse>(
+    "/api/admin/wrap/media/video",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        houseId,
+        contentType: file.type,
+        size: file.size,
+      }),
+    },
+  );
+
+  let response: Response;
+  try {
+    response = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: {
+        "Content-Type": file.type,
+        "Cache-Control": "max-age=31536000",
+        "x-upsert": "false",
+      },
+      body: file,
+    });
+  } catch {
+    throw new WrapApiError("NETWORK_ERROR", null, "Network request failed");
+  }
+  if (!response.ok) {
+    throw new WrapApiError(
+      response.status === 413 ? "PAYLOAD_TOO_LARGE" : "UNKNOWN_ERROR",
+      response.status,
+      "Video upload failed",
+    );
+  }
+  return url;
 }
 
 /**

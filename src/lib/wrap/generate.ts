@@ -1,7 +1,11 @@
 import { validateAdminSlides } from "@/components/wrap/admin/wrap-admin-validation";
 import { WRAP_PLACEHOLDERS } from "@/config/wrap-placeholders";
 import { authDatabase } from "@/lib/auth/session";
-import type { KnownWrapSlide, WrapSnapshot } from "@/types/wrap";
+import type {
+  KnownWrapSlide,
+  WrapLeaderboardEntry,
+  WrapSnapshot,
+} from "@/types/wrap";
 
 interface WrapHouseStats {
   house_id: string;
@@ -15,7 +19,30 @@ interface WrapStats extends WrapHouseStats {
   badgeCount: number | null;
 }
 
-export function buildWrapDraftSlides(stats: WrapStats): Array<KnownWrapSlide> {
+interface WrapGearTotal {
+  house_id: string;
+  house_name: string;
+  total_gear: number | string;
+}
+
+/** Every house's total Gear, highest first, marking the house being built. */
+export function buildWrapLeaderboard(
+  totals: ReadonlyArray<WrapGearTotal>,
+  houseId: string,
+): Array<WrapLeaderboardEntry> {
+  return totals.map((total) => ({
+    houseId: total.house_id,
+    houseName: total.house_name,
+    // bigint arrives as a number or, past 2^53, a string.
+    points: Number(total.total_gear),
+    isMine: total.house_id === houseId,
+  }));
+}
+
+export function buildWrapDraftSlides(
+  stats: WrapStats,
+  leaderboard: Array<WrapLeaderboardEntry> = [],
+): Array<KnownWrapSlide> {
   const slides: Array<KnownWrapSlide> = [
     { id: "cover", type: "cover", title: "LARNGEAR 26 WRAP" },
     {
@@ -30,6 +57,15 @@ export function buildWrapDraftSlides(stats: WrapStats): Array<KnownWrapSlide> {
       type: "game_score",
       points: stats.game_points,
     },
+    // Every house's total Gear; an empty list hides the slide.
+    {
+      id: "leaderboard",
+      type: "leaderboard",
+      title: "Leaderboard",
+      entries: leaderboard,
+    },
+    // Admins upload the photos and the Staff video in the Wrap editor.
+    { id: "memories", type: "memories", photos: [] },
     {
       id: "house-messages",
       type: "house_messages",
@@ -42,6 +78,7 @@ export function buildWrapDraftSlides(stats: WrapStats): Array<KnownWrapSlide> {
       type: "staff_letter",
       text: WRAP_PLACEHOLDERS.staffLetterText,
       signoff: `${WRAP_PLACEHOLDERS.staffLetterSignoffPrefix}${stats.house_name}`,
+      videoUrl: null,
     },
     { id: "closing", type: "closing" },
   ];
@@ -98,12 +135,23 @@ export async function generateWrapDrafts(
     ]),
   );
 
+  // All houses, even when generating one, so every leaderboard is complete.
+  const { data: gearTotals, error: gearError } = await database.rpc(
+    "read_wrap_gear_totals",
+  );
+  if (gearError || !gearTotals) {
+    throw new Error("Could not read Wrap Gear totals", { cause: gearError });
+  }
+
   const drafts = stats.map((house) => ({
     house_id: house.house_id,
-    slides: buildWrapDraftSlides({
-      ...house,
-      badgeCount: badgesByHouse.get(house.house_id) ?? null,
-    }),
+    slides: buildWrapDraftSlides(
+      {
+        ...house,
+        badgeCount: badgesByHouse.get(house.house_id) ?? null,
+      },
+      buildWrapLeaderboard(gearTotals as Array<WrapGearTotal>, house.house_id),
+    ),
   }));
   const { data: saved, error: saveError } = await database.rpc(
     "generate_admin_wrap_drafts",

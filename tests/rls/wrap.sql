@@ -39,6 +39,7 @@ BEGIN
     -- Stacked Admin/aggregation migrations may be applied after this one.
     FOREACH private_function IN ARRAY ARRAY[
         to_regprocedure('public.read_wrap_house_stats(uuid)'),
+        to_regprocedure('public.read_wrap_gear_totals()'),
         to_regprocedure('public.save_wrap_drafts(jsonb)'),
         to_regprocedure('public.mutate_wrap_snapshot(uuid,uuid,text,jsonb)')
     ] LOOP

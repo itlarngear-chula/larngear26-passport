@@ -32,6 +32,7 @@ import {
   validateAdminSlides,
   type SlideValidationErrors,
 } from "./wrap-admin-validation";
+import { MemoriesPhotosEditor, StaffVideoEditor } from "./WrapMediaEditor";
 
 export interface AdminWrapNotification {
   type: "success" | "error";
@@ -152,9 +153,12 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
     updater: (slide: WrapSlide) => WrapSlide,
   ) => {
     if (!activeDraft) return;
-    const base = editedBySnapshotId[activeDraft.id] ?? activeDraft.slides;
-    const next = base.map((s, idx) => (idx === index ? updater(s) : s));
-    setEditedBySnapshotId((prev) => ({ ...prev, [activeDraft.id]: next }));
+    // Read the latest edits: uploads call this after they finish.
+    setEditedBySnapshotId((prev) => {
+      const base = prev[activeDraft.id] ?? activeDraft.slides;
+      const next = base.map((s, idx) => (idx === index ? updater(s) : s));
+      return { ...prev, [activeDraft.id]: next };
+    });
   };
 
   const clearEditedSnapshot = (
@@ -936,7 +940,38 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                   </span>
                                 )}
                               </label>
+
+                              <StaffVideoEditor
+                                houseId={activeHouseId}
+                                slide={slide}
+                                disabled={!isEditingDraft}
+                                errors={validationErrors}
+                                onChange={(videoUrl) =>
+                                  updateSlideAt(index, (prev) =>
+                                    prev.type === "staff_letter"
+                                      ? { ...prev, videoUrl }
+                                      : prev,
+                                  )
+                                }
+                              />
                             </div>
+                          )}
+
+                          {slide.type === "memories" && (
+                            <MemoriesPhotosEditor
+                              houseId={activeHouseId}
+                              slide={slide}
+                              disabled={!isEditingDraft}
+                              errors={validationErrors}
+                              onChange={(update) =>
+                                updateSlideAt(index, (prev) =>
+                                  isKnownWrapSlide(prev) &&
+                                  prev.type === "memories"
+                                    ? { ...prev, photos: update(prev.photos) }
+                                    : prev,
+                                )
+                              }
+                            />
                           )}
 
                           {(slide.type === "cover" ||

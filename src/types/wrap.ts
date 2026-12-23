@@ -271,6 +271,7 @@ export type WrapErrorCode =
   | "NOT_FOUND"
   | "VALIDATION_ERROR"
   | "CONFLICT"
+  | "PAYLOAD_TOO_LARGE"
   | "INTERNAL_ERROR"
   | "NETWORK_ERROR"
   | "UNKNOWN_ERROR";
@@ -301,6 +302,7 @@ export const WRAP_ERROR_MESSAGES: Record<WrapErrorCode, string> = {
   NOT_FOUND: "Wrap data could not be found.",
   VALIDATION_ERROR: "Please check the Wrap data you entered.",
   CONFLICT: "This Wrap cannot be edited in its current state.",
+  PAYLOAD_TOO_LARGE: "That file is too large.",
   INTERNAL_ERROR: "Something went wrong while loading Wrap. Please try again.",
   NETWORK_ERROR: "Can't reach the server. Check your connection.",
   UNKNOWN_ERROR: "Something went wrong. Please try again.",

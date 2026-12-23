@@ -167,15 +167,15 @@ const HOUSE_STATS_SEED: ReadonlyArray<{
   points: number;
   messages: number;
 }> = [
-  // House 1 (Basil) & House 8 (Baboon) match exact Figma values
-  { badges: 56, points: 7890, messages: 128 },
-  { badges: 48, points: 6420, messages: 95 },
-  { badges: 51, points: 7150, messages: 112 },
-  { badges: 44, points: 5980, messages: 89 },
-  { badges: 59, points: 8120, messages: 134 },
-  { badges: 53, points: 6890, messages: 106 },
-  { badges: 60, points: 7540, messages: 121 },
-  { badges: 62, points: 7890, messages: 141 },
+  // Real camp totals: badges in the hundreds, points in the hundred thousands
+  { badges: 486, points: 187890, messages: 128 },
+  { badges: 412, points: 164200, messages: 95 },
+  { badges: 455, points: 171500, messages: 112 },
+  { badges: 398, points: 159800, messages: 89 },
+  { badges: 523, points: 181200, messages: 134 },
+  { badges: 467, points: 168900, messages: 106 },
+  { badges: 531, points: 175400, messages: 121 },
+  { badges: 562, points: 192450, messages: 141 },
 ];
 
 const DEFAULT_STAFF_LETTER_TEXT = WRAP_PLACEHOLDERS.staffLetterText;
@@ -243,7 +243,7 @@ export function createMockHouseSlides(
     {
       id: `slide-${houseIndex + 1}-staff-letter`,
       type: "staff_letter",
-      teaser: "4 วันอาจดูสั้น\nแต่สำหรับพี่\nมันมีความหมายมากนะ",
+      teaser: "ระหว่างที่น้องเขียน\nพี่ก็แอบเขียน\nถึงน้องอยู่เหมือนกัน...",
       tapHint: "แตะเพื่อเปิดอ่านจดหมาย",
       text: DEFAULT_STAFF_LETTER_TEXT,
       signoff: `${WRAP_PLACEHOLDERS.staffLetterSignoffPrefix}${house.name}`,

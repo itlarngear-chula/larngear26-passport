@@ -27,6 +27,17 @@ const SPARKLES: ReadonlyArray<
 ];
 
 /** 05 · "ยามศึกเราร่วมรบ": the house's total mini-game score and a trophy. */
+/**
+ * Score font size from the final score, so it fits the slide and does not
+ * jump while counting up. Camp totals reach the hundred thousands.
+ */
+function scoreFontSize(points: number): number {
+  const length = formatWrapNumber(points).length;
+  if (length <= 5) return 118; // up to 9,999
+  if (length <= 7) return 68; // up to 999,999
+  return 56;
+}
+
 export function GameScoreSlide({
   slide,
   theme,
@@ -40,6 +51,8 @@ export function GameScoreSlide({
     1200,
     1700,
   );
+
+  const fontSize = scoreFontSize(slide.points ?? 0);
 
   return (
     <WrapCanvas
@@ -257,10 +270,11 @@ export function GameScoreSlide({
             position: "absolute",
             left: 16,
             right: 8,
-            top: 565,
+            // Smaller scores sit lower so they stay just above "คะแนน".
+            top: 565 + (118 - fontSize) * 0.9,
             textAlign: "center",
             transform: "rotate(-7deg)",
-            fontSize: 118,
+            fontSize,
             lineHeight: 1.1,
             color: WRAP_COLORS.sand,
             textShadow:
