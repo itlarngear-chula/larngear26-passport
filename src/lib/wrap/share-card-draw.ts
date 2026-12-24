@@ -5,6 +5,7 @@
  * Chrome on Android, and needs no extra library. Browser only.
  */
 import type { WrapShareCardDesign, WrapShareCardSlide } from "@/types/wrap";
+import { alignedLeft, resetTextWidths, textWidth } from "./text-width";
 
 export const SHARE_CARD_WIDTH = 402;
 export const SHARE_CARD_HEIGHT = 874;
@@ -211,26 +212,26 @@ function fitFont(
 ): number {
   let current = size;
   ctx.font = build(current);
-  while (current > 6 && ctx.measureText(text).width > maxWidth) {
+  while (current > 6 && textWidth(text, build(current)) > maxWidth) {
     current -= 1;
     ctx.font = build(current);
   }
   return current;
 }
 
-function setFont(ctx: Ctx, font: string, value: string, maxWidth?: number) {
+/** Sets the font (fitted to `maxWidth` when given) and returns the text width. */
+function setFont(
+  ctx: Ctx,
+  font: string,
+  value: string,
+  maxWidth?: number,
+): number {
   ctx.font = font;
-  if (!maxWidth) return;
   const match = /^(.*?)(\d+(?:\.\d+)?)px(.*)$/.exec(font);
-  if (match) {
-    fitFont(
-      ctx,
-      value,
-      (size) => `${match[1]}${size}px${match[3]}`,
-      Number(match[2]),
-      maxWidth,
-    );
-  }
+  if (!maxWidth || !match) return textWidth(value, font);
+  const build = (size: number) => `${match[1]}${size}px${match[3]}`;
+  const size = fitFont(ctx, value, build, Number(match[2]), maxWidth);
+  return textWidth(value, build(size));
 }
 
 function text(
@@ -240,20 +241,21 @@ function text(
   y: number,
   font: string,
   color: string,
-  align: CanvasTextAlign = "left",
+  align: "left" | "center" | "right" = "left",
   maxWidth?: number,
-) {
-  setFont(ctx, font, value, maxWidth);
+): number {
+  const width = setFont(ctx, font, value, maxWidth);
   ctx.fillStyle = color;
-  ctx.textAlign = align;
+  // Never "center" or "right": iPhones misplace Thai text (see text-width.ts).
+  ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText(value, x, y);
+  ctx.fillText(value, alignedLeft(x, width, align), y);
+  return width;
 }
 
-/** Width of `value` in `font` (fitted to `maxWidth` when given). */
+/** Same as setFont, for when only the width matters. */
 function measure(ctx: Ctx, value: string, font: string, maxWidth?: number) {
-  setFont(ctx, font, value, maxWidth);
-  return ctx.measureText(value).width;
+  return setFont(ctx, font, value, maxWidth);
 }
 
 /** The four-point sparkle star of the Wrap design. */
@@ -454,9 +456,9 @@ function wrapTitle(
   align: "center" | "left" = "center",
 ) {
   const build = (px: number) => `900 ${px}px ${fonts.bodoni}`;
-  fitFont(ctx, "WRAP 26", build, size, maxWidth);
-  const wrapWidth = ctx.measureText("WRAP ").width;
-  const total = ctx.measureText("WRAP 26").width;
+  const font = build(fitFont(ctx, "WRAP 26", build, size, maxWidth));
+  const wrapWidth = textWidth("WRAP ", font);
+  const total = textWidth("WRAP 26", font);
   const left = align === "center" ? x - total / 2 : x;
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
@@ -607,7 +609,7 @@ function fanSideCard(
   ctx.stroke();
 
   // Only the outer ~66 px of a side card shows beside the middle card.
-  const align: CanvasTextAlign = side === "left" ? "left" : "right";
+  const align = side === "left" ? "left" : "right";
   const tx = side === "left" ? x + 12 : x + FAN_W - 12;
   text(
     ctx,
@@ -1567,7 +1569,7 @@ function numberWithUnit(
   const unitWidth = unit
     ? measure(ctx, unit, `600 ${unitSize}px ${fonts.kanit}`) + 5
     : 0;
-  text(
+  const valueWidth = text(
     ctx,
     value,
     x,
@@ -1577,7 +1579,6 @@ function numberWithUnit(
     "left",
     maxWidth - unitWidth,
   );
-  const valueWidth = ctx.measureText(value).width;
   if (unit)
     text(
       ctx,
@@ -1906,6 +1907,7 @@ export async function renderShareCard(
     Promise.all(mascotKeys.map((key) => loadImage(MASCOT_URLS[key]))),
     Promise.all(DESIGN_CONSTELLATIONS[design].map((url) => loadImage(url))),
   ]);
+  resetTextWidths();
   const images: ShareCardImages = {
     house,
     photos,

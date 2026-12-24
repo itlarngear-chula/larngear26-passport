@@ -80,7 +80,7 @@ export function CampIntroSlide({
 
       <img
         className="wr-fade-in"
-        src="/images/wrap/v2/ribbon-days.svg"
+        src="/images/wrap/v2/ribbon-days-wide.svg"
         alt=""
         aria-hidden
         style={{
@@ -88,7 +88,8 @@ export function CampIntroSlide({
           position: "absolute",
           left: 0,
           top: 0,
-          width: 402,
+          // Wider than the artboard, to reach the edge on short phones.
+          width: 562,
           height: 874,
           maxWidth: "none",
           filter: "drop-shadow(0 0 22px rgba(219,188,245,.6))",

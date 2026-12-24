@@ -215,10 +215,11 @@ export function CoverSlide({
           aria-hidden
           style={{
             position: "absolute",
-            left: 0,
-            right: 0,
+            // Past the artboard, to reach the screen edge on short phones.
+            left: -140,
+            right: -140,
             top: 700,
-            bottom: 0,
+            bottom: -60,
             background:
               "linear-gradient(180deg,#D9B8EE 0%,#EFD3E6 45%,#FFE7A3 100%)",
             boxShadow: "0 -30px 40px 10px #D9B8EE",

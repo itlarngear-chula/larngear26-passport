@@ -78,14 +78,15 @@ export function GameScoreSlide({
       />
       <Starfield seed={5} />
 
-      {/* Diagonal ribbon and wave */}
+      {/* Diagonal ribbon and wave. Both run 140 px past each side of the
+          artboard, to reach the screen edge on short phones. */}
       <Reveal delay={0.1} fadeOnly>
         <svg
           aria-hidden
           width={402}
           height={874}
           viewBox="0 0 402 874"
-          style={{ position: "absolute", left: 0, top: 0 }}
+          style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}
         >
           <defs>
             <linearGradient
@@ -115,9 +116,12 @@ export function GameScoreSlide({
               <stop offset="1" stopColor="#7E5FD6" />
             </linearGradient>
           </defs>
-          <path d="M402 139V309L0 832V713Z" fill="url(#wr-score-ribbon)" />
           <path
-            d="M0 768C110 700 250 662 402 648V874H0Z"
+            d="M542 -61V127L402 309L0 832L-140 1014V913L0 713L402 139Z"
+            fill="url(#wr-score-ribbon)"
+          />
+          <path
+            d="M-140 855L0 768C110 700 250 662 402 648L542 635V934H-140Z"
             fill="url(#wr-score-wave)"
             style={{ filter: "drop-shadow(0 -10px 30px rgba(219,188,245,.5))" }}
           />

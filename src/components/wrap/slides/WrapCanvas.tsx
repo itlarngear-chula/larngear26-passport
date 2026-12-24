@@ -40,6 +40,9 @@ interface WrapCanvasProps {
 /**
  * Scales the 402x874 design artboard to fit the viewer without clipping or
  * distortion, and provides the Wrap fonts and motion classes to its slide.
+ * Phones with browser bars are shorter than the design, which leaves room at
+ * the sides: the artboard itself does not clip, so its art runs on to the edge
+ * of the screen. The container clips there instead.
  * Uses `overflow: clip`, not `hidden`: art that bleeds past the edge (the
  * closed envelope button) must not let focus scroll the canvas sideways.
  */
@@ -84,12 +87,11 @@ export function WrapCanvas({
     >
       {backdrop}
       <div
-        className="absolute top-1/2 left-1/2 origin-center overflow-clip"
+        className="absolute top-1/2 left-1/2 origin-center"
         style={{
           width: `${WRAP_DESIGN_WIDTH}px`,
           height: `${WRAP_DESIGN_HEIGHT}px`,
           transform: `translate(-50%, -50%) scale(${scale})`,
-          background,
           color,
           fontFamily: WRAP_FONT.kanit,
           fontWeight: 300,

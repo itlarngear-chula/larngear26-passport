@@ -104,6 +104,9 @@ function seededRandom(seed: number): () => number {
   };
 }
 
+/** How far the stars reach past each side of the artboard, in design px. */
+const STARFIELD_BLEED = 120;
+
 const starfieldCache = new Map<string, string>();
 
 function starfieldShadow(seed: number, count: number): string {
@@ -120,12 +123,21 @@ function starfieldShadow(seed: number, count: number): string {
     const alpha = (0.3 + random() * 0.65).toFixed(2);
     dots.push(`${x}px ${y}px 0 ${spread} rgba(254,255,237,${alpha})`);
   }
+  // As dense beside the artboard, for the room at the sides on short phones.
+  const sideDots = Math.round((count * 2 * STARFIELD_BLEED) / 400);
+  for (let i = 0; i < sideDots; i += 1) {
+    const offset = Math.round(random() * STARFIELD_BLEED);
+    const x = i % 2 === 0 ? -offset : 400 + offset;
+    const y = Math.round(random() * 870);
+    const alpha = (0.3 + random() * 0.65).toFixed(2);
+    dots.push(`${x}px ${y}px 0 0 rgba(254,255,237,${alpha})`);
+  }
   const shadow = dots.join(",");
   starfieldCache.set(key, shadow);
   return shadow;
 }
 
-/** Field of tiny cream stars covering the whole artboard. */
+/** Field of tiny cream stars covering the artboard and the room beside it. */
 export function Starfield({
   seed,
   count = 48,
