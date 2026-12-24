@@ -12,6 +12,7 @@ import {
   buildMyPassportSlide,
   withMyPassportSlide,
 } from "@/lib/wrap/my-passport";
+import { withShareCardSlide } from "@/lib/wrap/share-card";
 
 export default function CamperWrapPage() {
   const router = useRouter();
@@ -20,15 +21,20 @@ export default function CamperWrapPage() {
   const badges = useMyBadges();
   const snapshot = data?.snapshot;
   const badgeCollection = badges.data;
+  const houseName = data?.house?.name ?? "";
+  const houseThemeKey = data?.house?.themeKey ?? null;
   const slides = useMemo(
     () =>
       snapshot
-        ? withMyPassportSlide(
-            snapshot.slides,
-            buildMyPassportSlide(badgeCollection),
+        ? withShareCardSlide(
+            withMyPassportSlide(
+              snapshot.slides,
+              buildMyPassportSlide(badgeCollection),
+            ),
+            { name: houseName, themeKey: houseThemeKey },
           )
         : [],
-    [snapshot, badgeCollection],
+    [snapshot, badgeCollection, houseName, houseThemeKey],
   );
 
   const theme = resolveWrapHouseTheme(

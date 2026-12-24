@@ -32,6 +32,7 @@ import {
   validateAdminSlides,
   type SlideValidationErrors,
 } from "./wrap-admin-validation";
+import { withShareCardSlide } from "@/lib/wrap/share-card";
 import { MemoriesPhotosEditor, StaffVideoEditor } from "./WrapMediaEditor";
 
 export interface AdminWrapNotification {
@@ -995,7 +996,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
       {/* Live Preview reuses FE-02 WrapViewer + FE-03 WRAP_SLIDE_REGISTRY */}
       {previewOpen && displayedSnapshot && (
         <WrapViewer
-          slides={currentSlides}
+          slides={withShareCardSlide(currentSlides, {
+            name: activeTheme.houseName,
+            themeKey: activeTheme.key,
+          })}
           theme={activeTheme}
           registry={WRAP_SLIDE_REGISTRY}
           onClose={() => setPreviewOpen(false)}

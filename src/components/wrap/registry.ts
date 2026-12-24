@@ -10,12 +10,13 @@ import { HouseMessagesSlide } from "./slides/HouseMessagesSlide";
 import { LeaderboardSlide } from "./slides/LeaderboardSlide";
 import { MemoriesSlide } from "./slides/MemoriesSlide";
 import { PassportSlide } from "./slides/PassportSlide";
+import { ShareCardSlide } from "./slides/ShareCardSlide";
 import { StaffLetterSlide } from "./slides/StaffLetterSlide";
 
 /**
  * Maps every Wrap slide type to its "Larngear Wrap 26" slide component,
- * including the camper's own passport (`my_passport`), which the /wrap page
- * adds in the browser.
+ * including the camper's own passport (`my_passport`) and the keepsake card
+ * (`share_card`), which the /wrap page adds in the browser.
  */
 export const WRAP_SLIDE_REGISTRY: WrapSlideRegistry = {
   cover: CoverSlide,
@@ -28,4 +29,5 @@ export const WRAP_SLIDE_REGISTRY: WrapSlideRegistry = {
   house_messages: HouseMessagesSlide,
   staff_letter: StaffLetterSlide,
   closing: ClosingSlide,
+  share_card: ShareCardSlide,
 };

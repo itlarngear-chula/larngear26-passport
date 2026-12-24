@@ -58,6 +58,7 @@ const pillBase: CSSProperties = {
 export function ClosingSlide({
   slide,
   reducedMotion,
+  onNext,
   onReplay,
   onClose,
 }: WrapSlideRenderProps<WrapClosingSlide>) {
@@ -194,13 +195,40 @@ export function ClosingSlide({
             </span>
           ))}
         </div>
+        <button
+          type="button"
+          className="wr-pop-in"
+          onClick={(event) => {
+            event.stopPropagation();
+            onNext();
+          }}
+          style={{
+            ...pillBase,
+            width: 288,
+            marginTop: 18,
+            border: 0,
+            background: WRAP_COLORS.ink,
+            color: WRAP_COLORS.cream,
+            fontWeight: 500,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            boxShadow: "0 8px 20px rgba(7,39,77,.3)",
+          }}
+        >
+          <svg aria-hidden width={14} height={14} viewBox="0 0 100 100">
+            <path d={SPARKLE_PATH} fill={WRAP_COLORS.lemon} />
+          </svg>
+          เก็บการ์ด Wrap ไว้แชร์
+        </button>
         <div
           className="wr-pop-in"
           style={{
             display: "flex",
             justifyContent: "center",
             gap: 10,
-            marginTop: 18,
+            marginTop: 10,
           }}
         >
           <button
@@ -211,9 +239,11 @@ export function ClosingSlide({
             }}
             style={{
               ...pillBase,
-              border: 0,
-              background: WRAP_COLORS.ink,
-              color: WRAP_COLORS.cream,
+              width: 139,
+              padding: "10px 0",
+              border: `1.5px solid ${WRAP_COLORS.ink}`,
+              background: "rgba(255,255,255,.35)",
+              color: WRAP_COLORS.ink,
             }}
           >
             ดูอีกครั้ง
@@ -226,7 +256,8 @@ export function ClosingSlide({
             }}
             style={{
               ...pillBase,
-              padding: "10px 22px",
+              width: 139,
+              padding: "10px 0",
               border: `1.5px solid ${WRAP_COLORS.ink}`,
               background: "rgba(255,255,255,.35)",
               color: WRAP_COLORS.ink,
@@ -242,7 +273,7 @@ export function ClosingSlide({
             fontWeight: 400,
             fontSize: 32,
             color: "#FFFFFF",
-            marginTop: 40,
+            marginTop: 26,
             textShadow:
               "0 0 4px #FFFFFF,0 0 10px #FDD3EB,0 0 18px #DBBCF5,0 0 30px #B9A1ED,0 0 46px #8E7BD6",
           }}

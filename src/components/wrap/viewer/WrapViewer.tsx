@@ -172,6 +172,11 @@ export function WrapViewer({
   const reducedMotion = usePrefersReducedMotion();
   const currentIndex = clampSlideIndex(rawIndex, total);
   const currentSlide = renderableSlides[currentIndex];
+  // Forward taps, swipes and keys stop here: on the keepsake card, and on the
+  // closing slide when nothing follows it.
+  const isEndSlide =
+    currentSlide?.type === "share_card" ||
+    (currentSlide?.type === "closing" && currentIndex >= total - 1);
   const nextSlide = renderableSlides[currentIndex + 1];
 
   const isNavigationLocked =
@@ -402,14 +407,14 @@ export function WrapViewer({
         ) {
           return;
         }
-        if (currentSlide?.type === "closing") return;
+        if (isEndSlide) return;
         event.preventDefault();
         handleNext();
         return;
       }
 
       if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-        if (currentSlide?.type === "closing") return;
+        if (isEndSlide) return;
         event.preventDefault();
         handleNext();
       }
@@ -417,13 +422,7 @@ export function WrapViewer({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
-    currentSlide?.type,
-    handleClose,
-    handleNext,
-    handlePrev,
-    isNavigationLocked,
-  ]);
+  }, [isEndSlide, handleClose, handleNext, handlePrev, isNavigationLocked]);
 
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     // Ignore non-primary mouse buttons (e.g. right-click)
@@ -509,7 +508,7 @@ export function WrapViewer({
       const isBack = isVertical ? dy > swipeThreshold : dx > swipeThreshold;
       if (isBack) {
         handlePrev();
-      } else if (!isNavigationLocked && currentSlide?.type !== "closing") {
+      } else if (!isNavigationLocked && !isEndSlide) {
         handleNext();
       }
       return;
@@ -520,7 +519,7 @@ export function WrapViewer({
     const relativeX = (event.clientX - rect.left) / rect.width;
     if (relativeX < 0.33) {
       handlePrev();
-    } else if (!isNavigationLocked && currentSlide?.type !== "closing") {
+    } else if (!isNavigationLocked && !isEndSlide) {
       handleNext();
     }
   };
@@ -564,7 +563,7 @@ export function WrapViewer({
     if (primaryDelta < 0) {
       lastWheelAtRef.current = now;
       handlePrev();
-    } else if (!isNavigationLocked && currentSlide?.type !== "closing") {
+    } else if (!isNavigationLocked && !isEndSlide) {
       lastWheelAtRef.current = now;
       handleNext();
     }
@@ -603,6 +602,7 @@ export function WrapViewer({
   );
   const progressPercent =
     currentSlide.type === "closing" ||
+    currentSlide.type === "share_card" ||
     (currentSlide.type === "staff_letter" && !isNavigationLocked) ||
     reducedMotion
       ? 100

@@ -26,17 +26,19 @@ const SPARKLES: ReadonlyArray<
   [262, 140, 12, WRAP_COLORS.lavender, 3],
 ];
 
-/** 05 · "ยามศึกเราร่วมรบ": the house's total mini-game score and a trophy. */
 /**
- * Score font size from the final score, so it fits the slide and does not
+ * Score font size from the final score, so it spans the slide and does not
  * jump while counting up. Camp totals reach the hundred thousands.
  */
 function scoreFontSize(points: number): number {
   const length = formatWrapNumber(points).length;
-  if (length <= 5) return 118; // up to 9,999
-  if (length <= 7) return 68; // up to 999,999
-  return 56;
+  if (length <= 5) return 132; // up to 9,999
+  if (length === 6) return 104; // up to 99,999
+  if (length === 7) return 88; // up to 999,999
+  return 72;
 }
+
+/** 05 · "ยามศึกเราร่วมรบ": the house's total mini-game score and a trophy. */
 
 export function GameScoreSlide({
   slide,
@@ -232,8 +234,8 @@ export function GameScoreSlide({
           className="wr-pop-up"
           style={{
             ...enter(0.3),
-            fontWeight: 500,
-            fontSize: 36,
+            fontWeight: 600,
+            fontSize: 38,
             lineHeight: 1.35,
             textShadow: "0 0 18px rgba(219,188,245,.6)",
           }}
@@ -244,8 +246,8 @@ export function GameScoreSlide({
           className="wr-pop-up"
           style={{
             ...enter(0.55),
-            fontWeight: 400,
-            fontSize: 24,
+            fontWeight: 500,
+            fontSize: 26,
             lineHeight: 1.35,
             color: WRAP_COLORS.pink,
           }}
@@ -254,12 +256,18 @@ export function GameScoreSlide({
         </div>
         <div
           className="wr-pop-up"
-          style={{ fontSize: 17, lineHeight: 1.5, marginTop: 6, ...enter(0.8) }}
+          style={{
+            fontSize: 18,
+            lineHeight: 1.5,
+            marginTop: 6,
+            color: "#E4D3FA",
+            ...enter(0.8),
+          }}
         >
           <span style={{ color: WRAP_COLORS.lavender }}>
             บ้าน{theme.houseName}
           </span>
-          ได้คะแนนจากการเล่นมินิเกม
+          ได้คะแนนทั้งหมด
         </div>
       </div>
 
@@ -268,17 +276,17 @@ export function GameScoreSlide({
           style={{
             ...BODONI_NUMERAL,
             position: "absolute",
-            left: 16,
+            left: 8,
             right: 8,
-            // Smaller scores sit lower so they stay just above "คะแนน".
-            top: 565 + (118 - fontSize) * 0.9,
+            // The digits sit on one baseline (y 672) whatever their size.
+            top: 672 - fontSize * 0.9,
             textAlign: "center",
-            transform: "rotate(-7deg)",
+            whiteSpace: "nowrap",
             fontSize,
-            lineHeight: 1.1,
-            color: WRAP_COLORS.sand,
+            lineHeight: 1,
+            color: "#FDF1D6",
             textShadow:
-              "0 0 28px rgba(249,235,76,.35),0 6px 0 rgba(8,23,56,.35)",
+              "4px 7px 0 rgba(16,18,56,.55),0 0 30px rgba(253,241,214,.35)",
           }}
         >
           {formatWrapNumber(points)}
@@ -288,13 +296,14 @@ export function GameScoreSlide({
         <div
           style={{
             position: "absolute",
-            right: 30,
-            top: 690,
-            transform: "rotate(-7deg)",
-            fontWeight: 500,
-            fontSize: 46,
+            right: 32,
+            top: 688,
+            transform: "rotate(-6deg)",
+            fontWeight: 600,
+            fontSize: 44,
             lineHeight: 1.2,
-            textShadow: "0 3px 12px rgba(63,63,149,.55)",
+            color: "#FFF8EC",
+            textShadow: "0 4px 12px rgba(52,36,120,.5)",
           }}
         >
           คะแนน

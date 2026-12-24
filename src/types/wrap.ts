@@ -27,7 +27,7 @@ export const KNOWN_WRAP_SLIDE_TYPES = [
  * snapshot, and the Admin API rejects them (it accepts only
  * `KNOWN_WRAP_SLIDE_TYPES`).
  */
-export const CAMPER_WRAP_SLIDE_TYPES = ["my_passport"] as const;
+export const CAMPER_WRAP_SLIDE_TYPES = ["my_passport", "share_card"] as const;
 
 export type KnownWrapSlideType =
   | (typeof KNOWN_WRAP_SLIDE_TYPES)[number]
@@ -151,6 +151,32 @@ export interface WrapMyPassportSlide extends WrapSlideBase {
   stamps: Array<WrapPassportStamp>;
 }
 
+/** The keepsake card designs a camper can save or share. */
+export type WrapShareCardDesign = "stars" | "scrapbook" | "cards";
+
+/**
+ * Last slide: a keepsake card ("stars", "scrapbook" or "cards") that the
+ * camper picks, then saves or shares as a picture. Built in the browser from
+ * the other slides; a stat is `null` when its slide is hidden or has no data.
+ */
+export interface WrapShareCardSlide extends WrapSlideBase {
+  type: "share_card";
+  houseName: string;
+  /** houses.theme_key ("house-1".."house-8"), which picks the house picture. */
+  houseThemeKey: string | null;
+  days: number | null;
+  badges: number | null;
+  passportEarned: number | null;
+  passportTotal: number | null;
+  letters: number | null;
+  gamePoints: number | null;
+  rank: number | null;
+  rankTotal: number | null;
+  rankPoints: number | null;
+  /** Every uploaded memory photo; the cards show a random few of them. */
+  photoUrls: Array<string>;
+}
+
 export type KnownWrapSlide =
   | WrapCoverSlide
   | WrapCampIntroSlide
@@ -161,7 +187,8 @@ export type KnownWrapSlide =
   | WrapHouseMessagesSlide
   | WrapStaffLetterSlide
   | WrapClosingSlide
-  | WrapMyPassportSlide;
+  | WrapMyPassportSlide
+  | WrapShareCardSlide;
 
 /** Fallback shape for slide types not yet supported by this client version. */
 export interface UnknownWrapSlide extends WrapSlideBase {

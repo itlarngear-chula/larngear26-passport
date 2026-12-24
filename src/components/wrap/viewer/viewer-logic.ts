@@ -33,6 +33,7 @@ export function resolveViewerSlides(
  * - `cover` waits for the user's swipe-up / tap to begin.
  * - `staff_letter` waits so campers can read long letters at their own pace.
  * - `closing` stays open so the user can choose Replay or Back to Home.
+ * - `share_card` stays open while the camper saves or shares the card.
  * - `reducedMotion`, `isPaused`, and `isNavigationLocked` (closed envelope)
  *   all stop auto-advance cleanly.
  */
@@ -48,7 +49,8 @@ export function shouldAutoAdvanceSlide(
   if (
     slide.type === "cover" ||
     slide.type === "staff_letter" ||
-    slide.type === "closing"
+    slide.type === "closing" ||
+    slide.type === "share_card"
   ) {
     return false;
   }
