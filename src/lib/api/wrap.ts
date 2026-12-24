@@ -246,7 +246,7 @@ const V2 = "/images/wrap/v2";
 
 const SLIDE_ILLUSTRATION_ASSETS: Readonly<Record<string, Array<string>>> = {
   cover: [`${V2}/scorpion.png`, `${V2}/lion.png`],
-  camp_intro: [`${V2}/ribbon-days.svg`],
+  camp_intro: [`${V2}/ribbon-days-wide.svg`],
   badges: [],
   my_passport: [`${V2}/stamp.png`],
   game_score: [],

@@ -115,7 +115,7 @@ export function HouseMessagesSlide({
         ))}
       </div>
 
-      {/* Snowy ground */}
+      {/* Snowy ground, 140 px past each side for short phones */}
       <svg
         aria-hidden
         width={402}
@@ -125,6 +125,7 @@ export function HouseMessagesSlide({
           position: "absolute",
           left: 0,
           top: 724,
+          overflow: "visible",
           filter: "drop-shadow(0 -6px 18px rgba(254,255,237,.35))",
         }}
       >
@@ -140,11 +141,11 @@ export function HouseMessagesSlide({
           </linearGradient>
         </defs>
         <path
-          d="M0 30C50 12 95 22 140 26C190 30 230 8 285 14C330 19 370 30 402 22V150H0Z"
+          d="M-140 44C-95 50 -45 46 0 30C50 12 95 22 140 26C190 30 230 8 285 14C330 19 370 30 402 22C434 14 490 20 542 26V210H-140Z"
           fill="url(#wr-snow-back)"
         />
         <path
-          d="M0 52C40 38 85 44 125 46C175 48 210 30 262 34C310 38 355 52 402 44V150H0Z"
+          d="M-140 62C-95 72 -45 68 0 52C40 38 85 44 125 46C175 48 210 30 262 34C310 38 355 52 402 44C449 36 500 44 542 48V210H-140Z"
           fill="url(#wr-snow-front)"
         />
       </svg>
