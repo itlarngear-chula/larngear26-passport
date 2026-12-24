@@ -1072,6 +1072,22 @@ function drawScrapbookCard(
   sparkle(ctx, 192, 36, 10, "#A58BE0", 6);
   sparkle(ctx, 26, 222, 11, "#F4A6CB", 8);
 
+  // The open flap of the envelope points up behind everything else. It shows
+  // between the papers and beside them, down to the pocket's opening.
+  ctx.beginPath();
+  ctx.moveTo(10, 700);
+  ctx.lineTo(10, 584);
+  ctx.arcTo(181, 236, 398, 562, 16);
+  ctx.lineTo(398, 562);
+  ctx.lineTo(398, 700);
+  ctx.closePath();
+  const flap = ctx.createLinearGradient(0, 240, 0, 640);
+  flap.addColorStop(0, "#A78FE6");
+  flap.addColorStop(0.7, "#B79CE8");
+  flap.addColorStop(1, "#CFA3D6");
+  ctx.fillStyle = flap;
+  ctx.fill();
+
   // "Larngear memories" card.
   at(ctx, 173, 143, -2.5, () => {
     const x = -136;
@@ -1184,29 +1200,15 @@ function drawScrapbookCard(
   });
   tape(ctx, 186, 222, 80, 28, -28, YELLOW_TAPE);
 
-  // Back of the open envelope, behind the papers.
-  // Its top corners stick up past the front pocket, and its inside shows
-  // in the pocket's V-shaped opening.
-  ctx.beginPath();
-  ctx.moveTo(6, 552);
-  ctx.lineTo(400, 538);
-  ctx.lineTo(400, 860);
-  ctx.lineTo(6, 864);
-  ctx.closePath();
-  const back = ctx.createLinearGradient(0, 538, 0, 700);
-  back.addColorStop(0, "#B29BEC");
-  back.addColorStop(1, "#8C72D4");
-  ctx.fillStyle = back;
-  ctx.fill();
-
-  // Pink tally sheet.
+  // Pink tally sheet. Like the notebook page, it is long enough to end deep
+  // inside the envelope, so no bottom edge shows in the opening.
   at(ctx, 112, 412, -5, () => {
     const x = -104;
     const y = -165;
     ctx.save();
     shadowed(ctx, 16, 6, "rgba(8,10,40,.35)");
     ctx.fillStyle = "#FCE6F2";
-    ctx.fillRect(x, y, 208, 360);
+    ctx.fillRect(x, y, 208, 470);
     ctx.restore();
     ctx.save();
     ctx.translate(x, y);
@@ -1305,13 +1307,13 @@ function drawScrapbookCard(
     ctx.save();
     shadowed(ctx, 16, 6, "rgba(8,10,40,.35)");
     ctx.fillStyle = "#FBFBF8";
-    ctx.fillRect(x, y, 182, 364);
+    ctx.fillRect(x, y, 182, 470);
     ctx.restore();
     ctx.save();
     ctx.translate(x, y);
     ctx.strokeStyle = "#D3C7F2";
     ctx.lineWidth = 1;
-    for (let ly = 70; ly < 364; ly += 30) {
+    for (let ly = 70; ly < 470; ly += 30) {
       ctx.beginPath();
       ctx.moveTo(0, ly);
       ctx.lineTo(182, ly);
@@ -1363,6 +1365,22 @@ function drawScrapbookCard(
     ),
   );
 
+  // The cat peeks out from between the sheet and the pocket.
+  mascot(ctx, cat, 136, 604, 100);
+
+  // The papers get darker towards the bottom of the opening, so they look
+  // like they go on down inside the envelope.
+  ctx.beginPath();
+  ctx.moveTo(10, 584);
+  ctx.lineTo(206, 668);
+  ctx.lineTo(398, 562);
+  ctx.closePath();
+  const depth = ctx.createLinearGradient(0, 590, 0, 668);
+  depth.addColorStop(0, "rgba(60,40,120,0)");
+  depth.addColorStop(1, "rgba(60,40,120,.38)");
+  ctx.fillStyle = depth;
+  ctx.fill();
+
   // Front pocket of the envelope.
   ctx.save();
   shadowed(ctx, 18, -4, "rgba(8,10,40,.35)");
@@ -1395,11 +1413,9 @@ function drawScrapbookCard(
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(10, 864);
-  ctx.lineTo(206, 724);
+  ctx.arcTo(206, 660, 398, 860, 18);
   ctx.lineTo(398, 860);
   ctx.stroke();
-
-  mascot(ctx, cat, 142, 598, 86);
 
   // "Our camp in N days" badge.
   at(ctx, 61, 642, -8, () => {
