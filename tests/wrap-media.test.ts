@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { NextRequest } from "next/server";
 import {
+  WRAP_PHOTO_CAPTION_MAX,
   WRAP_PHOTO_MAX_BYTES,
   WRAP_VIDEO_MAX_BYTES,
   buildWrapMediaPath,
@@ -193,7 +194,10 @@ test("Wrap slide validation checks memory photos and the Staff video", () => {
         type: "memories",
         photos: [
           { imageUrl: "https://evil.example/a.jpg", caption: "" },
-          { imageUrl: photoUrl, caption: "x".repeat(61) },
+          {
+            imageUrl: photoUrl,
+            caption: "x".repeat(WRAP_PHOTO_CAPTION_MAX + 1),
+          },
         ],
       },
       { ...letter, videoUrl: photoUrl },
