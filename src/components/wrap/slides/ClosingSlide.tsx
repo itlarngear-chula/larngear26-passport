@@ -4,7 +4,7 @@
 import type { CSSProperties } from "react";
 import type { WrapSlideRenderProps } from "@/components/wrap/viewer/types";
 import type { WrapClosingSlide } from "@/types/wrap";
-import { Glow, Sparkle, Starfield, splitLines } from "./decor";
+import { Glow, InlineSparkle, Sparkle, Starfield, splitLines } from "./decor";
 import { WRAP_COLORS, WrapCanvas } from "./WrapCanvas";
 import { WRAP_FONT } from "./wrap-fonts";
 
@@ -53,6 +53,146 @@ const pillBase: CSSProperties = {
   fontFamily: "inherit",
   cursor: "pointer",
 };
+
+/** The little cards on the button: [left, tilt, delay, background]. */
+const MINI_CARDS: ReadonlyArray<readonly [number, number, number, string]> = [
+  [0, -16, 0, "linear-gradient(160deg,#8E7BE0,#3F3F95)"],
+  [24, 16, 0.3, "linear-gradient(160deg,#8EFDEA,#6FA8E8)"],
+  [12, 0, 0.15, "linear-gradient(160deg,#292D60,#081738)"],
+];
+
+/**
+ * The main action of the slide: a bright button on the pale planet, with a
+ * fan of little cards, a halo that spreads out and a shine that runs across.
+ * The effects only move and fade, which stays smooth on phones.
+ */
+function KeepsakeButton({ onClick }: { onClick: () => void }) {
+  return (
+    <div className="wr-pop-in" style={{ marginTop: 20 }}>
+      <div
+        className="wr-cta-breathe"
+        style={{ position: "relative", width: 316, margin: "0 auto" }}
+      >
+        {[0, 1.3].map((delay) => (
+          <span
+            key={delay}
+            aria-hidden
+            className="wr-cta-halo"
+            style={{ animationDelay: `${3.6 + delay}s` }}
+          />
+        ))}
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onClick();
+          }}
+          className="transition-transform focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#07274D] active:scale-95"
+          style={{
+            position: "relative",
+            width: "100%",
+            height: 66,
+            padding: "0 18px 0 20px",
+            borderRadius: 999,
+            border: "2px solid #FFFFFF",
+            background:
+              "linear-gradient(100deg,#FFF3A6 0%,#F9EB4C 34%,#FFC1D8 78%,#FCACC9 100%)",
+            color: WRAP_COLORS.ink,
+            fontFamily: "inherit",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            textAlign: "left",
+            boxShadow:
+              "0 10px 26px rgba(63,63,149,.45),0 0 22px rgba(249,235,76,.55)",
+          }}
+        >
+          <span aria-hidden className="wr-cta-shine" />
+          <span
+            aria-hidden
+            style={{
+              position: "relative",
+              width: 54,
+              height: 46,
+              flexShrink: 0,
+              marginTop: -14,
+            }}
+          >
+            {MINI_CARDS.map(([left, tilt, delay, background]) => (
+              <span
+                key={left}
+                style={{
+                  position: "absolute",
+                  left,
+                  top: tilt === 0 ? 0 : 5,
+                  transform: `rotate(${tilt}deg)`,
+                }}
+              >
+                <span
+                  className="wr-cta-card"
+                  style={{
+                    width: 30,
+                    height: 46,
+                    borderRadius: 5,
+                    border: "1.5px solid #FFFFFF",
+                    boxSizing: "border-box",
+                    background,
+                    boxShadow: "0 3px 8px rgba(7,39,77,.35)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    animationDelay: `${3.6 + delay}s`,
+                  }}
+                >
+                  <InlineSparkle size={14} color={WRAP_COLORS.lemon} />
+                </span>
+              </span>
+            ))}
+          </span>
+          <span style={{ flex: 1, position: "relative", lineHeight: 1.3 }}>
+            <span style={{ display: "block", fontSize: 18, fontWeight: 600 }}>
+              เก็บการ์ด Wrap ไว้แชร์
+            </span>
+            <span style={{ display: "block", fontSize: 13, fontWeight: 400 }}>
+              มีให้เลือก 3 แบบ ลงสตอรี่ได้เลย
+            </span>
+          </span>
+          <svg
+            aria-hidden
+            className="wr-cta-arrow"
+            width={20}
+            height={20}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+        <Sparkle
+          left={296}
+          top={-10}
+          size={20}
+          color="#FFFFFF"
+          glow={8}
+          delay={0.4}
+        />
+        <Sparkle
+          left={-6}
+          top={48}
+          size={16}
+          color="#FFFFFF"
+          glow={8}
+          delay={1.3}
+        />
+      </div>
+    </div>
+  );
+}
 
 /** 14 · Closing: "จากดาวคนละดวง สู่กลุ่มดาวเดียวกัน", with replay and home. */
 export function ClosingSlide({
@@ -195,40 +335,14 @@ export function ClosingSlide({
             </span>
           ))}
         </div>
-        <button
-          type="button"
-          className="wr-pop-in"
-          onClick={(event) => {
-            event.stopPropagation();
-            onNext();
-          }}
-          style={{
-            ...pillBase,
-            width: 288,
-            marginTop: 18,
-            border: 0,
-            background: WRAP_COLORS.ink,
-            color: WRAP_COLORS.cream,
-            fontWeight: 500,
-            display: "inline-flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 8,
-            boxShadow: "0 8px 20px rgba(7,39,77,.3)",
-          }}
-        >
-          <svg aria-hidden width={14} height={14} viewBox="0 0 100 100">
-            <path d={SPARKLE_PATH} fill={WRAP_COLORS.lemon} />
-          </svg>
-          เก็บการ์ด Wrap ไว้แชร์
-        </button>
+        <KeepsakeButton onClick={onNext} />
         <div
           className="wr-pop-in"
           style={{
             display: "flex",
             justifyContent: "center",
             gap: 10,
-            marginTop: 10,
+            marginTop: 14,
           }}
         >
           <button
@@ -273,7 +387,7 @@ export function ClosingSlide({
             fontWeight: 400,
             fontSize: 32,
             color: "#FFFFFF",
-            marginTop: 26,
+            marginTop: 20,
             textShadow:
               "0 0 4px #FFFFFF,0 0 10px #FDD3EB,0 0 18px #DBBCF5,0 0 30px #B9A1ED,0 0 46px #8E7BD6",
           }}
