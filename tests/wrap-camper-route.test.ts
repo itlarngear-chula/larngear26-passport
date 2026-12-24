@@ -27,6 +27,7 @@ test("Camper Wrap enforces session and publication state, including after a cach
   let published = false;
   let slideReads = 0;
   let publicationReads = 0;
+  let numbersDown = true;
 
   t.mock.method(globalThis, "fetch", async (input: string | URL | Request) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -50,6 +51,34 @@ test("Camper Wrap enforces session and publication state, including after a cach
           color: null,
           theme_key: "baboon",
         });
+      case "/rest/v1/rpc/read_wrap_house_stats":
+        return numbersDown
+          ? Response.json({ code: "57014" }, { status: 500 })
+          : Response.json([
+              {
+                house_id: houseId,
+                house_name: "Basil",
+                message_count: 100,
+                camp_days: 4,
+              },
+              {
+                house_id: otherHouseId,
+                house_name: "Other",
+                message_count: 36,
+                camp_days: 4,
+              },
+            ]);
+      case "/rest/v1/badge_house_totals":
+        return Response.json([{ house_id: houseId, unique_scans: 664 }]);
+      case "/rest/v1/rpc/read_wrap_gear_totals":
+        return Response.json([
+          {
+            house_id: houseId,
+            house_name: "Basil",
+            house_theme_key: "house-1",
+            total_gear: 208600,
+          },
+        ]);
       case "/rest/v1/wrap_snapshots":
         publicationReads += 1;
         assert.equal(url.searchParams.get("house_id"), `eq.${houseId}`);
@@ -60,7 +89,12 @@ test("Camper Wrap enforces session and publication state, including after a cach
           assert.equal(url.searchParams.get("id"), "eq.snapshot");
           assert.equal(url.searchParams.get("updated_at"), `eq.${timestamp}`);
           return Response.json([
-            { slides: [{ id: "score", type: "game_score", points: 0 }] },
+            {
+              slides: [
+                { id: "score", type: "game_score", points: 0 },
+                { id: "letters", type: "house_messages", count: 119 },
+              ],
+            },
           ]);
         }
         return Response.json([
@@ -129,8 +163,16 @@ test("Camper Wrap enforces session and publication state, including after a cach
   assert.equal(ready.status, "ready");
   assert.equal(ready.house.themeKey, "baboon");
   assert.equal(ready.snapshot.houseId, houseId);
+  // The numbers cannot be read: the Wrap still opens with the saved ones.
   assert.equal(ready.snapshot.slides[0].points, 0);
-  assert.equal((await (await GET(request())).json()).status, "ready");
+  assert.equal(ready.snapshot.slides[1].count, 119);
+
+  // Later the latest numbers replace the saved ones, without republishing.
+  numbersDown = false;
+  const live = await (await GET(request())).json();
+  assert.equal(live.status, "ready");
+  assert.equal(live.snapshot.slides[0].points, 208600);
+  assert.equal(live.snapshot.slides[1].count, 136);
   assert.equal(slideReads, 1);
 
   published = false;

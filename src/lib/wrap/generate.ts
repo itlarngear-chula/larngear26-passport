@@ -6,39 +6,14 @@ import type {
   WrapLeaderboardEntry,
   WrapSnapshot,
 } from "@/types/wrap";
+import { readWrapNumbers } from "./live-numbers";
 
-interface WrapHouseStats {
-  house_id: string;
+interface WrapStats {
   house_name: string;
   game_points: number | null;
   message_count: number;
   camp_days: number | null;
-}
-
-interface WrapStats extends WrapHouseStats {
   badgeCount: number | null;
-}
-
-interface WrapGearTotal {
-  house_id: string;
-  house_name: string;
-  house_theme_key: string | null;
-  total_gear: number | string;
-}
-
-/** Every house's total Gear, highest first, marking the house being built. */
-export function buildWrapLeaderboard(
-  totals: ReadonlyArray<WrapGearTotal>,
-  houseId: string,
-): Array<WrapLeaderboardEntry> {
-  return totals.map((total) => ({
-    houseId: total.house_id,
-    houseName: total.house_name,
-    themeKey: total.house_theme_key,
-    // bigint arrives as a number or, past 2^53, a string.
-    points: Number(total.total_gear),
-    isMine: total.house_id === houseId,
-  }));
 }
 
 export function buildWrapDraftSlides(
@@ -109,50 +84,23 @@ export async function generateWrapDrafts(
   adminId: string,
   database = authDatabase(),
 ): Promise<Array<WrapSnapshot>> {
-  const { data, error } = await database.rpc("read_wrap_house_stats", {
-    p_house_id: houseId,
-  });
-  if (error || !data) throw new Error("Could not read Wrap statistics");
-
-  const stats = data as Array<WrapHouseStats>;
-  if (stats.length === 0) return [];
-
-  const { data: badgeTotals, error: badgeError } = await database
-    .from("badge_house_totals")
-    .select("house_id,unique_scans")
-    .in(
-      "house_id",
-      stats.map((house) => house.house_id),
-    );
-
-  // IT-220 can be deployed separately. Other errors must stop generation
-  // before any existing drafts are replaced.
-  if (badgeError && !["PGRST205", "42P01"].includes(badgeError.code)) {
-    throw new Error("Could not read Wrap badge totals", { cause: badgeError });
-  }
-  const badgesByHouse = new Map(
-    (badgeTotals ?? []).map(({ house_id, unique_scans }) => [
-      house_id,
-      unique_scans,
-    ]),
+  // Read before any existing drafts are replaced, so a failure keeps them.
+  const houses = (await readWrapNumbers(database)).filter(
+    (house) => houseId === null || house.houseId === houseId,
   );
+  if (houses.length === 0) return [];
 
-  // All houses, even when generating one, so every leaderboard is complete.
-  const { data: gearTotals, error: gearError } = await database.rpc(
-    "read_wrap_gear_totals",
-  );
-  if (gearError || !gearTotals) {
-    throw new Error("Could not read Wrap Gear totals", { cause: gearError });
-  }
-
-  const drafts = stats.map((house) => ({
-    house_id: house.house_id,
+  const drafts = houses.map((house) => ({
+    house_id: house.houseId,
     slides: buildWrapDraftSlides(
       {
-        ...house,
-        badgeCount: badgesByHouse.get(house.house_id) ?? null,
+        house_name: house.houseName,
+        game_points: house.points,
+        message_count: house.messages,
+        camp_days: house.days,
+        badgeCount: house.badges,
       },
-      buildWrapLeaderboard(gearTotals as Array<WrapGearTotal>, house.house_id),
+      house.leaderboard,
     ),
   }));
   const { data: saved, error: saveError } = await database.rpc(

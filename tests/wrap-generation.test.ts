@@ -2,16 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { ADMIN_WRAP_LIMITS } from "@/components/wrap/admin/wrap-admin-validation";
-import {
-  buildWrapDraftSlides,
-  buildWrapLeaderboard,
-  generateWrapDrafts,
-} from "@/lib/wrap/generate";
+import { buildWrapDraftSlides, generateWrapDrafts } from "@/lib/wrap/generate";
+import { buildWrapLeaderboard } from "@/lib/wrap/live-numbers";
 import { isKnownWrapSlide, type WrapSlide } from "@/types/wrap";
 
 test("Wrap generation preserves zero and uses configured camp duration", () => {
   const stats = {
-    house_id: "house",
     house_name: "Basil",
     game_points: null,
     message_count: 0,
@@ -75,7 +71,6 @@ test("Wrap generation preserves zero and uses configured camp duration", () => {
 
 test("Wrap generation uses the Figma staff letter copy and Linear signoff", () => {
   const letter = buildWrapDraftSlides({
-    house_id: "house",
     house_name: "บาซิล",
     game_points: 1,
     message_count: 1,
@@ -92,7 +87,7 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
     house_id,
     house_name: house_id,
     game_points: 25,
-    message_count: 0,
+    message_count: house_id === "house-a" ? 3 : 5,
     camp_days: null,
   }));
   let badgeError: string | null = null;
@@ -110,10 +105,6 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
             assert.equal(
               url.searchParams.get("select"),
               "house_id,unique_scans",
-            );
-            assert.equal(
-              url.searchParams.get("house_id"),
-              "in.(house-a,house-b)",
             );
             return badgeError
               ? Response.json(
@@ -196,6 +187,27 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
     boards[0]?.map((entry) => entry.themeKey),
     ["house-2", null],
   );
+
+  // The score is the house's Gear on the leaderboard, and every house shows
+  // the letters of the whole camp. One house can be generated on its own.
+  const [houseB, ...others] = await generateWrapDrafts(
+    "house-b",
+    "admin",
+    database,
+  );
+  assert.equal(others.length, 0);
+  assert.equal(houseB?.houseId, "house-b");
+  const slidesB = houseB?.slides.filter(isKnownWrapSlide) ?? [];
+  assert.equal(
+    slidesB.find((slide) => slide.type === "game_score")?.points,
+    187890,
+  );
+  assert.equal(
+    slidesB.find((slide) => slide.type === "house_messages")?.count,
+    8,
+  );
+  assert.deepEqual(await generateWrapDrafts("missing", "admin", database), []);
+
   gearError = true;
   await assert.rejects(counts(), /Could not read Wrap Gear totals/);
   gearError = false;
@@ -203,7 +215,7 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
   assert.deepEqual(await counts(), [null, null]);
   badgeError = "42501";
   await assert.rejects(counts(), /Could not read Wrap badge totals/);
-  assert.equal(saves, 3);
+  assert.equal(saves, 4);
 });
 
 test("Wrap leaderboard keeps the database order and reads bigint strings", () => {

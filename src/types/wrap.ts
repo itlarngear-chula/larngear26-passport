@@ -275,11 +275,26 @@ export interface AdminListWrapResponse {
   houses: Array<AdminWrapHouseSummary>;
 }
 
+/** Wrap numbers read from the database for one house. */
+export interface WrapNumbers {
+  /** Camp length; `null` when the camp dates are not set. */
+  days: number | null;
+  /** Badge scans by the house; `null` when they cannot be read. */
+  badges: number | null;
+  /** Total Gear the house earned, the same as on the leaderboard slide. */
+  points: number;
+  /** Letters on the camp's Christmas tree, the same for every house. */
+  messages: number;
+  leaderboard: Array<WrapLeaderboardEntry>;
+}
+
 /** `GET /api/admin/wrap/:houseId` response */
 export interface AdminHouseWrapDetail {
   house: WrapHouseSummary;
   draft: WrapSnapshot | null;
   published: WrapSnapshot | null;
+  /** Latest numbers campers see, or `null` when they cannot be read. */
+  numbers: WrapNumbers | null;
 }
 
 export interface AdminGenerateWrapRequest {

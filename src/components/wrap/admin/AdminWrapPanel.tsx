@@ -32,7 +32,9 @@ import {
   validateAdminSlides,
   type SlideValidationErrors,
 } from "./wrap-admin-validation";
+import { applyWrapNumbers, isAutoWrapSlide } from "@/lib/wrap/numbers";
 import { withShareCardSlide } from "@/lib/wrap/share-card";
+import { AutoBadge, AutoWrapNumber } from "./AutoWrapNumber";
 import { MemoriesPhotosEditor, StaffVideoEditor } from "./WrapMediaEditor";
 
 export interface AdminWrapNotification {
@@ -86,13 +88,6 @@ function houseStatusLabel(summary: AdminWrapHouseSummary): {
   };
 }
 
-function parseNullableIntInput(raw: string): number | null {
-  const trimmed = raw.trim();
-  if (trimmed === "") return null;
-  const parsed = Number(trimmed);
-  return Number.isNaN(parsed) ? -1 : parsed;
-}
-
 /**
  * Mountable Admin Wrap management panel (IT-04-FE-05 / IT-207).
  * Contains no route, sidebar, or toast provider so `[07]` can mount it directly.
@@ -134,6 +129,11 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
   const currentSlides = displayedSnapshot
     ? (editedBySnapshotId[displayedSnapshot.id] ?? displayedSnapshot.slides)
     : [];
+  // What campers see. Saving sends `currentSlides`, never these numbers.
+  const shownSlides = applyWrapNumbers(
+    currentSlides,
+    detailQuery.data?.numbers,
+  );
 
   const activeHouseSummary =
     detailQuery.data?.house ??
@@ -435,8 +435,8 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
           ตั้งค่า LG Wrap ทั้งระบบ
         </h2>
         <p className="mt-1 text-sm text-[var(--admin-ink-muted)]">
-          ตัวเลขทั้งหมดคำนวณจากฐานข้อมูล หน้านี้ใช้สำหรับตรวจสอบ ปรับแก้ Preview
-          และเผยแพร่
+          ตัวเลขทุกสไลด์ดึงจากฐานข้อมูลให้อัตโนมัติ หน้านี้ใช้แก้จดหมาย รูป
+          และวิดีโอ ดู Preview และเผยแพร่
         </p>
       </div>
 
@@ -688,10 +688,20 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {currentSlides.map((slide, index) => {
+                  {!detailQuery.data?.numbers && (
+                    <p
+                      role="status"
+                      className="rounded-xl border border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] p-3.5 text-xs font-medium text-[var(--admin-ink)]"
+                    >
+                      ดึงตัวเลขล่าสุดไม่สำเร็จ ตอนนี้แสดงตัวเลขที่บันทึกไว้ใน
+                      Snapshot
+                    </p>
+                  )}
+                  {shownSlides.map((slide, index) => {
                     if (!isKnownWrapSlide(slide)) return null;
                     const overridden = new Set(slide.overriddenFields ?? []);
-                    const hasAnyOverride = overridden.size > 0;
+                    const isAuto = isAutoWrapSlide(slide);
+                    const hasAnyOverride = !isAuto && overridden.size > 0;
 
                     return (
                       <div
@@ -703,6 +713,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                             <span className="rounded-md border border-[var(--admin-border)] bg-[var(--admin-surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--admin-ink)] uppercase">
                               {index + 1}. {slide.type}
                             </span>
+                            {isAuto && <AutoBadge />}
                             {hasAnyOverride && (
                               <span className="rounded-full border border-[var(--admin-warning-border)] bg-[var(--admin-warning-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--admin-warning)]">
                                 Overridden
@@ -728,150 +739,41 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
 
                         <div className="mt-3 space-y-3">
                           {slide.type === "camp_intro" && (
-                            <label className="flex flex-col gap-1">
-                              <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
-                                จำนวนวัน (days)
-                                {overridden.has("days") && " · Overridden"}
-                              </span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={30}
-                                disabled={!isEditingDraft}
-                                value={slide.days}
-                                onChange={(e) =>
-                                  updateSlideAt(index, (prev) =>
-                                    prev.type === "camp_intro"
-                                      ? {
-                                          ...prev,
-                                          days: Number(e.target.value),
-                                          overriddenFields: markOverriddenField(
-                                            prev.overriddenFields,
-                                            "days",
-                                          ),
-                                        }
-                                      : prev,
-                                  )
-                                }
-                                className="text-body w-36 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
-                              />
-                              {validationErrors[`${slide.id}.days`] && (
-                                <span className="text-xs font-medium text-[var(--admin-danger)]">
-                                  {validationErrors[`${slide.id}.days`]}
-                                </span>
-                              )}
-                            </label>
+                            <AutoWrapNumber
+                              label="จำนวนวัน"
+                              source="นับจากวันเริ่มค่าย"
+                              value={slide.days}
+                            />
                           )}
 
                           {slide.type === "badges" && (
-                            <label className="flex flex-col gap-1">
-                              <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
-                                จำนวน Badges (เว้นว่าง = null ซ่อนสไลด์)
-                                {overridden.has("count") && " · Overridden"}
-                              </span>
-                              <input
-                                type="number"
-                                min={0}
-                                disabled={!isEditingDraft}
-                                value={slide.count ?? ""}
-                                onChange={(e) =>
-                                  updateSlideAt(index, (prev) =>
-                                    prev.type === "badges"
-                                      ? {
-                                          ...prev,
-                                          count: parseNullableIntInput(
-                                            e.target.value,
-                                          ),
-                                          overriddenFields: markOverriddenField(
-                                            prev.overriddenFields,
-                                            "count",
-                                          ),
-                                        }
-                                      : prev,
-                                  )
-                                }
-                                className="text-body w-44 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
-                              />
-                              {validationErrors[`${slide.id}.count`] && (
-                                <span className="text-xs font-medium text-[var(--admin-danger)]">
-                                  {validationErrors[`${slide.id}.count`]}
-                                </span>
-                              )}
-                            </label>
+                            <AutoWrapNumber
+                              label="จำนวนเหรียญตรา"
+                              source="นับจากการสแกนของบ้านนี้"
+                              value={slide.count}
+                            />
                           )}
 
                           {slide.type === "game_score" && (
-                            <label className="flex flex-col gap-1">
-                              <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
-                                คะแนนเกม (เว้นว่าง = null ซ่อนสไลด์)
-                                {overridden.has("points") && " · Overridden"}
-                              </span>
-                              <input
-                                type="number"
-                                min={0}
-                                disabled={!isEditingDraft}
-                                value={slide.points ?? ""}
-                                onChange={(e) =>
-                                  updateSlideAt(index, (prev) =>
-                                    prev.type === "game_score"
-                                      ? {
-                                          ...prev,
-                                          points: parseNullableIntInput(
-                                            e.target.value,
-                                          ),
-                                          overriddenFields: markOverriddenField(
-                                            prev.overriddenFields,
-                                            "points",
-                                          ),
-                                        }
-                                      : prev,
-                                  )
-                                }
-                                className="text-body w-44 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
-                              />
-                              {validationErrors[`${slide.id}.points`] && (
-                                <span className="text-xs font-medium text-[var(--admin-danger)]">
-                                  {validationErrors[`${slide.id}.points`]}
-                                </span>
-                              )}
-                            </label>
+                            <AutoWrapNumber
+                              label="คะแนนรวม"
+                              source="รวม Gear ที่บ้านนี้ได้ ตรงกับสไลด์ Leaderboard"
+                              value={slide.points}
+                            />
+                          )}
+
+                          {slide.type === "leaderboard" && (
+                            <p className="text-xs text-[var(--admin-ink-muted)]">
+                              อันดับและคะแนนของทุกบ้านดึงจาก Gear ล่าสุด
+                            </p>
                           )}
 
                           {slide.type === "house_messages" && (
-                            <label className="flex flex-col gap-1">
-                              <span className="text-xs font-medium text-[var(--admin-ink-secondary)]">
-                                จำนวนจดหมาย/ข้อความ (เว้นว่าง = null ซ่อนสไลด์)
-                                {overridden.has("count") && " · Overridden"}
-                              </span>
-                              <input
-                                type="number"
-                                min={0}
-                                disabled={!isEditingDraft}
-                                value={slide.count ?? ""}
-                                onChange={(e) =>
-                                  updateSlideAt(index, (prev) =>
-                                    prev.type === "house_messages"
-                                      ? {
-                                          ...prev,
-                                          count: parseNullableIntInput(
-                                            e.target.value,
-                                          ),
-                                          overriddenFields: markOverriddenField(
-                                            prev.overriddenFields,
-                                            "count",
-                                          ),
-                                        }
-                                      : prev,
-                                  )
-                                }
-                                className="text-body w-44 rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-3 py-1.5 text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
-                              />
-                              {validationErrors[`${slide.id}.count`] && (
-                                <span className="text-xs font-medium text-[var(--admin-danger)]">
-                                  {validationErrors[`${slide.id}.count`]}
-                                </span>
-                              )}
-                            </label>
+                            <AutoWrapNumber
+                              label="จำนวนจดหมาย"
+                              source="นับจดหมายบนต้นคริสต์มาสของทั้งค่าย"
+                              value={slide.count}
+                            />
                           )}
 
                           {slide.type === "staff_letter" && (
@@ -996,7 +898,7 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
       {/* Live Preview reuses FE-02 WrapViewer + FE-03 WRAP_SLIDE_REGISTRY */}
       {previewOpen && displayedSnapshot && (
         <WrapViewer
-          slides={withShareCardSlide(currentSlides, {
+          slides={withShareCardSlide(shownSlides, {
             name: activeTheme.houseName,
             themeKey: activeTheme.key,
           })}

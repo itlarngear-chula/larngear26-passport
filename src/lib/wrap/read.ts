@@ -1,5 +1,7 @@
 import { authDatabase } from "@/lib/auth/session";
 import type { MyWrapResponse, WrapSlide, WrapSnapshot } from "@/types/wrap";
+import { getWrapNumbers } from "./live-numbers";
+import { applyWrapNumbers } from "./numbers";
 
 const SNAPSHOT_CACHE_TTL_MS = 30_000;
 const snapshotCache = new Map<
@@ -107,11 +109,18 @@ export async function fetchMyWrap(
   };
   if (!isOpen) return { ...response, status: "not_open", house: houseSummary };
 
-  const snapshot = await fetchPublishedSnapshot(houseId, database);
+  const published = await fetchPublishedSnapshot(houseId, database);
+  if (!published) {
+    return { ...response, status: "not_published", house: houseSummary };
+  }
+  const numbers = await getWrapNumbers(houseId, database);
   return {
     ...response,
-    status: snapshot ? "ready" : "not_published",
+    status: "ready",
     house: houseSummary,
-    snapshot,
+    snapshot: {
+      ...published,
+      slides: applyWrapNumbers(published.slides, numbers),
+    },
   };
 }

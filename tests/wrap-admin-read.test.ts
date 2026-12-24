@@ -61,6 +61,32 @@ test("Admin Wrap reads require an Admin and return the current house snapshots",
           id ? houses.filter((row) => id === `eq.${row.id}`) : houses,
         );
       }
+      case "/rest/v1/rpc/read_wrap_house_stats":
+        return Response.json([
+          {
+            house_id: houseId,
+            house_name: "Basil",
+            message_count: 100,
+            camp_days: 4,
+          },
+          {
+            house_id: emptyHouseId,
+            house_name: "Other",
+            message_count: 36,
+            camp_days: 4,
+          },
+        ]);
+      case "/rest/v1/badge_house_totals":
+        return Response.json([{ house_id: houseId, unique_scans: 664 }]);
+      case "/rest/v1/rpc/read_wrap_gear_totals":
+        return Response.json([
+          {
+            house_id: houseId,
+            house_name: "Basil",
+            house_theme_key: "house-1",
+            total_gear: 208600,
+          },
+        ]);
       case "/rest/v1/wrap_snapshots": {
         const house = url.searchParams.get("house_id");
         const status = url.searchParams.get("status");
@@ -114,7 +140,11 @@ test("Admin Wrap reads require an Admin and return the current house snapshots",
   const houseWrap = await (await detail(houseId)).json();
   assert.equal(houseWrap.house.themeKey, "basil");
   assert.equal(houseWrap.draft.version, 3);
+  // Saved slides stay as they are; the live numbers come beside them.
   assert.deepEqual(houseWrap.draft.slides, slides);
+  assert.equal(houseWrap.numbers.points, 208600);
+  assert.equal(houseWrap.numbers.messages, 136);
+  assert.equal(houseWrap.numbers.badges, 664);
   assert.equal(houseWrap.published.publishedBy, "test-admin");
   const empty = await (await detail(emptyHouseId)).json();
   assert.equal(empty.draft, null);

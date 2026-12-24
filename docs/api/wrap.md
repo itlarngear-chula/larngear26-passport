@@ -105,6 +105,15 @@ house, the API also checks the current published snapshot metadata.
 Each server process can reuse the published snapshot payload by house for up
 to 30 seconds, provided its ID and update timestamp still match the current
 publication. Archiving or replacing it takes effect on the next read.
+
+The numbers on the `camp_intro`, `badges`, `game_score`, `leaderboard` and
+`house_messages` slides are read from the database when the Wrap is opened and
+replace the saved ones, so nobody has to publish again to update them. Each
+server process reuses them for up to 30 seconds. `game_score` is the house's
+total Gear on the leaderboard slide. `house_messages` counts the letters of the
+whole camp. If the numbers cannot be read, the last good read is used, then the
+saved numbers.
+
 The load-test concurrency and latency targets are pending agreement.
 
 ## Admin Wrap
@@ -117,12 +126,16 @@ Admin). Mutations require a same-origin request. Responses use
 | Endpoint                                       | Permission     | Success response                                                 |
 | ---------------------------------------------- | -------------- | ---------------------------------------------------------------- |
 | `GET /api/admin/wrap`                          | Admin session  | `{ settings, houses }` with latest draft and published summaries |
-| `GET /api/admin/wrap/:houseId`                 | Admin session  | `{ house, draft, published }` with full snapshots or null        |
+| `GET /api/admin/wrap/:houseId`                 | Admin session  | `{ house, draft, published, numbers }` (see below)               |
 | `POST /api/admin/wrap/generate`                | `wrap.edit`    | `{ snapshots }` with the new drafts                              |
 | `PATCH /api/admin/wrap/snapshots/:id`          | `wrap.edit`    | Updated draft snapshot                                           |
 | `POST /api/admin/wrap/snapshots/:id/publish`   | `wrap.publish` | Published snapshot                                               |
 | `POST /api/admin/wrap/snapshots/:id/unpublish` | `wrap.publish` | Archived snapshot                                                |
 | `PATCH /api/admin/wrap/settings`               | `wrap.publish` | `{ isOpen, opensAt }`                                            |
+
+`draft` and `published` are full snapshots as saved, or null. `numbers` holds
+the latest numbers campers see, or null when they cannot be read. The Admin
+page shows them locked.
 
 Generate accepts `{ houseId: "<uuid>" }` for one house, or `{ houseId: "all" }`
 (or an omitted house ID) for every house. An unknown house returns 404. The
@@ -132,6 +145,7 @@ draft gets a `wrap.generate` audit entry in the same transaction.
 Draft edits accept `{ slides: [...] }` with the original slide count, order,
 IDs, and types. The editable fields are `hidden`, the day count, badge and
 message counts, game points, and Staff letter `text` and `signoff`. The server
+still accepts saved numbers, but campers always see the latest ones. It
 compares the values with the stored draft, keeps existing overrides, and adds
 changed field names to `overriddenFields`. It ignores client-supplied override
 metadata.
