@@ -176,14 +176,15 @@ export function MemoriesPhotosEditor({
                   ไม่มีรูป
                 </div>
               )}
-              <input
-                type="text"
+              <textarea
+                rows={3}
                 maxLength={WRAP_PHOTO_CAPTION_MAX}
+                aria-label={`คำบรรยายรูปที่ ${index + 1}`}
                 placeholder="คำบรรยาย (ไม่บังคับ)"
                 disabled={disabled}
                 value={photo.caption}
                 onChange={(event) => {
-                  const caption = event.target.value;
+                  const caption = event.target.value.replace(/\n/g, " ");
                   onChange((current) =>
                     current.map((item, i) =>
                       i === index ? { ...item, caption } : item,
@@ -192,6 +193,17 @@ export function MemoriesPhotosEditor({
                 }}
                 className="text-body w-full rounded-md border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] px-2 py-1 text-xs text-[var(--admin-ink)] focus:border-[var(--admin-primary)] focus:outline-none disabled:opacity-60"
               />
+              <span
+                className={`text-right text-[11px] ${
+                  photo.caption.length >= WRAP_PHOTO_CAPTION_MAX
+                    ? "font-semibold text-[var(--admin-danger)]"
+                    : "text-[var(--admin-ink-muted)]"
+                }`}
+              >
+                {photo.caption.length}/{WRAP_PHOTO_CAPTION_MAX}
+                {photo.caption.length >= WRAP_PHOTO_CAPTION_MAX &&
+                  " เต็มแล้ว คำท้ายอาจขาด"}
+              </span>
               <FieldError
                 message={errors[`${slide.id}.photos.${index}.caption`]}
               />

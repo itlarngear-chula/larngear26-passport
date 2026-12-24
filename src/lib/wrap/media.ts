@@ -7,7 +7,8 @@ export const WRAP_MEDIA_BUCKET = "wrap-media";
 
 /** Photo slots on the memories slide. */
 export const WRAP_MEMORY_PHOTO_MAX = 6;
-export const WRAP_PHOTO_CAPTION_MAX = 60;
+/** Fits the polaroid in three lines; vowels and tone marks count too. */
+export const WRAP_PHOTO_CAPTION_MAX = 100;
 
 /** Largest photo the server takes; the editor resizes photos well below it. */
 export const WRAP_PHOTO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB

@@ -3,6 +3,7 @@
 
 import {
   type CSSProperties,
+  Fragment,
   type PointerEvent as ReactPointerEvent,
   useEffect,
   useRef,
@@ -499,12 +500,26 @@ function PhotoStack({
   );
 }
 
-/** Caption size by length (captions are up to 60 characters). */
+/** Caption size by length (captions are up to 100 characters). */
 function captionFontSize(caption: string): number {
   const length = Array.from(caption).length;
   if (length <= 20) return 22;
   if (length <= 34) return 18;
-  return 15;
+  if (length <= 60) return 15;
+  return 14;
+}
+
+/** Longest caption that surely fits three lines when broken at its spaces. */
+const PHRASED_CAPTION_MAX = 70;
+
+/**
+ * Splits a caption at its spaces so lines break between Thai phrases; the
+ * browser's own guess can cut a word such as "กลุ่ม" in half. Emoji and "ๆ"
+ * stay with the phrase before them. Longer captions fill the lines instead.
+ */
+function captionPhrases(caption: string): Array<string> {
+  if (Array.from(caption).length > PHRASED_CAPTION_MAX) return [caption];
+  return caption.trim().split(/\s+(?=\S{4})/u);
 }
 
 function Polaroid({
@@ -571,13 +586,23 @@ function Polaroid({
       >
         <span
           style={{
-            display: "-webkit-box",
-            WebkitBoxOrient: "vertical",
-            WebkitLineClamp: 3,
-            overflow: "hidden",
+            maxHeight: "100%",
+            // Even lines, so a long caption never leaves one word alone.
+            textWrap: "balance",
+            // Room for tone marks above and vowels below the lines.
+            padding: "3px 0",
           }}
         >
-          {caption || <span style={{ opacity: 0.45 }}>เร็ว ๆ นี้</span>}
+          {caption ? (
+            captionPhrases(caption).map((phrase, index) => (
+              <Fragment key={index}>
+                {index > 0 && " "}
+                <span style={{ display: "inline-block" }}>{phrase}</span>
+              </Fragment>
+            ))
+          ) : (
+            <span style={{ opacity: 0.45 }}>เร็ว ๆ นี้</span>
+          )}
         </span>
       </figcaption>
     </figure>
