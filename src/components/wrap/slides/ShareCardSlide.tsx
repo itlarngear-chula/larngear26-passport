@@ -7,7 +7,8 @@ import {
   loadShareCardFonts,
   renderShareCard,
   resolveShareCardFonts,
-  SHARE_CARD_HEIGHT,
+  SHARE_CARD_EXPORT_HEIGHT,
+  SHARE_CARD_EXPORT_WIDTH,
   SHARE_CARD_WIDTH,
 } from "@/lib/wrap/share-card-draw";
 import { pickRandomPhotos, shareCardFileName } from "@/lib/wrap/share-card";
@@ -34,11 +35,11 @@ type CardImage =
 
 const PREVIEW_HEIGHT = 468;
 const PREVIEW_WIDTH = Math.round(
-  (PREVIEW_HEIGHT * SHARE_CARD_WIDTH) / SHARE_CARD_HEIGHT,
+  (PREVIEW_HEIGHT * SHARE_CARD_EXPORT_WIDTH) / SHARE_CARD_EXPORT_HEIGHT,
 );
 const THUMB_HEIGHT = 96;
 const THUMB_WIDTH = Math.round(
-  (THUMB_HEIGHT * SHARE_CARD_WIDTH) / SHARE_CARD_HEIGHT,
+  (THUMB_HEIGHT * SHARE_CARD_EXPORT_WIDTH) / SHARE_CARD_EXPORT_HEIGHT,
 );
 
 /** iPhone and iPad (iPadOS reports itself as a Mac with touch). */

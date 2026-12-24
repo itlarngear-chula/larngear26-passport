@@ -499,6 +499,14 @@ function PhotoStack({
   );
 }
 
+/** Caption size by length (captions are up to 60 characters). */
+function captionFontSize(caption: string): number {
+  const length = Array.from(caption).length;
+  if (length <= 20) return 22;
+  if (length <= 34) return 18;
+  return 15;
+}
+
 function Polaroid({
   photo,
   hidden,
@@ -543,17 +551,34 @@ function Polaroid({
       ) : (
         <PhotoPlaceholder />
       )}
+      {/* A fixed-height caption: long captions get smaller, never taller, so
+          the polaroid never grows over the swipe hint below it. */}
       <figcaption
         style={{
+          height: 60,
+          padding: "0 4px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
           fontFamily: WRAP_FONT.sriracha,
           fontWeight: 400,
-          fontSize: 22,
+          fontSize: captionFontSize(caption),
           color: WRAP_COLORS.ink,
           textAlign: "center",
-          lineHeight: "60px",
+          lineHeight: 1.2,
         }}
       >
-        {caption || <span style={{ opacity: 0.45 }}>เร็ว ๆ นี้</span>}
+        <span
+          style={{
+            display: "-webkit-box",
+            WebkitBoxOrient: "vertical",
+            WebkitLineClamp: 3,
+            overflow: "hidden",
+          }}
+        >
+          {caption || <span style={{ opacity: 0.45 }}>เร็ว ๆ นี้</span>}
+        </span>
       </figcaption>
     </figure>
   );

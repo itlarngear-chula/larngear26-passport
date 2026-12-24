@@ -8,8 +8,18 @@ import type { WrapShareCardDesign, WrapShareCardSlide } from "@/types/wrap";
 
 export const SHARE_CARD_WIDTH = 402;
 export const SHARE_CARD_HEIGHT = 874;
-/** 1206x2622 px: sharp on 3x phone screens, well under iOS canvas limits. */
-export const SHARE_CARD_SCALE = 3;
+/**
+ * The saved PNG is an Instagram story: 1080x1920 (9:16). The design is drawn
+ * full height in the middle, and its background runs on into the side bands
+ * (see SHARE_CARD_BLEED), so the picture fills the story with no bars.
+ */
+export const SHARE_CARD_EXPORT_WIDTH = 1080;
+export const SHARE_CARD_EXPORT_HEIGHT = 1920;
+const SHARE_CARD_SCALE = SHARE_CARD_EXPORT_HEIGHT / SHARE_CARD_HEIGHT;
+/** Design units the background reaches past each side of the design. */
+export const SHARE_CARD_BLEED = Math.ceil(
+  (SHARE_CARD_EXPORT_WIDTH / SHARE_CARD_SCALE - SHARE_CARD_WIDTH) / 2,
+);
 
 /**
  * How many memory photos each design shows. With fewer uploads, the photos
@@ -270,11 +280,22 @@ function sparkle(
   ctx.restore();
 }
 
+/** Fills the whole story, side bands included, with the current fillStyle. */
+function fillBackground(ctx: Ctx) {
+  ctx.fillRect(
+    -SHARE_CARD_BLEED,
+    0,
+    SHARE_CARD_WIDTH + 2 * SHARE_CARD_BLEED,
+    SHARE_CARD_HEIGHT,
+  );
+}
+
 function starDots(ctx: Ctx, seed: number, count: number) {
   const random = seeded(seed);
   ctx.save();
   for (let index = 0; index < count; index += 1) {
-    const x = random() * SHARE_CARD_WIDTH;
+    const x =
+      -SHARE_CARD_BLEED + random() * (SHARE_CARD_WIDTH + 2 * SHARE_CARD_BLEED);
     const y = random() * SHARE_CARD_HEIGHT;
     const r = 0.5 + random() * 1.2;
     ctx.globalAlpha = 0.25 + random() * 0.55;
@@ -703,7 +724,6 @@ function drawStarsCard(
   fonts: ShareCardFonts,
   images: ShareCardImages,
 ) {
-  const W = SHARE_CARD_WIDTH;
   const H = SHARE_CARD_HEIGHT;
   const house = slide.houseName;
 
@@ -712,17 +732,17 @@ function drawStarsCard(
   sky.addColorStop(0.5, "#2C2A6D");
   sky.addColorStop(1, "#3A3A8E");
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
+  fillBackground(ctx);
   const haze = ctx.createRadialGradient(201, 560, 10, 201, 560, 300);
   haze.addColorStop(0, "rgba(125,95,165,.55)");
   haze.addColorStop(1, "rgba(125,95,165,0)");
   ctx.fillStyle = haze;
-  ctx.fillRect(0, 0, W, H);
+  fillBackground(ctx);
   const halo = ctx.createRadialGradient(201, 170, 10, 201, 170, 210);
   halo.addColorStop(0, "rgba(150,140,230,.35)");
   halo.addColorStop(1, "rgba(150,140,230,0)");
   ctx.fillStyle = halo;
-  ctx.fillRect(0, 0, W, H);
+  fillBackground(ctx);
   starDots(ctx, 15, 46);
 
   const [constellationA, constellationB] = images.constellations;
@@ -1034,7 +1054,6 @@ function drawScrapbookCard(
   images: ShareCardImages,
   scale: number,
 ) {
-  const W = SHARE_CARD_WIDTH;
   const H = SHARE_CARD_HEIGHT;
   const house = slide.houseName;
 
@@ -1042,7 +1061,7 @@ function drawScrapbookCard(
   sky.addColorStop(0, "#2A2E73");
   sky.addColorStop(1, "#22265F");
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
+  fillBackground(ctx);
   starDots(ctx, 26, 24);
   const [constellationA, constellationB] = images.constellations;
   constellation(ctx, constellationA, -10, 110, 120, 0.3);
@@ -1561,7 +1580,6 @@ function drawCardsCard(
   fonts: ShareCardFonts,
   images: ShareCardImages,
 ) {
-  const W = SHARE_CARD_WIDTH;
   const H = SHARE_CARD_HEIGHT;
   const house = slide.houseName;
   const [starCreatures, sheep, cat, dolphins] = DESIGN_MASCOTS.cards.map(
@@ -1573,12 +1591,12 @@ function drawCardsCard(
   sky.addColorStop(0.55, "#2B296B");
   sky.addColorStop(1, "#45408F");
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
+  fillBackground(ctx);
   const halo = ctx.createRadialGradient(201, 80, 10, 201, 80, 220);
   halo.addColorStop(0, "rgba(150,140,230,.3)");
   halo.addColorStop(1, "rgba(150,140,230,0)");
   ctx.fillStyle = halo;
-  ctx.fillRect(0, 0, W, H);
+  fillBackground(ctx);
   starDots(ctx, 41, 40);
   sparkle(ctx, 357, 64, 7, "#E8D27A", 6);
   sparkle(ctx, 29, 117, 6, "#8EFDEA", 6);
@@ -1822,10 +1840,11 @@ function paint(
   scale: number,
 ): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.width = SHARE_CARD_WIDTH * scale;
-  canvas.height = SHARE_CARD_HEIGHT * scale;
+  canvas.width = SHARE_CARD_EXPORT_WIDTH;
+  canvas.height = SHARE_CARD_EXPORT_HEIGHT;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas is not available");
+  ctx.translate((SHARE_CARD_EXPORT_WIDTH - SHARE_CARD_WIDTH * scale) / 2, 0);
   ctx.scale(scale, scale);
   if (design === "stars") drawStarsCard(ctx, slide, fonts, images);
   else if (design === "scrapbook")
@@ -1857,8 +1876,8 @@ export async function renderShareCard(
   slide: WrapShareCardSlide,
   fonts: ShareCardFonts,
   photoUrls: ReadonlyArray<string>,
-  scale = SHARE_CARD_SCALE,
 ): Promise<Blob> {
+  const scale = SHARE_CARD_SCALE;
   const mascotKeys = DESIGN_MASCOTS[design];
   const [house, photos, mascots, constellations] = await Promise.all([
     loadImage(
