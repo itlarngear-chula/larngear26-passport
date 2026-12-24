@@ -620,8 +620,10 @@ export function WrapViewer({
       className="fixed inset-0 z-40 flex items-center justify-center select-none focus:outline-none sm:p-4"
       style={{ backgroundColor: "#060714" }}
     >
+      {/* touch-callout: on iPhone, holding a picture to pause must not open the
+          "save image" menu, which also cancels the swipe. */}
       <div
-        className="relative h-dvh w-full touch-none overflow-hidden sm:h-[min(92dvh,874px)] sm:w-[min(402px,calc(92dvh*402/874))] sm:rounded-3xl sm:shadow-2xl"
+        className="relative h-dvh w-full touch-none overflow-hidden [-webkit-touch-callout:none] sm:h-[min(92dvh,874px)] sm:w-[min(402px,calc(92dvh*402/874))] sm:rounded-3xl sm:shadow-2xl"
         style={{
           backgroundColor: theme.background,
           color: theme.text,
