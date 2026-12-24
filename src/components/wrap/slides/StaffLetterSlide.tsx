@@ -25,7 +25,13 @@ const PAPER = { left: 35.8, top: 96, width: 334.7, height: 440 } as const;
 /** 16:9 video frame centred on the visible part of the paper. */
 const VIDEO = { left: 52, top: 176, width: 302, height: 170 } as const;
 
-function StaffVideo({ videoUrl }: { videoUrl: string | null }) {
+function StaffVideo({
+  videoUrl,
+  posterUrl,
+}: {
+  videoUrl: string | null;
+  posterUrl: string | null;
+}) {
   const frame = {
     position: "absolute",
     left: VIDEO.left,
@@ -42,6 +48,8 @@ function StaffVideo({ videoUrl }: { videoUrl: string | null }) {
     return (
       <video
         src={videoUrl}
+        // iPhones load nothing until play, so show a frame instead of black.
+        poster={posterUrl ?? undefined}
         controls
         playsInline
         preload="metadata"
@@ -366,7 +374,10 @@ export function StaffLetterSlide({
               background: "linear-gradient(180deg,#FFF8EA,#FFF1D6)",
             }}
           />
-          <StaffVideo videoUrl={slide.videoUrl ?? null} />
+          <StaffVideo
+            videoUrl={slide.videoUrl ?? null}
+            posterUrl={slide.posterUrl ?? null}
+          />
           <SoftStar left={60} top={104} size={15} color={MINT} />
           <Heart left={330} top={104} size={16} color={ROSE} />
         </div>

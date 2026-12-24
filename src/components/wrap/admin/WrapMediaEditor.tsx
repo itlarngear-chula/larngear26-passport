@@ -5,11 +5,18 @@ import { adminUploadWrapPhoto, adminUploadWrapVideo } from "@/lib/api/wrap";
 import {
   WRAP_MEMORY_PHOTO_MAX,
   WRAP_PHOTO_CAPTION_MAX,
-  WRAP_PHOTO_MAX_BYTES,
   WRAP_PHOTO_MIMES,
+  WRAP_PHOTO_SOURCE_MAX_BYTES,
   WRAP_VIDEO_MAX_BYTES,
-  WRAP_VIDEO_MIMES,
+  isWrapPhotoPickType,
+  wrapVideoContentType,
 } from "@/lib/wrap/media";
+import { captureVideoPoster, resizeWrapPhoto } from "@/lib/wrap/media-browser";
+import {
+  detectVideoCodec,
+  fileByteReader,
+  wrapVideoCodecProblem,
+} from "@/lib/wrap/video-codec";
 import {
   getWrapErrorMessage,
   type WrapMemoriesSlide,
@@ -67,13 +74,13 @@ export function MemoriesPhotosEditor({
       problems.push(`ใส่ได้สูงสุด ${WRAP_MEMORY_PHOTO_MAX} รูป`);
     }
     const accepted = files.slice(0, Math.max(freeSlots, 0)).filter((file) => {
-      if (!(WRAP_PHOTO_MIMES as ReadonlyArray<string>).includes(file.type)) {
+      if (!isWrapPhotoPickType(file.type)) {
         problems.push(`${file.name}: ใช้ได้เฉพาะ JPEG, PNG หรือ WebP`);
         return false;
       }
-      if (file.size > WRAP_PHOTO_MAX_BYTES) {
+      if (file.size > WRAP_PHOTO_SOURCE_MAX_BYTES) {
         problems.push(
-          `${file.name}: ไฟล์ใหญ่เกิน ${megabytes(WRAP_PHOTO_MAX_BYTES)}`,
+          `${file.name}: ไฟล์ใหญ่เกิน ${megabytes(WRAP_PHOTO_SOURCE_MAX_BYTES)}`,
         );
         return false;
       }
@@ -86,8 +93,17 @@ export function MemoriesPhotosEditor({
     setUploading((count) => count + accepted.length);
     await Promise.all(
       accepted.map(async (file) => {
+        let resized: File;
         try {
-          const imageUrl = await adminUploadWrapPhoto(houseId, file);
+          // About 200 KB instead of several MB, so it loads fast on slow data.
+          resized = await resizeWrapPhoto(file);
+        } catch {
+          setUploadError(`${file.name}: เปิดรูปนี้ไม่ได้ ลองเลือกรูป JPEG`);
+          setUploading((count) => count - 1);
+          return;
+        }
+        try {
+          const imageUrl = await adminUploadWrapPhoto(houseId, resized);
           onChange((current) =>
             current.length < WRAP_MEMORY_PHOTO_MAX
               ? [...current, { imageUrl, caption: "" }]
@@ -138,7 +154,8 @@ export function MemoriesPhotosEditor({
       {photos.length === 0 ? (
         <p className={HINT}>
           ยังไม่มีรูป น้อง ๆ จะเห็นกรอบรูปเปล่าจนกว่าจะเพิ่มรูป (JPEG, PNG, WebP
-          ไม่เกิน {megabytes(WRAP_PHOTO_MAX_BYTES)})
+          ไม่เกิน {megabytes(WRAP_PHOTO_SOURCE_MAX_BYTES)}
+          ระบบย่อรูปให้อัตโนมัติก่อนอัปโหลด)
         </p>
       ) : (
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -229,7 +246,10 @@ interface StaffVideoEditorProps {
   slide: WrapStaffLetterSlide;
   disabled: boolean;
   errors: SlideValidationErrors;
-  onChange: (videoUrl: string | null) => void;
+  onChange: (video: {
+    videoUrl: string | null;
+    posterUrl: string | null;
+  }) => void;
 }
 
 /** Upload, replace or remove the video inside the Staff letter. */
@@ -244,24 +264,44 @@ export function StaffVideoEditor({
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const videoUrl = slide.videoUrl ?? null;
+  const posterUrl = slide.posterUrl ?? null;
 
   const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!(WRAP_VIDEO_MIMES as ReadonlyArray<string>).includes(file.type)) {
-      setUploadError("ใช้ได้เฉพาะไฟล์ MP4, WebM หรือ MOV");
+    const contentType = wrapVideoContentType(file.type, file.name);
+    if (!contentType) {
+      setUploadError("ใช้ได้เฉพาะไฟล์ MP4 หรือ MOV");
       return;
     }
     if (file.size > WRAP_VIDEO_MAX_BYTES) {
-      setUploadError(`ไฟล์ใหญ่เกิน ${megabytes(WRAP_VIDEO_MAX_BYTES)}`);
+      setUploadError(
+        `ไฟล์ใหญ่เกิน ${megabytes(WRAP_VIDEO_MAX_BYTES)} ลอง export เป็น 720p หรือตัดให้สั้นลง`,
+      );
       return;
     }
 
     setUploadError(null);
     setUploading(true);
     try {
-      onChange(await adminUploadWrapVideo(houseId, file));
+      // Only H.264 plays on every iPhone and Android phone.
+      const problem = wrapVideoCodecProblem(
+        await detectVideoCodec(fileByteReader(file), file.size),
+      );
+      if (problem) {
+        setUploadError(problem);
+        return;
+      }
+      const [uploadedVideo, poster] = await Promise.all([
+        adminUploadWrapVideo(houseId, file, contentType),
+        captureVideoPoster(file),
+      ]);
+      // A missing cover only means a plain frame before play.
+      const uploadedPoster = poster
+        ? await adminUploadWrapPhoto(houseId, poster).catch(() => null)
+        : null;
+      onChange({ videoUrl: uploadedVideo, posterUrl: uploadedPoster });
     } catch (error) {
       setUploadError(getWrapErrorMessage(error));
     } finally {
@@ -277,6 +317,7 @@ export function StaffVideoEditor({
       {videoUrl ? (
         <video
           src={videoUrl}
+          poster={posterUrl ?? undefined}
           controls
           playsInline
           preload="metadata"
@@ -284,8 +325,9 @@ export function StaffVideoEditor({
         />
       ) : (
         <p className={HINT}>
-          ยังไม่มีวิดีโอ น้อง ๆ จะเห็นกรอบวิดีโอเปล่า (MP4, WebM, MOV ไม่เกิน{" "}
-          {megabytes(WRAP_VIDEO_MAX_BYTES)})
+          ยังไม่มีวิดีโอ น้อง ๆ จะเห็นกรอบวิดีโอเปล่า (MP4 หรือ MOV แบบ H.264
+          ไม่เกิน {megabytes(WRAP_VIDEO_MAX_BYTES)} แนะนำ 720p ยาวไม่เกิน 1–2
+          นาที ให้เปิดได้ทั้ง iPhone และ Android)
         </p>
       )}
       <div className="flex gap-2">
@@ -296,7 +338,7 @@ export function StaffVideoEditor({
           onClick={() => inputRef.current?.click()}
         >
           {uploading
-            ? "กำลังอัปโหลด…"
+            ? "กำลังตรวจและอัปโหลด…"
             : videoUrl
               ? "เปลี่ยนวิดีโอ"
               : "+ อัปโหลดวิดีโอ"}
@@ -306,7 +348,7 @@ export function StaffVideoEditor({
             type="button"
             className={BUTTON}
             disabled={disabled || uploading}
-            onClick={() => onChange(null)}
+            onClick={() => onChange({ videoUrl: null, posterUrl: null })}
           >
             ลบวิดีโอ
           </button>
@@ -314,7 +356,7 @@ export function StaffVideoEditor({
         <input
           ref={inputRef}
           type="file"
-          accept={WRAP_VIDEO_MIMES.join(",")}
+          accept="video/mp4,video/quicktime,.mp4,.mov,.m4v"
           hidden
           onChange={handleFile}
         />

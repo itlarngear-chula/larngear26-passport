@@ -22,6 +22,7 @@ interface WrapStats extends WrapHouseStats {
 interface WrapGearTotal {
   house_id: string;
   house_name: string;
+  house_theme_key: string | null;
   total_gear: number | string;
 }
 
@@ -33,6 +34,7 @@ export function buildWrapLeaderboard(
   return totals.map((total) => ({
     houseId: total.house_id,
     houseName: total.house_name,
+    themeKey: total.house_theme_key,
     // bigint arrives as a number or, past 2^53, a string.
     points: Number(total.total_gear),
     isMine: total.house_id === houseId,

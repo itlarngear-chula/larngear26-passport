@@ -946,10 +946,10 @@ export function AdminWrapPanel({ onNotify }: AdminWrapPanelProps) {
                                 slide={slide}
                                 disabled={!isEditingDraft}
                                 errors={validationErrors}
-                                onChange={(videoUrl) =>
+                                onChange={(video) =>
                                   updateSlideAt(index, (prev) =>
                                     prev.type === "staff_letter"
-                                      ? { ...prev, videoUrl }
+                                      ? { ...prev, ...video }
                                       : prev,
                                   )
                                 }

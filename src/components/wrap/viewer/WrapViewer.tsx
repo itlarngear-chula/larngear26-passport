@@ -13,7 +13,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type WheelEvent as ReactWheelEvent,
 } from "react";
-import { preloadWrapSlideAssets } from "@/lib/api/wrap";
+import { preloadEarlyWrapAssets, preloadWrapSlideAssets } from "@/lib/api/wrap";
 import type { HouseTheme, KnownWrapSlide, WrapSlide } from "@/types/wrap";
 import { DefaultSlideFallback } from "./DefaultSlideFallback";
 import type { WrapSlideRegistry, WrapSlideRenderProps } from "./types";
@@ -299,6 +299,11 @@ export function WrapViewer({
     },
     [currentSlide],
   );
+
+  // Start the uploaded photos early so slow connections have them in time.
+  useEffect(() => {
+    preloadEarlyWrapAssets(slides);
+  }, [slides]);
 
   // Preload next slide assets
   useEffect(() => {

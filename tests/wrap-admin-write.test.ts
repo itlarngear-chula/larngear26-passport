@@ -95,6 +95,7 @@ mock.module("@/lib/auth/session", {
             data: [snapshotId, adminId].map((house_id) => ({
               house_id,
               house_name: "House",
+              house_theme_key: null,
               total_gear: 0,
             })),
           });
