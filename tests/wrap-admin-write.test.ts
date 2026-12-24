@@ -60,7 +60,7 @@ mock.module("@/lib/auth/session", {
   namedExports: {
     authDatabase: () => ({
       from: () => ({
-        select: () => ({ in: async () => ({ data: [], error: null }) }),
+        select: async () => ({ data: [], error: null }),
       }),
       rpc: (name: string, args: Record<string, unknown>) => {
         if (name === "update_wrap_settings") {

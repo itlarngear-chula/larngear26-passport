@@ -6,6 +6,7 @@ import type {
   WrapSlide,
   WrapSnapshot,
 } from "@/types/wrap";
+import { getWrapNumbers } from "./live-numbers";
 
 const HOUSE_COLUMNS = "id,name,color,theme_key";
 const SNAPSHOT_SUMMARY_COLUMNS =
@@ -115,7 +116,7 @@ export async function fetchAdminHouseWrap(
   houseId: string,
   database = authDatabase(),
 ): Promise<AdminHouseWrapDetail | null> {
-  const [house, draft, published] = await Promise.all([
+  const [house, draft, published, numbers] = await Promise.all([
     database
       .from("houses")
       .select(HOUSE_COLUMNS)
@@ -135,6 +136,7 @@ export async function fetchAdminHouseWrap(
       .eq("house_id", houseId)
       .eq("status", "published")
       .maybeSingle(),
+    getWrapNumbers(houseId, database),
   ]);
 
   if (house.error || draft.error || published.error) {
@@ -146,5 +148,6 @@ export async function fetchAdminHouseWrap(
     house: mapHouse(house.data),
     draft: draft.data ? mapSnapshot(draft.data) : null,
     published: published.data ? mapSnapshot(published.data) : null,
+    numbers,
   };
 }

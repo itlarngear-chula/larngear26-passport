@@ -5,6 +5,8 @@ import type {
   HouseTheme,
   MyWrapResponse,
   WrapHouseSummary,
+  WrapLeaderboardEntry,
+  WrapNumbers,
   WrapSlide,
   WrapSnapshot,
 } from "@/types/wrap";
@@ -178,6 +180,34 @@ const HOUSE_STATS_SEED: ReadonlyArray<{
   { badges: 562, points: 192450, messages: 141 },
 ];
 
+function createMockLeaderboard(
+  house: WrapHouseSummary,
+): Array<WrapLeaderboardEntry> {
+  return MOCK_WRAP_HOUSES.map((other, otherIndex) => ({
+    houseId: other.id,
+    houseName: other.name,
+    // Real houses use theme keys house-1..house-8 (same order).
+    themeKey: `house-${otherIndex + 1}`,
+    points: HOUSE_STATS_SEED[otherIndex]?.points ?? 0,
+    isMine: other.id === house.id,
+  }));
+}
+
+/** Live numbers for the admin page; letters are the camp total. */
+function createMockWrapNumbers(
+  house: WrapHouseSummary,
+  houseIndex: number,
+): WrapNumbers {
+  const stats = HOUSE_STATS_SEED[houseIndex] ?? HOUSE_STATS_SEED[0];
+  return {
+    days: 4,
+    badges: stats.badges,
+    points: stats.points,
+    messages: HOUSE_STATS_SEED.reduce((sum, seed) => sum + seed.messages, 0),
+    leaderboard: createMockLeaderboard(house),
+  };
+}
+
 const DEFAULT_STAFF_LETTER_TEXT = WRAP_PLACEHOLDERS.staffLetterText;
 
 export function createMockHouseSlides(
@@ -218,14 +248,7 @@ export function createMockHouseSlides(
       id: `slide-${houseIndex + 1}-leaderboard`,
       type: "leaderboard",
       title: "Leaderboard",
-      entries: MOCK_WRAP_HOUSES.map((other, otherIndex) => ({
-        houseId: other.id,
-        houseName: other.name,
-        // Real houses use theme keys house-1..house-8 (same order).
-        themeKey: `house-${otherIndex + 1}`,
-        points: HOUSE_STATS_SEED[otherIndex]?.points ?? 0,
-        isMine: other.id === house.id,
-      })),
+      entries: createMockLeaderboard(house),
     },
     {
       id: `slide-${houseIndex + 1}-memories`,
@@ -402,6 +425,7 @@ export function createInitialMockAdminState(): MockWrapAdminStore {
           : null,
       draft:
         index === 5 ? createMockHouseSnapshot(house, index, "draft", 1) : null,
+      numbers: createMockWrapNumbers(house, index),
     });
   }
 
