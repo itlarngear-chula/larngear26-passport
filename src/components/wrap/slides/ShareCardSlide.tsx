@@ -137,7 +137,7 @@ export function ShareCardSlide({
     let cancelled = false;
     const urls: Array<string> = [];
     // A new random pick of the uploaded house photos each time.
-    const photos = pickRandomPhotos(slide.photoUrls, 3);
+    const photos = pickRandomPhotos(slide.photoUrls, 6);
 
     void (async () => {
       const fonts = resolveShareCardFonts(probe);

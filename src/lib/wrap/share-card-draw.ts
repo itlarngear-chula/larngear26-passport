@@ -11,12 +11,37 @@ export const SHARE_CARD_HEIGHT = 874;
 /** 1206x2622 px: sharp on 3x phone screens, well under iOS canvas limits. */
 export const SHARE_CARD_SCALE = 3;
 
-/** How many memory photos each design shows. */
+/**
+ * How many memory photos each design shows. With fewer uploads, the photos
+ * repeat (see photoAt) so no picture spot is left empty.
+ */
 export const SHARE_CARD_PHOTO_SLOTS: Record<WrapShareCardDesign, number> = {
-  stars: 3,
+  stars: 6,
   scrapbook: 1,
-  cards: 3,
+  cards: 4,
 };
+
+/** Photo for picture spot `index`, cycling through the photos that loaded. */
+function photoAt(
+  images: { photos: Array<HTMLImageElement | null> },
+  index: number,
+): HTMLImageElement | null {
+  const loaded = images.photos.filter(
+    (photo): photo is HTMLImageElement => photo !== null,
+  );
+  return loaded.length ? loaded[index % loaded.length] : null;
+}
+
+/** A photo cropped to fill a circle (the circle path is already clipped). */
+function circlePhoto(
+  ctx: CanvasRenderingContext2D,
+  photo: HTMLImageElement,
+  cx: number,
+  cy: number,
+  r: number,
+) {
+  coverImage(ctx, photo, cx - r, cy - r, r * 2, r * 2);
+}
 
 export interface ShareCardFonts {
   kanit: string;
@@ -498,6 +523,7 @@ interface FanCard {
   value: string;
   lines: [string, string];
   mascot?: HTMLImageElement | null;
+  photo?: HTMLImageElement | null;
 }
 
 const FAN_W = 125;
@@ -546,7 +572,8 @@ function fanSideCard(
   ctx.fill();
   ctx.save();
   ctx.clip();
-  mascot(ctx, card.mascot, 0, cy + 2, 66);
+  if (card.photo) circlePhoto(ctx, card.photo, 0, cy, 40);
+  else mascot(ctx, card.mascot, 0, cy + 2, 66);
   ctx.restore();
   ctx.lineWidth = 3;
   ctx.strokeStyle = "#F6F2FF";
@@ -738,33 +765,6 @@ function drawStarsCard(
   const [sheep, starCreatures, crab, dolphins] = DESIGN_MASCOTS.stars.map(
     (key) => images.mascots[key],
   );
-  const left: Array<FanCard> = [];
-  const right: Array<FanCard> = [];
-  if (slide.days !== null)
-    left.push({
-      value: fmt(slide.days),
-      lines: ["วันที่อยู่", "ด้วยกัน"],
-      mascot: sheep,
-    });
-  if (slide.badges !== null)
-    left.push({
-      value: fmt(slide.badges),
-      lines: ["badges", "ที่ได้"],
-      mascot: starCreatures,
-    });
-  if (slide.passportEarned !== null && slide.passportTotal !== null)
-    right.push({
-      value: fmt(slide.passportEarned),
-      lines: [`จาก ${slide.passportTotal}`, "แสตมป์"],
-      mascot: crab,
-    });
-  if (slide.letters !== null)
-    right.push({
-      value: fmt(slide.letters),
-      lines: ["จดหมาย", "บนต้นไม้"],
-      mascot: dolphins,
-    });
-
   let center: FanCard | null = null;
   if (slide.rank !== null) {
     center = {
@@ -777,6 +777,48 @@ function drawStarsCard(
   } else if (slide.gamePoints !== null) {
     center = { value: fmt(slide.gamePoints), lines: ["คะแนน", "มินิเกม"] };
   }
+
+  // Always four side cards: when a number is missing (no passport in the
+  // admin preview, a hidden slide), the next stat takes its place.
+  const pool: Array<FanCard> = [];
+  if (slide.days !== null)
+    pool.push({
+      value: fmt(slide.days),
+      lines: ["วันที่อยู่", "ด้วยกัน"],
+      mascot: sheep,
+    });
+  if (slide.badges !== null)
+    pool.push({
+      value: fmt(slide.badges),
+      lines: ["badges", "ที่ได้"],
+      mascot: starCreatures,
+    });
+  if (slide.passportEarned !== null && slide.passportTotal !== null)
+    pool.push({
+      value: fmt(slide.passportEarned),
+      lines: [`จาก ${slide.passportTotal}`, "แสตมป์"],
+      mascot: crab,
+    });
+  if (slide.letters !== null)
+    pool.push({
+      value: fmt(slide.letters),
+      lines: ["จดหมาย", "บนต้นไม้"],
+      mascot: dolphins,
+    });
+  if (slide.gamePoints !== null && slide.rank !== null)
+    pool.push({
+      value: fmt(slide.gamePoints),
+      lines: ["คะแนน", "มินิเกม"],
+      mascot: crab,
+    });
+  pool.push({ value: "∞", lines: ["ความ", "ทรงจำ"], mascot: sheep });
+  const sideCards = pool.slice(0, 4).map((card, index) => ({
+    ...card,
+    // The polaroids use photos 0-2; the circles use the next ones.
+    photo: photoAt(images, 3 + index),
+  }));
+  const left = sideCards.slice(0, 2);
+  const right = sideCards.slice(2);
 
   const fanY = 388;
   const place = (k: number) => ({
@@ -807,7 +849,9 @@ function drawStarsCard(
   }
 
   // Three polaroids of house memories (the middle one on top).
-  const [photoA, photoB, photoC] = images.photos;
+  const [photoA, photoB, photoC] = [0, 1, 2].map((index) =>
+    photoAt(images, index),
+  );
   at(ctx, 72, 642, -5, () =>
     polaroid(
       ctx,
@@ -1283,7 +1327,7 @@ function drawScrapbookCard(
     polaroid(
       ctx,
       fonts,
-      images.photos[0] ?? null,
+      photoAt(images, 0),
       156,
       188,
       134,
@@ -1609,7 +1653,11 @@ function drawCardsCard(
       h: 232,
       r: 46,
       spine: "LARNGEAR WRAP 26",
-      picture: (cx, cy, r) => mascot(ctx, starCreatures, cx, cy + 2, r * 1.6),
+      picture: (cx, cy, r) => {
+        const photo = photoAt(images, 3);
+        if (photo) circlePhoto(ctx, photo, cx, cy, r);
+        else mascot(ctx, starCreatures, cx, cy + 2, r * 1.6);
+      },
       body: (x, y) => {
         numberWithUnit(
           ctx,
@@ -1623,17 +1671,21 @@ function drawCardsCard(
           132,
         );
         cardRule(ctx, x, y + 162, 140);
-        label("พาสปอร์ต", x, y + 182);
-        label("เหลืออีก", x + 86, y + 182);
-        small(
-          slide.passportEarned !== null && slide.passportTotal !== null
-            ? `${slide.passportEarned}/${slide.passportTotal}`
-            : "–",
-          x,
-          y + 207,
-          80,
-        );
-        small(dash(left), x + 86, y + 207, 54);
+        if (slide.passportEarned !== null && slide.passportTotal !== null) {
+          label("พาสปอร์ต", x, y + 182);
+          label("เหลืออีก", x + 86, y + 182);
+          small(
+            `${slide.passportEarned}/${slide.passportTotal}`,
+            x,
+            y + 207,
+            80,
+          );
+          small(dash(left), x + 86, y + 207, 54);
+        } else {
+          // No passport (e.g. the admin preview): the mini-game score instead.
+          label("คะแนนมินิเกม", x, y + 182);
+          small(dash(slide.gamePoints), x, y + 207, 132);
+        }
       },
     }),
   );
@@ -1675,7 +1727,9 @@ function drawCardsCard(
         },
       }),
     );
-  const [photoA, photoB, photoC] = images.photos;
+  const [photoA, photoB, photoC] = [0, 1, 2].map((index) =>
+    photoAt(images, index),
+  );
   smallCard(
     72,
     466,
