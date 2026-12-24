@@ -102,6 +102,37 @@
 .wi-letter {
   rotate: -2deg;
 }
+/* The flag of the house on its rod. */
+.wi-rod {
+  background: linear-gradient(#d79a63, #8f5630);
+  box-shadow: 0 1px 2px rgba(6, 7, 20, 0.35);
+}
+.wi-flag-shadow {
+  filter: drop-shadow(0 3px 4px rgba(6, 7, 20, 0.35));
+}
+.wi-cloth {
+  transform-origin: 50% 0;
+}
+.wi-cloth-folds::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(6, 7, 20, 0.22),
+    rgba(255, 255, 255, 0.16) 24%,
+    rgba(6, 7, 20, 0.14) 50%,
+    rgba(255, 255, 255, 0.18) 74%,
+    rgba(6, 7, 20, 0.2)
+  );
+}
+.wi-stamp {
+  rotate: 5deg;
+}
+.wi-postmark {
+  rotate: -9deg;
+  opacity: 0.75;
+}
 /* Punched edge of a postage stamp. */
 .wi-stamp {
   -webkit-mask: radial-gradient(circle, #0000 2.2px, #000 2.6px) -4px -4px / 8px
@@ -112,7 +143,29 @@
       no-repeat;
 }
 
+/* Hangs from its string, so it swings around the eyelet. */
+.wi-tag {
+  rotate: -2deg;
+  transform-origin: 108px -8px;
+  transition: scale 0.15s;
+}
+.wi-tag:active {
+  scale: 0.96;
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .wi-cloth {
+    animation: wi-cloth 2.6s ease-in-out infinite;
+  }
+  .wi-stamp {
+    animation: wi-press 0.35s cubic-bezier(0.3, 0, 0.6, 1) 2s both;
+  }
+  .wi-postmark {
+    animation: wi-postmark 0.3s cubic-bezier(0.5, 0, 0.8, 0.6) 2.5s both;
+  }
+  .wi-tag {
+    animation: wi-swing 3.2s ease-in-out 2.2s infinite;
+  }
   .wi-ticket {
     animation: wi-nudge 5s ease-in-out 1.5s infinite;
   }
@@ -137,6 +190,39 @@
   }
   .wi-actions {
     animation: wi-fade-up 0.5s ease-out 1.6s both;
+  }
+}
+@keyframes wi-cloth {
+  0%,
+  100% {
+    transform: rotate(-1.7deg);
+  }
+  50% {
+    transform: rotate(1.7deg);
+  }
+}
+@keyframes wi-press {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(12deg);
+  }
+}
+@keyframes wi-postmark {
+  from {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+@keyframes wi-swing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(2.5deg);
+  }
+  70% {
+    transform: rotate(-1.5deg);
   }
 }
 @keyframes wi-nudge {
