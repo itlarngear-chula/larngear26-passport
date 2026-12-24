@@ -130,8 +130,18 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
             return gearError
               ? Response.json({ code: "42501" }, { status: 403 })
               : Response.json([
-                  { house_id: "house-b", house_name: "B", total_gear: 187890 },
-                  { house_id: "house-a", house_name: "A", total_gear: 159800 },
+                  {
+                    house_id: "house-b",
+                    house_name: "B",
+                    house_theme_key: "house-2",
+                    total_gear: 187890,
+                  },
+                  {
+                    house_id: "house-a",
+                    house_name: "A",
+                    house_theme_key: null,
+                    total_gear: 159800,
+                  },
                 ]);
           case "/rest/v1/rpc/generate_admin_wrap_drafts": {
             saves += 1;
@@ -182,6 +192,10 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
     boards.map((entries) => entries?.find((entry) => entry.isMine)?.houseId),
     ["house-a", "house-b"],
   );
+  assert.deepEqual(
+    boards[0]?.map((entry) => entry.themeKey),
+    ["house-2", null],
+  );
   gearError = true;
   await assert.rejects(counts(), /Could not read Wrap Gear totals/);
   gearError = false;
@@ -196,14 +210,37 @@ test("Wrap leaderboard keeps the database order and reads bigint strings", () =>
   assert.deepEqual(
     buildWrapLeaderboard(
       [
-        { house_id: "a", house_name: "บาบูน", total_gear: "192450" },
-        { house_id: "b", house_name: "บาซิล", total_gear: 187890 },
+        {
+          house_id: "a",
+          house_name: "บาบูน",
+          house_theme_key: "house-8",
+          total_gear: "192450",
+        },
+        {
+          house_id: "b",
+          house_name: "บาซิล",
+          house_theme_key: null,
+          total_gear: 187890,
+        },
       ],
       "b",
     ),
     [
-      { houseId: "a", houseName: "บาบูน", points: 192450, isMine: false },
-      { houseId: "b", houseName: "บาซิล", points: 187890, isMine: true },
+      {
+        houseId: "a",
+        houseName: "บาบูน",
+        themeKey: "house-8",
+        points: 192450,
+        isMine: false,
+      },
+      // A house without a theme key falls back to the sparkle avatar.
+      {
+        houseId: "b",
+        houseName: "บาซิล",
+        themeKey: null,
+        points: 187890,
+        isMine: true,
+      },
     ],
   );
 });

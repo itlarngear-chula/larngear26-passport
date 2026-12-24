@@ -93,6 +93,14 @@ export function validateAdminSlides(
       ) {
         errors[`${slide.id}.videoUrl`] = "Upload the video again.";
       }
+      const posterUrl: unknown = slide.posterUrl;
+      if (
+        posterUrl !== undefined &&
+        posterUrl !== null &&
+        !isWrapMediaUrl(posterUrl, "photos", supabaseUrl)
+      ) {
+        errors[`${slide.id}.posterUrl`] = "Upload the video again.";
+      }
       const text = slide.text.trim();
       if (UNICODE_BLANK_RE.test(text)) {
         errors[`${slide.id}.text`] = "Staff letter text cannot be empty.";

@@ -221,6 +221,8 @@ export function createMockHouseSlides(
       entries: MOCK_WRAP_HOUSES.map((other, otherIndex) => ({
         houseId: other.id,
         houseName: other.name,
+        // Real houses use theme keys house-1..house-8 (same order).
+        themeKey: `house-${otherIndex + 1}`,
         points: HOUSE_STATS_SEED[otherIndex]?.points ?? 0,
         isMine: other.id === house.id,
       })),

@@ -2,7 +2,9 @@
 
 import type { CSSProperties } from "react";
 import type { WrapSlideRenderProps } from "@/components/wrap/viewer/types";
+import { HouseLogo } from "@/components/leaderboard/HouseLogo";
 import { formatWrapNumber } from "@/components/wrap/theme/wrap-themes";
+import { HOUSE_THEME_KEYS } from "@/config/house-themes";
 import type { WrapLeaderboardEntry, WrapLeaderboardSlide } from "@/types/wrap";
 import {
   BODONI_NUMERAL,
@@ -43,7 +45,37 @@ const PODIUM_SLOTS = [
   { place: 2, left: 261, top: 262, height: 144, avatar: 46, score: 21 },
 ] as const;
 
-function HouseAvatar({ size, ring }: { size: number; ring: string }) {
+/** The house picture in a ring, like the live leaderboard; a sparkle without one. */
+function HouseAvatar({
+  size,
+  ring,
+  themeKey,
+}: {
+  size: number;
+  ring: string;
+  themeKey?: string | null;
+}) {
+  if (
+    themeKey &&
+    (HOUSE_THEME_KEYS as ReadonlyArray<string>).includes(themeKey)
+  ) {
+    return (
+      <div
+        aria-hidden
+        style={{
+          width: size,
+          height: size,
+          borderRadius: "50%",
+          border: `2px solid ${ring}`,
+          boxSizing: "border-box",
+          overflow: "hidden",
+          flex: "none",
+        }}
+      >
+        <HouseLogo themeKey={themeKey} className="size-full" />
+      </div>
+    );
+  }
   return (
     <div
       aria-hidden
@@ -175,13 +207,14 @@ export function LeaderboardSlide({
           position: "absolute",
           left: 24,
           right: 24,
-          top: 62,
+          // Clear of the close button, which sits over the top-right corner.
+          top: 74,
           margin: 0,
           textAlign: "center",
           fontFamily: WRAP_FONT.bodoni,
           fontStyle: "italic",
           fontWeight: 500,
-          fontSize: 50,
+          fontSize: 44,
           lineHeight: 1.15,
           textShadow: "0 0 22px rgba(219,188,245,.75)",
         }}
@@ -259,7 +292,11 @@ export function LeaderboardSlide({
                 gap: 4,
               }}
             >
-              <HouseAvatar size={slot.avatar} ring={WRAP_COLORS.cream} />
+              <HouseAvatar
+                size={slot.avatar}
+                ring={WRAP_COLORS.cream}
+                themeKey={entry.themeKey}
+              />
               <div
                 style={{
                   fontWeight: 500,
@@ -327,7 +364,11 @@ export function LeaderboardSlide({
               >
                 {entry.rank}
               </div>
-              <HouseAvatar size={40} ring="rgba(254,255,237,.7)" />
+              <HouseAvatar
+                size={40}
+                ring="rgba(254,255,237,.7)"
+                themeKey={entry.themeKey}
+              />
               <div
                 style={{
                   ...ROW_NAME,

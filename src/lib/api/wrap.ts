@@ -1,3 +1,4 @@
+import type { WrapVideoMime } from "@/lib/wrap/media";
 import type {
   WrapPhotoUploadResponse,
   WrapVideoUploadResponse,
@@ -198,6 +199,7 @@ export async function adminUploadWrapPhoto(
 export async function adminUploadWrapVideo(
   houseId: string,
   file: File,
+  contentType: WrapVideoMime,
 ): Promise<string> {
   if (isWrapMock) return URL.createObjectURL(file);
   const { uploadUrl, url } = await wrapRequest<WrapVideoUploadResponse>(
@@ -206,7 +208,7 @@ export async function adminUploadWrapVideo(
       method: "POST",
       body: JSON.stringify({
         houseId,
-        contentType: file.type,
+        contentType,
         size: file.size,
       }),
     },
@@ -217,7 +219,7 @@ export async function adminUploadWrapVideo(
     response = await fetch(uploadUrl, {
       method: "PUT",
       headers: {
-        "Content-Type": file.type,
+        "Content-Type": contentType,
         "Cache-Control": "max-age=31536000",
         "x-upsert": "false",
       },
@@ -283,15 +285,47 @@ export function getSlideAssetUrls(slide: WrapSlide | undefined): Array<string> {
   } else if (slide.type === "memories") {
     for (const photo of slide.photos)
       if (photo.imageUrl) urls.push(photo.imageUrl);
+  } else if (slide.type === "staff_letter" && slide.posterUrl) {
+    urls.push(slide.posterUrl);
   }
   return Array.from(new Set(urls));
 }
 
-/** Preloads image assets for a given slide in the browser (no-op on SSR). */
-export function preloadWrapSlideAssets(slide: WrapSlide | undefined): void {
+/**
+ * Uploaded photos and the video cover, to start loading as soon as the Wrap
+ * opens so they are ready on slow connections. Resized photos are small
+ * (about 200 KB each), so this costs little.
+ */
+export function getEarlyWrapAssetUrls(
+  slides: ReadonlyArray<WrapSlide>,
+): Array<string> {
+  const urls: Array<string> = [];
+  for (const slide of slides) {
+    if (slide.hidden || !isKnownWrapSlide(slide)) continue;
+    if (slide.type === "memories") {
+      for (const photo of slide.photos)
+        if (photo.imageUrl) urls.push(photo.imageUrl);
+    } else if (slide.type === "staff_letter" && slide.posterUrl) {
+      urls.push(slide.posterUrl);
+    }
+  }
+  return Array.from(new Set(urls));
+}
+
+function preloadImages(urls: ReadonlyArray<string>): void {
   if (typeof window === "undefined" || typeof Image === "undefined") return;
-  for (const url of getSlideAssetUrls(slide)) {
+  for (const url of urls) {
     const img = new Image();
     img.src = url;
   }
+}
+
+/** Preloads image assets for a given slide in the browser (no-op on SSR). */
+export function preloadWrapSlideAssets(slide: WrapSlide | undefined): void {
+  preloadImages(getSlideAssetUrls(slide));
+}
+
+/** Preloads the uploaded photos and video cover of the whole Wrap. */
+export function preloadEarlyWrapAssets(slides: ReadonlyArray<WrapSlide>): void {
+  preloadImages(getEarlyWrapAssetUrls(slides));
 }

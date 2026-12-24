@@ -16,8 +16,9 @@ VALUES (
     'wrap-media',
     'wrap-media',
     true,
-    52428800,
-    ARRAY['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/webm', 'video/quicktime']
+    26214400, -- 25 MB: the Staff video cap; photos are resized well below it
+    -- MP4/MOV only: WebM does not play on older iPhones.
+    ARRAY['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime']
 )
 ON CONFLICT (id) DO UPDATE
 SET
@@ -92,7 +93,7 @@ BEGIN
                     WHEN 'badges' THEN ARRAY['count']
                     WHEN 'game_score' THEN ARRAY['points']
                     WHEN 'house_messages' THEN ARRAY['count']
-                    WHEN 'staff_letter' THEN ARRAY['text', 'signoff', 'videoUrl']
+                    WHEN 'staff_letter' THEN ARRAY['text', 'signoff', 'videoUrl', 'posterUrl']
                     WHEN 'memories' THEN ARRAY['photos']
                     ELSE ARRAY[]::text[]
                 END;

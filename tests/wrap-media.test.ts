@@ -268,6 +268,13 @@ test("POST /api/admin/wrap/media/photos checks the admin, the file and the house
 
 test("POST /api/admin/wrap/media/video signs an upload for allowed videos only", async () => {
   const valid = { houseId: HOUSE, contentType: "video/mp4", size: 1024 };
+  assert.equal(WRAP_VIDEO_MAX_BYTES, 25 * 1024 * 1024);
+  // WebM does not play on older iPhones.
+  assert.equal(
+    (await video.POST(videoRequest({ ...valid, contentType: "video/webm" })))
+      .status,
+    400,
+  );
   assert.equal(
     (await video.POST(videoRequest({ ...valid, contentType: "image/png" })))
       .status,

@@ -70,6 +70,8 @@ export interface WrapLeaderboardEntry {
   points: number;
   /** Marks the viewer's own house ("บ้านเรา"). */
   isMine?: boolean;
+  /** houses.theme_key ("house-1".."house-8"), which picks the house picture. */
+  themeKey?: string | null;
 }
 
 /** House game-score leaderboard (empty list hides the slide). Entries are ranked by points. */
@@ -118,6 +120,8 @@ export interface WrapStaffLetterSlide extends WrapSlideBase {
   signoff: string;
   /** Video from the house staff. Until set, the slide shows a placeholder. */
   videoUrl?: string | null;
+  /** Frame from the video, shown before it plays (iPhones load nothing until tapped). */
+  posterUrl?: string | null;
 }
 
 /** Frame 6-1: Constellation closing slide with replay and home buttons. */
