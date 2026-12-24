@@ -1,0 +1,195 @@
+/* The Wrap ticket on Home and the letter that announces the Wrap (`wi-`). */
+
+/* A filter on the parent: a shadow on the paper itself would be cut by its mask. */
+.wi-ticket-shadow {
+  filter: drop-shadow(0 8px 14px rgba(6, 7, 20, 0.5));
+}
+/* Round bites on both short sides, and on the line where the stub begins. */
+.wi-ticket-paper {
+  --bite: 9px;
+  --stub: calc(var(--spacing) * 27);
+  border-radius: 10px;
+  -webkit-mask:
+    radial-gradient(circle at 0 50%, #000 var(--bite), #0000 0) 0 0,
+    radial-gradient(circle at 100% 50%, #000 var(--bite), #0000 0) 0 0,
+    radial-gradient(
+        circle at calc(100% - var(--stub)) 0,
+        #000 var(--bite),
+        #0000 0
+      )
+      0 0,
+    radial-gradient(
+        circle at calc(100% - var(--stub)) 100%,
+        #000 var(--bite),
+        #0000 0
+      )
+      0 0,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    radial-gradient(circle at 0 50%, #000 var(--bite), #0000 0) 0 0,
+    radial-gradient(circle at 100% 50%, #000 var(--bite), #0000 0) 0 0,
+    radial-gradient(
+        circle at calc(100% - var(--stub)) 0,
+        #000 var(--bite),
+        #0000 0
+      )
+      0 0,
+    radial-gradient(
+        circle at calc(100% - var(--stub)) 100%,
+        #000 var(--bite),
+        #0000 0
+      )
+      0 0,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.wi-ticket-stub {
+  border-left: 3px dotted rgba(8, 23, 56, 0.45);
+}
+
+.wi-shine {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 26%;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0),
+    rgba(255, 255, 255, 0.6),
+    rgba(255, 255, 255, 0)
+  );
+  transform: translateX(-120%);
+}
+
+/* A twelve-point price sticker. */
+.wi-sticker {
+  clip-path: polygon(
+    50% 0%,
+    61% 10%,
+    75% 7%,
+    80% 20%,
+    93% 25%,
+    90% 39%,
+    100% 50%,
+    90% 61%,
+    93% 75%,
+    80% 80%,
+    75% 93%,
+    61% 90%,
+    50% 100%,
+    39% 90%,
+    25% 93%,
+    20% 80%,
+    7% 75%,
+    10% 61%,
+    0% 50%,
+    10% 39%,
+    7% 25%,
+    20% 20%,
+    25% 7%,
+    39% 10%
+  );
+  rotate: -14deg;
+}
+
+.wi-ruled {
+  background-image: repeating-linear-gradient(
+    #0000 0 25px,
+    rgba(63, 63, 149, 0.16) 25px 26px
+  );
+}
+.wi-letter {
+  rotate: -2deg;
+}
+/* Punched edge of a postage stamp. */
+.wi-stamp {
+  -webkit-mask: radial-gradient(circle, #0000 2.2px, #000 2.6px) -4px -4px / 8px
+    8px;
+  mask:
+    radial-gradient(circle, #0000 2.2px, #000 2.6px) -4px -4px / 8px 8px,
+    linear-gradient(#000 0 0) center / calc(100% - 8px) calc(100% - 8px)
+      no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wi-ticket {
+    animation: wi-nudge 5s ease-in-out 1.5s infinite;
+  }
+  .wi-shine {
+    animation: wi-shine 5s ease-in-out 1.8s infinite;
+  }
+  .wi-crab {
+    transform-origin: 50% 100%;
+    animation: wi-crab 2.4s ease-in-out infinite;
+  }
+  .wi-title {
+    animation: wi-fade-up 0.5s ease-out 0.75s both;
+  }
+  .wi-envelope {
+    animation: wi-drop 0.9s cubic-bezier(0.25, 1.25, 0.45, 1) both;
+  }
+  .wi-letter {
+    animation: wi-letter 0.9s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.95s both;
+  }
+  .wi-cat {
+    animation: wi-cat 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 1.7s both;
+  }
+  .wi-actions {
+    animation: wi-fade-up 0.5s ease-out 1.6s both;
+  }
+}
+@keyframes wi-nudge {
+  0%,
+  12%,
+  100% {
+    transform: rotate(0);
+  }
+  3%,
+  9% {
+    transform: rotate(-1.2deg);
+  }
+  6% {
+    transform: rotate(1.2deg);
+  }
+}
+@keyframes wi-shine {
+  0% {
+    transform: translateX(-120%);
+  }
+  30%,
+  100% {
+    transform: translateX(420%);
+  }
+}
+@keyframes wi-crab {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(5deg) translateY(-2px);
+  }
+}
+@keyframes wi-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-70vh) rotate(-14deg);
+  }
+}
+@keyframes wi-letter {
+  from {
+    transform: translateY(96px);
+  }
+}
+@keyframes wi-cat {
+  from {
+    transform: translateY(56px);
+  }
+}
+@keyframes wi-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}

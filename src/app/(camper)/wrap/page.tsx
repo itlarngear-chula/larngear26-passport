@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { WRAP_SLIDE_REGISTRY } from "@/components/wrap/registry";
 import { WrapStateScreen } from "@/components/wrap/states/WrapStateScreen";
 import { resolveWrapHouseTheme } from "@/components/wrap/theme/wrap-themes";
 import { WrapViewer } from "@/components/wrap/viewer/WrapViewer";
+import { useAuth } from "@/hooks/useAuth";
 import { useMyBadges } from "@/hooks/useBadges";
 import { useMyWrap } from "@/hooks/useWrap";
 import {
@@ -13,14 +14,24 @@ import {
   withMyPassportSlide,
 } from "@/lib/wrap/my-passport";
 import { withShareCardSlide } from "@/lib/wrap/share-card";
+import { markWrapSeen } from "@/lib/wrap/wrap-seen";
 
 export default function CamperWrapPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const { data, isLoading, error, refetch } = useMyWrap();
   // The camper's own stamps. If they fail to load, the Wrap plays without them.
   const badges = useMyBadges();
   const snapshot = data?.snapshot;
   const badgeCollection = badges.data;
+
+  // Home does not have to announce a Wrap that was opened from a link.
+  const camperId = user?.id;
+  const isPlayable = Boolean(snapshot);
+  useEffect(() => {
+    if (camperId && isPlayable) markWrapSeen(camperId);
+  }, [camperId, isPlayable]);
+
   const houseName = data?.house?.name ?? "";
   const houseThemeKey = data?.house?.themeKey ?? null;
   const slides = useMemo(
