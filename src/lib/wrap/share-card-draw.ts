@@ -1183,14 +1183,19 @@ function drawScrapbookCard(
   tape(ctx, 186, 222, 80, 28, -28, YELLOW_TAPE);
 
   // Back of the open envelope, behind the papers.
-  at(ctx, 202, 690, -1, () => {
-    roundRectPath(ctx, -190, -190, 380, 360, 10);
-    const back = ctx.createLinearGradient(0, -190, 0, 170);
-    back.addColorStop(0, "#C7B2F3");
-    back.addColorStop(1, "#A68BE6");
-    ctx.fillStyle = back;
-    ctx.fill();
-  });
+  // Its top corners stick up past the front pocket, and its inside shows
+  // in the pocket's V-shaped opening.
+  ctx.beginPath();
+  ctx.moveTo(6, 552);
+  ctx.lineTo(400, 538);
+  ctx.lineTo(400, 860);
+  ctx.lineTo(6, 864);
+  ctx.closePath();
+  const back = ctx.createLinearGradient(0, 538, 0, 700);
+  back.addColorStop(0, "#B29BEC");
+  back.addColorStop(1, "#8C72D4");
+  ctx.fillStyle = back;
+  ctx.fill();
 
   // Pink tally sheet.
   at(ctx, 112, 412, -5, () => {
@@ -1359,33 +1364,43 @@ function drawScrapbookCard(
   // Front pocket of the envelope.
   ctx.save();
   shadowed(ctx, 18, -4, "rgba(8,10,40,.35)");
+  // A V-shaped opening: the side flaps meet low in the middle, so the
+  // papers (and the polaroid caption) show above them.
   ctx.beginPath();
-  ctx.moveTo(12, 584);
-  ctx.lineTo(392, 570);
-  ctx.lineTo(392, 858);
-  ctx.lineTo(12, 862);
+  ctx.moveTo(10, 584);
+  ctx.lineTo(206, 668);
+  ctx.lineTo(398, 562);
+  ctx.lineTo(398, 860);
+  ctx.lineTo(10, 864);
   ctx.closePath();
-  const pocket = ctx.createLinearGradient(0, 570, 0, 862);
+  const pocket = ctx.createLinearGradient(0, 562, 0, 864);
   pocket.addColorStop(0, "#CDB9F6");
   pocket.addColorStop(1, "#A487E6");
   ctx.fillStyle = pocket;
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = "rgba(255,255,255,.35)";
+  // Light along the opening, faint folds of the bottom flap.
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "rgba(255,255,255,.6)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(10, 584);
+  ctx.lineTo(206, 668);
+  ctx.lineTo(398, 562);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.28)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(12, 584);
-  ctx.lineTo(202, 668);
-  ctx.lineTo(392, 570);
-  ctx.moveTo(12, 862);
-  ctx.lineTo(202, 680);
-  ctx.lineTo(392, 858);
+  ctx.moveTo(10, 864);
+  ctx.lineTo(206, 724);
+  ctx.lineTo(398, 860);
   ctx.stroke();
 
   mascot(ctx, cat, 142, 598, 86);
 
   // "Our camp in N days" badge.
-  at(ctx, 61, 655, -8, () => {
+  at(ctx, 61, 642, -8, () => {
     ctx.save();
     shadowed(ctx, 10, 4, "rgba(60,20,60,.3)");
     scallopPath(ctx, 40, 12, 2.6);
