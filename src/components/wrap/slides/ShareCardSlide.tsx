@@ -187,6 +187,17 @@ export function ShareCardSlide({
         })
       : null;
 
+  const saveWithoutShareSheet = (file: File, savedNotice: string) => {
+    // On iPhone a download never reaches Photos, and browsers inside other
+    // apps such as LINE may ignore it, so do not say that it was saved.
+    if (isAppleMobile()) {
+      setNotice("กดค้างที่รูปด้านบน แล้วเลือกบันทึกรูปได้เลย");
+      return;
+    }
+    downloadBlob(file, file.name);
+    setNotice(savedNotice);
+  };
+
   const share = async (file: File, saving: boolean) => {
     setBusy(true);
     try {
@@ -198,8 +209,7 @@ export function ShareCardSlide({
       });
     } catch (error) {
       if (!isShareCancel(error)) {
-        downloadBlob(file, file.name);
-        setNotice("แชร์ไม่สำเร็จ เลยบันทึกรูปให้แทนนะ");
+        saveWithoutShareSheet(file, "แชร์ไม่สำเร็จ เลยบันทึกรูปให้แทนนะ");
       }
     } finally {
       setBusy(false);
@@ -215,8 +225,7 @@ export function ShareCardSlide({
       void share(file, true);
       return;
     }
-    downloadBlob(file, file.name);
-    setNotice("บันทึกรูปแล้ว");
+    saveWithoutShareSheet(file, "บันทึกรูปแล้ว");
   };
 
   const handleShare = () => {
@@ -226,8 +235,8 @@ export function ShareCardSlide({
       void share(file, false);
       return;
     }
-    downloadBlob(file, file.name);
-    setNotice(
+    saveWithoutShareSheet(
+      file,
       "เครื่องนี้แชร์ตรงไม่ได้ เลยบันทึกรูปให้แทน โพสต์จากรูปนี้ได้เลย",
     );
   };
@@ -301,6 +310,7 @@ export function ShareCardSlide({
               display: "block",
               WebkitTouchCallout: "default",
               userSelect: "auto",
+              WebkitUserSelect: "auto",
             }}
           />
         ) : (

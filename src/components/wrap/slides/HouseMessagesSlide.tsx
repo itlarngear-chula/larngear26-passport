@@ -118,14 +118,13 @@ export function HouseMessagesSlide({
       {/* Snowy ground, 140 px past each side for short phones */}
       <svg
         aria-hidden
-        width={402}
-        height={150}
-        viewBox="0 0 402 150"
+        width={682}
+        height={210}
+        viewBox="-140 0 682 210"
         style={{
           position: "absolute",
-          left: 0,
+          left: -140,
           top: 724,
-          overflow: "visible",
           filter: "drop-shadow(0 -6px 18px rgba(254,255,237,.35))",
         }}
       >
