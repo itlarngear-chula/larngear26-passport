@@ -14,8 +14,8 @@ interface WrapHouseStats {
 interface WrapGearTotal {
   house_id: string;
   house_name: string;
-  house_theme_key: string | null;
-  total_gear: number | string;
+  theme_key: string | null;
+  gear: number | string;
 }
 
 export interface WrapHouseNumbers extends WrapNumbers {
@@ -31,9 +31,9 @@ export function buildWrapLeaderboard(
   return totals.map((total) => ({
     houseId: total.house_id,
     houseName: total.house_name,
-    themeKey: total.house_theme_key,
+    themeKey: total.theme_key,
     // bigint arrives as a number or, past 2^53, a string.
-    points: Number(total.total_gear),
+    points: Number(total.gear),
     isMine: total.house_id === houseId,
   }));
 }
@@ -45,7 +45,12 @@ export async function readWrapNumbers(
   const [stats, badges, gear] = await Promise.all([
     database.rpc("read_wrap_house_stats", { p_house_id: null }),
     database.from("badge_house_totals").select("house_id,unique_scans"),
-    database.rpc("read_wrap_gear_totals"),
+    database
+      .from("gear_leaderboard")
+      .select("house_id,house_name,theme_key,gear,rank,reached_at")
+      .order("rank", { ascending: true })
+      .order("reached_at", { ascending: true })
+      .order("house_name", { ascending: true }),
   ]);
   if (stats.error || !stats.data) {
     throw new Error("Could not read Wrap statistics", { cause: stats.error });
@@ -57,7 +62,7 @@ export async function readWrapNumbers(
     });
   }
   if (gear.error || !gear.data) {
-    throw new Error("Could not read Wrap Gear totals", { cause: gear.error });
+    throw new Error("Could not read Wrap Gear balances", { cause: gear.error });
   }
 
   const houses = stats.data as Array<WrapHouseStats>;
@@ -78,7 +83,7 @@ export async function readWrapNumbers(
       houseName: house.house_name,
       days: house.camp_days,
       badges: badgesByHouse.get(house.house_id) ?? null,
-      // The same total as this house's row on the leaderboard slide.
+      // The same balance as this house's row on the live leaderboard.
       points: leaderboard.find((entry) => entry.isMine)?.points ?? 0,
       messages,
       leaderboard,

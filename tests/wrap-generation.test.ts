@@ -117,21 +117,25 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
                   { house_id: "house-b", unique_scans: 0 },
                   { house_id: "house-a", unique_scans: 3 },
                 ]);
-          case "/rest/v1/rpc/read_wrap_gear_totals":
+          case "/rest/v1/gear_leaderboard":
             return gearError
               ? Response.json({ code: "42501" }, { status: 403 })
               : Response.json([
                   {
                     house_id: "house-b",
                     house_name: "B",
-                    house_theme_key: "house-2",
-                    total_gear: 187890,
+                    theme_key: "house-2",
+                    gear: 187890,
+                    rank: 1,
+                    reached_at: "2026-12-20T00:00:00Z",
                   },
                   {
                     house_id: "house-a",
                     house_name: "A",
-                    house_theme_key: null,
-                    total_gear: 159800,
+                    theme_key: null,
+                    gear: 159800,
+                    rank: 2,
+                    reached_at: "2026-12-20T00:00:00Z",
                   },
                 ]);
           case "/rest/v1/rpc/generate_admin_wrap_drafts": {
@@ -209,7 +213,7 @@ test("Wrap generation reads badge totals for the target houses and preserves zer
   assert.deepEqual(await generateWrapDrafts("missing", "admin", database), []);
 
   gearError = true;
-  await assert.rejects(counts(), /Could not read Wrap Gear totals/);
+  await assert.rejects(counts(), /Could not read Wrap Gear balances/);
   gearError = false;
   badgeError = "PGRST205";
   assert.deepEqual(await counts(), [null, null]);
@@ -225,14 +229,14 @@ test("Wrap leaderboard keeps the database order and reads bigint strings", () =>
         {
           house_id: "a",
           house_name: "บาบูน",
-          house_theme_key: "house-8",
-          total_gear: "192450",
+          theme_key: "house-8",
+          gear: "192450",
         },
         {
           house_id: "b",
           house_name: "บาซิล",
-          house_theme_key: null,
-          total_gear: 187890,
+          theme_key: null,
+          gear: 187890,
         },
       ],
       "b",

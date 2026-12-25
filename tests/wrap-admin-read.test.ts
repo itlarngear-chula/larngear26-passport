@@ -78,13 +78,15 @@ test("Admin Wrap reads require an Admin and return the current house snapshots",
         ]);
       case "/rest/v1/badge_house_totals":
         return Response.json([{ house_id: houseId, unique_scans: 664 }]);
-      case "/rest/v1/rpc/read_wrap_gear_totals":
+      case "/rest/v1/gear_leaderboard":
         return Response.json([
           {
             house_id: houseId,
             house_name: "Basil",
-            house_theme_key: "house-1",
-            total_gear: 208600,
+            theme_key: "house-1",
+            gear: 208600,
+            rank: 1,
+            reached_at: "2026-12-20T00:00:00Z",
           },
         ]);
       case "/rest/v1/wrap_snapshots": {

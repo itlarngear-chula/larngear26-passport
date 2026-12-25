@@ -59,9 +59,28 @@ mock.module("@/lib/auth/guards", {
 mock.module("@/lib/auth/session", {
   namedExports: {
     authDatabase: () => ({
-      from: () => ({
-        select: async () => ({ data: [], error: null }),
-      }),
+      from: (table: string) =>
+        table === "gear_leaderboard"
+          ? {
+              select: () => ({
+                order: () => ({
+                  order: () => ({
+                    order: async () => ({
+                      data: [snapshotId, adminId].map((house_id) => ({
+                        house_id,
+                        house_name: "House",
+                        theme_key: null,
+                        gear: 0,
+                        rank: 1,
+                        reached_at: timestamp,
+                      })),
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }
+          : { select: async () => ({ data: [], error: null }) },
       rpc: (name: string, args: Record<string, unknown>) => {
         if (name === "update_wrap_settings") {
           assert.equal(args.p_admin_id, adminId);
@@ -87,17 +106,6 @@ mock.module("@/lib/auth/session", {
                 message_count: 0,
                 camp_days: 4,
               })),
-          });
-        }
-        if (name === "read_wrap_gear_totals") {
-          return Promise.resolve({
-            error: null,
-            data: [snapshotId, adminId].map((house_id) => ({
-              house_id,
-              house_name: "House",
-              house_theme_key: null,
-              total_gear: 0,
-            })),
           });
         }
         if (name === "generate_admin_wrap_drafts") {
