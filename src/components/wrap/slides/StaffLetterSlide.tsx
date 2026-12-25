@@ -104,6 +104,32 @@ function StaffVideo({
   );
 }
 
+function StaffLetterContent({ text }: { text: string }) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: VIDEO.left,
+        top: VIDEO.top,
+        width: VIDEO.width,
+        height: VIDEO.height,
+        boxSizing: "border-box",
+        overflowY: "auto",
+        padding: "12px 15px",
+        borderRadius: 12,
+        border: "1.5px solid #E8D9F6",
+        background: "linear-gradient(180deg,#FFF8EA,#FFF1D6)",
+        color: WRAP_COLORS.navy,
+        fontSize: 16,
+        lineHeight: 1.65,
+        whiteSpace: "pre-wrap",
+      }}
+    >
+      {text}
+    </div>
+  );
+}
+
 /** Where the tilted envelope sits before it is opened. */
 const ENVELOPE = { left: 11.6, top: 623.5, width: 465, height: 316 } as const;
 /** The open envelope (pocket) in front of the letter. */
@@ -145,6 +171,9 @@ export function StaffLetterSlide({
   onLockNavigation,
 }: WrapSlideRenderProps<WrapStaffLetterSlide>) {
   const [phase, setPhase] = useState<Phase>("closed");
+  const [contentMode, setContentMode] = useState<"video" | "letter">(
+    slide.videoUrl ? "video" : "letter",
+  );
   const started = phase !== "closed";
   const isOpen = phase === "open";
 
@@ -374,10 +403,54 @@ export function StaffLetterSlide({
               background: "linear-gradient(180deg,#FFF8EA,#FFF1D6)",
             }}
           />
-          <StaffVideo
-            videoUrl={slide.videoUrl ?? null}
-            posterUrl={slide.posterUrl ?? null}
-          />
+          {contentMode === "video" && slide.videoUrl ? (
+            <StaffVideo
+              videoUrl={slide.videoUrl}
+              posterUrl={slide.posterUrl ?? null}
+            />
+          ) : (
+            <StaffLetterContent text={slide.text} />
+          )}
+          {slide.videoUrl && (
+            <div
+              role="group"
+              aria-label="เลือกวิดีโอหรือจดหมาย"
+              style={{
+                position: "absolute",
+                left: VIDEO.left,
+                top: VIDEO.top + VIDEO.height + 9,
+                width: VIDEO.width,
+                display: "flex",
+                justifyContent: "center",
+                gap: 8,
+              }}
+            >
+              {(["video", "letter"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={contentMode === mode}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setContentMode(mode);
+                  }}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  style={{
+                    border: "1px solid #B9A5D8",
+                    borderRadius: 999,
+                    padding: "5px 12px",
+                    color: WRAP_COLORS.navy,
+                    background: contentMode === mode ? "#E8D9F6" : "#FFF8EA",
+                    font: "inherit",
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  {mode === "video" ? "วิดีโอ" : "จดหมาย"}
+                </button>
+              ))}
+            </div>
+          )}
           <SoftStar left={60} top={104} size={15} color={MINT} />
           <Heart left={330} top={104} size={16} color={ROSE} />
         </div>
