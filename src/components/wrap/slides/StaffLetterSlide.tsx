@@ -117,7 +117,6 @@ function StaffLetterContent({ text }: { text: string }) {
         overflowY: "auto",
         padding: "12px 15px",
         borderRadius: 12,
-        border: "1.5px solid #E8D9F6",
         background: "linear-gradient(180deg,#FFF8EA,#FFF1D6)",
         color: WRAP_COLORS.navy,
         fontSize: 16,
