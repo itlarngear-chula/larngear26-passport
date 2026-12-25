@@ -119,7 +119,9 @@ function StaffLetterContent({ text }: { text: string }) {
         borderRadius: 12,
         background: "linear-gradient(180deg,#FFF8EA,#FFF1D6)",
         color: WRAP_COLORS.navy,
-        fontSize: 16,
+        fontSize: 20,
+        fontWeight: 600,
+        textAlign: "center",
         lineHeight: 1.65,
         whiteSpace: "pre-wrap",
       }}
